@@ -1,0 +1,618 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { backendOn, currentAccount, saveProfile, sendCode, signOut, uploadAvatar, verifyCode, waitSeconds, type Account } from '@/lib/seek/backend';
+import { acceptChannelInvite, expiresLabel, INVITE_DAYS, signedInEmail, viewInvite, type InviteView } from '@/lib/seek/connect';
+import { initialsOf } from '@/lib/seek/format';
+import { ROUTES } from '@/lib/seek/routes';
+import { applyAccount, setMe, useSeek } from '@/lib/seek/store';
+import { usableAccent } from '@/lib/seek/theme';
+import { guessZoneLabel } from '@/lib/seek/zones';
+import { CodeInput } from '../CodeInput';
+import { Ic } from '../icons';
+import { Logo, OrgMark } from '../ui';
+
+/** Seek's own purple: the agency mark and buttons use it when the agency has no readable brand colour. */
+const SEEK_PURPLE = '#4b154a';
+/** Seconds between code emails (Supabase's per-user minimum interval), as on the sign-in screens. */
+const RESEND_AFTER = 15;
+
+type Phase = 'loading' | 'bad' | 'gone' | 'accepted' | 'landing' | 'email' | 'code' | 'mismatch' | 'profile' | 'review';
+
+/** Seconds until another code may be sent; counts down by itself. */
+function useCountdown(): [number, (n: number) => void] {
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (left <= 0) return;
+    const id = setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => clearTimeout(id);
+  }, [left]);
+  return [left, setLeft];
+}
+
+/** "This invitation expires in 13 days." / "This invitation expires today." */
+function expiresLine(iso: string) {
+  const label = expiresLabel(iso);
+  if (label === 'Expired') return 'This invitation has expired.';
+  if (label === 'Expires today') return 'This invitation expires today.';
+  return 'This invitation e' + label.slice(1) + '.';
+}
+
+/** A screen's title; focus moves here when the screen changes. */
+function H({ children, ref }: { children: React.ReactNode; ref: React.Ref<HTMLHeadingElement> }) {
+  return (
+    <h1 ref={ref} tabIndex={-1} className="cp-h">
+      {children}
+    </h1>
+  );
+}
+
+/** An inline error under a form, read out when it appears. */
+function Err({ text }: { text: string }) {
+  return text ? (
+    <p className="cp-err" role="alert">
+      <Ic n="info" size={15} />
+      <span>{text}</span>
+    </p>
+  ) : null;
+}
+
+/** The agency's logo, or its initial on its brand colour (Seek purple when it has none). */
+function Mark({ inv, color, size = 64 }: { inv: InviteView | null; color: string; size?: number }) {
+  return inv ? <OrgMark name={inv.agency} logo={inv.agencyLogo} size={size} radius={Math.round(size * 0.2)} color={color} /> : null;
+}
+
+/**
+ * Where an invitation email's "Accept invitation" button lands (/connect?t=…): a Slack Connect–style invitation to
+ * a shared project channel, in Seek's colours (and the agency's, when it has a readable one).
+ *   landing → (signed out: confirm email → 6-digit code) / (wrong account: sign out) → name and photo (new people
+ *   only) → review → Accept and Join Channel → the channel.
+ * Unlike Slack there's no "choose a workspace" step: a client has no workspace of their own, the channel just opens.
+ */
+export function ConnectPage() {
+  const { s, update, toast } = useSeek();
+  const router = useRouter();
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [inv, setInv] = useState<InviteView | null>(null);
+  const [me, setMeEmail] = useState<string | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useCountdown();
+  const [name, setName] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const token = useRef('');
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // load the invitation once, then take the token out of the address bar (and history)
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    (async () => {
+      const q = new URLSearchParams(location.search);
+      const t = (q.get('t') ?? '').trim();
+      token.current = t;
+      if (t) history.replaceState(null, '', location.pathname);
+      const [view, em] = await Promise.all([t ? viewInvite(t).catch(() => null) : Promise.resolve(null), signedInEmail().catch(() => null)]);
+      setMeEmail(em);
+      if (!view) {
+        setPhase('bad');
+        return;
+      }
+      // demo mode: /connect?t=expired (or revoked, accepted) shows that screen
+      const demoStatus = !backendOn && ['expired', 'revoked', 'accepted'].includes(t) ? (t as InviteView['status']) : null;
+      const v = demoStatus ? { ...view, status: demoStatus } : view;
+      setInv(v);
+      setPhase(v.status === 'pending' ? 'landing' : v.status === 'accepted' ? 'accepted' : 'gone');
+    })();
+  }, []);
+
+  // each new screen: move focus to its heading (screens with a field focus that instead)
+  useEffect(() => {
+    setErr('');
+    if (phase === 'loading' || phase === 'code' || phase === 'profile' || phase === 'email') return;
+    heading.current?.focus();
+  }, [phase]);
+
+  useEffect(() => {
+    if (!photo) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  const handle = inv?.handle ?? '';
+  const accent = usableAccent(inv?.agencyAccent) ?? SEEK_PURPLE;
+  const btn = { background: accent, borderColor: accent, color: '#fff' };
+
+  /** Signed in with the invited email: set up a profile if this is a new account, then review. */
+  const signedIn = async (given?: Account | null) => {
+    if (!backendOn) {
+      setName((n) => n || s.me.name);
+      setPhase('profile');
+      return;
+    }
+    const acc = given ?? (await currentAccount(true).catch(() => null));
+    if (!acc) {
+      setPhase('email');
+      return;
+    }
+    setMeEmail(acc.email.toLowerCase());
+    if (!acc.onboarded) {
+      setName((n) => n || acc.name);
+      setPhase('profile');
+      return;
+    }
+    setPhase('review');
+  };
+
+  /** Accept invitation: who is signed in decides the next screen. */
+  const accept = async () => {
+    if (!inv || busy) return;
+    if (!backendOn) {
+      setPhase('email');
+      return;
+    }
+    setBusy(true);
+    const em = await signedInEmail().catch(() => null);
+    setBusy(false);
+    setMeEmail(em);
+    if (!em) setPhase('email');
+    else if (em !== inv.email.toLowerCase()) setPhase('mismatch');
+    else await signedIn();
+  };
+
+  /** Emails a 6-digit code to the invited address. Returns true when one was sent (or one is already on its way). */
+  const emailCode = async () => {
+    if (!inv) return false;
+    if (!backendOn) return true;
+    const e = await sendCode(inv.email, true);
+    const n = waitSeconds(e);
+    if (n) setWait(n);
+    else if (!e) setWait(RESEND_AFTER);
+    if (e && !n) {
+      setErr(e);
+      return false;
+    }
+    return true;
+  };
+
+  const confirmEmail = async () => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await emailCode();
+    setBusy(false);
+    if (ok) setPhase('code');
+  };
+
+  const resend = async () => {
+    if (busy || wait > 0) return;
+    setErr('');
+    setBusy(true);
+    const ok = await emailCode();
+    setBusy(false);
+    if (ok) toast(backendOn ? 'New code sent to ' + inv?.email : 'New code sent');
+  };
+
+  const verify = async (code: string) => {
+    if (!inv || busy) return;
+    setErr('');
+    if (!/^\d{6}$/.test(code)) {
+      setErr('Enter all 6 digits');
+      return;
+    }
+    if (!backendOn) {
+      await signedIn();
+      return;
+    }
+    setBusy(true);
+    const { error, account } = await verifyCode(inv.email, code, 'email');
+    setBusy(false);
+    if (error || !account) {
+      setErr(error || 'That code didn’t work. Check it and try again');
+      return;
+    }
+    await signedIn(account);
+  };
+
+  const switchAccount = async () => {
+    if (busy) return;
+    setBusy(true);
+    if (backendOn) await signOut().catch(() => {});
+    setBusy(false);
+    setMeEmail(null);
+    setPhase('email');
+  };
+
+  const saveName = async () => {
+    const n = name.trim();
+    if (!n) {
+      setErr('Enter your full name');
+      document.getElementById('cp-name')?.focus();
+      return;
+    }
+    if (busy) return;
+    setErr('');
+    if (!backendOn) {
+      setMe(n);
+      update((d) => {
+        d.me = { ...d.me, name: n };
+      });
+      setPhase('review');
+      return;
+    }
+    setBusy(true);
+    const acc = await currentAccount().catch(() => null);
+    const e = await saveProfile({ name: n, title: acc?.title ?? '', timeZone: acc?.timeZone || guessZoneLabel() });
+    if (e) {
+      setBusy(false);
+      setErr(e);
+      return;
+    }
+    if (photo) {
+      const up = await uploadAvatar(photo);
+      // the name is saved either way; the photo can be added later from the profile
+      if (up.error) toast('Your name is saved, but the photo didn’t upload. You can add it later from your profile');
+    }
+    setBusy(false);
+    setPhase('review');
+  };
+
+  const join = async () => {
+    if (!inv || busy) return;
+    setErr('');
+    setBusy(true);
+    const { spaceId, error } = await acceptChannelInvite(token.current);
+    if (error || !spaceId) {
+      setBusy(false);
+      setErr(error || 'Couldn’t join the channel. Try again');
+      return;
+    }
+    if (!backendOn) {
+      update((d) => {
+        d.cTab = 'Client chat';
+      });
+      setBusy(false);
+      toast('You joined #' + inv.handle);
+      router.replace(ROUTES.clients);
+      return;
+    }
+    const fresh = await currentAccount(true).catch(() => null);
+    update((d) => {
+      if (fresh) {
+        // the new channel first, so the portal takes its agency's name, logo and colour
+        const spaces = [...fresh.clientSpaces].sort((a, b) => (a.id === spaceId ? -1 : b.id === spaceId ? 1 : 0));
+        applyAccount(d, { ...fresh, clientSpaces: spaces });
+      }
+      d.cs = spaceId;
+      d.cTab = 'Client chat';
+    });
+    setBusy(false);
+    toast('You joined #' + inv.handle);
+    router.replace(ROUTES.clients);
+  };
+
+  const pickPhoto = (f: File | undefined) => {
+    if (!f) return;
+    if (!f.type.startsWith('image/')) {
+      setErr('Choose an image file (PNG, JPG or GIF)');
+      return;
+    }
+    if (f.size > 8 * 1024 * 1024) {
+      setErr('That image is over 8 MB. Choose a smaller one');
+      return;
+    }
+    setErr('');
+    setPhoto(f);
+  };
+
+  let body: React.ReactNode;
+
+  if (phase === 'loading') {
+    body = (
+      <div className="cp-load" role="status">
+        <span className="cp-spin" aria-hidden="true" />
+        Loading your invitation…
+      </div>
+    );
+  } else if (phase === 'bad') {
+    body = (
+      <div className="cp-state">
+        <span className="cp-ico" aria-hidden="true">
+          <Ic n="link" size={26} />
+        </span>
+        <H ref={heading}>This invitation link isn’t valid</H>
+        <p className="cp-p">The link may be incomplete. Open the invitation email again and use its Accept invitation button, or ask the person who invited you to send a new one.</p>
+        <button type="button" className="btn lg pri cp-btn" onClick={() => router.push(ROUTES.signin)}>
+          Go to Seek
+        </button>
+      </div>
+    );
+  } else if (phase === 'gone' && inv) {
+    body = (
+      <div className="cp-state">
+        <Mark inv={inv} color={accent} size={56} />
+        <H ref={heading}>This invitation is no longer active</H>
+        <p className="cp-p">
+          Invitations are only active for {INVITE_DAYS} days. If it hasn’t been {INVITE_DAYS} days, the invitation may have been cancelled by the sender.
+        </p>
+        <p className="cp-p">Ask {inv.invitedBy || 'the person who invited you'} to send you a new one.</p>
+        <button type="button" className="btn lg cp-btn" style={btn} onClick={() => router.push(ROUTES.signin)}>
+          Go to Seek
+        </button>
+      </div>
+    );
+  } else if (phase === 'accepted' && inv) {
+    body = (
+      <div className="cp-state">
+        <Mark inv={inv} color={accent} size={56} />
+        <H ref={heading}>You’ve already accepted this invitation</H>
+        <p className="cp-p">
+          <b>#{handle}</b> is ready for you{me ? '' : ': sign in with ' + inv.email + ' to open it'}.
+        </p>
+        <button type="button" className="btn lg cp-btn" style={btn} onClick={() => router.push(me || !backendOn ? ROUTES.clients : ROUTES.signin)}>
+          Open #{handle}
+        </button>
+      </div>
+    );
+  } else if (phase === 'landing' && inv) {
+    body = (
+      <div className="cp-land">
+        <Mark inv={inv} color={accent} />
+        <H ref={heading}>
+          <span className="cp-hl">{inv.invitedBy || inv.inviterEmail}</span> from <span className="cp-hl">{inv.agency}</span> invited you to work together
+        </H>
+        <ul className="cp-facts">
+          <li>
+            <span className="cp-fi" aria-hidden="true">
+              <Ic n="hash" size={18} />
+            </span>
+            <span>
+              You’ll be working in <b>#{handle}</b>
+            </span>
+          </li>
+          <li>
+            <span className="cp-fi" aria-hidden="true">
+              <Ic n="send" size={17} />
+            </span>
+            <span>
+              Invited by {inv.inviterEmail ? <a href={'mailto:' + inv.inviterEmail}>{inv.inviterEmail}</a> : inv.invitedBy} from <b>{inv.agency}</b>
+            </span>
+          </li>
+        </ul>
+        {inv.note && (
+          <blockquote className="cp-note">
+            <p>{inv.note}</p>
+            {inv.invitedBy && <cite>{inv.invitedBy}</cite>}
+          </blockquote>
+        )}
+        <Err text={err} />
+        <button type="button" className="btn lg cp-btn cp-big" style={btn} onClick={() => void accept()} disabled={busy}>
+          {busy ? 'One moment…' : 'Accept invitation'}
+        </button>
+        <p className="cp-small">
+          Free and no setup required.
+          <br />
+          {expiresLine(inv.expiresAt)}
+        </p>
+      </div>
+    );
+  } else if (phase === 'email' && inv) {
+    body = (
+      <form
+        className="cp-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void confirmEmail();
+        }}
+      >
+        <Mark inv={inv} color={accent} size={48} />
+        <H ref={heading}>First, confirm your email</H>
+        <p className="cp-p">This invitation was sent to the address below. We’ll email you a code to confirm it’s you. No password needed.</p>
+        <div className="fld">
+          <label htmlFor="cp-email">Email address</label>
+          <input id="cp-email" className="inp cp-ro" type="email" value={inv.email} readOnly aria-describedby="cp-email-why" />
+          <em id="cp-email-why">The invitation is for this address, so it can’t be changed here.</em>
+        </div>
+        <Err text={err} />
+        <button type="submit" className="btn lg cp-btn" style={btn} disabled={busy} autoFocus>
+          {busy ? 'Sending code…' : 'Continue'}
+        </button>
+        <button type="button" className="linkbtn cp-back" onClick={() => setPhase('landing')}>
+          Back to the invitation
+        </button>
+      </form>
+    );
+  } else if (phase === 'code' && inv) {
+    body = (
+      <form
+        className="cp-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const code = [...e.currentTarget.querySelectorAll<HTMLInputElement>('.codes input')].map((x) => x.value).join('');
+          void verify(code);
+        }}
+      >
+        <span className="cp-ico" aria-hidden="true">
+          <Ic n="mail" size={26} />
+        </span>
+        <H ref={heading}>Check your email for a code</H>
+        <p className="cp-p">
+          We’ve sent a 6-digit code to <b>{inv.email}</b>. The code expires shortly, so please enter it soon.
+        </p>
+        <CodeInput onComplete={(c) => void verify(c)} disabled={busy} label="6-digit code" />
+        <Err text={err} />
+        <button type="submit" className="btn lg cp-btn" style={btn} disabled={busy}>
+          {busy ? 'Checking…' : 'Confirm'}
+        </button>
+        <p className="cp-small">
+          Can’t find your code? Check your spam folder.
+          <br />
+          {wait > 0 ? (
+            <span>You can ask for a new code in {wait}s</span>
+          ) : (
+            <button type="button" className="linkbtn" onClick={() => void resend()} disabled={busy}>
+              Send a new code
+            </button>
+          )}
+          {!backendOn && <> · Tip: any 6 digits work in this prototype</>}
+        </p>
+      </form>
+    );
+  } else if (phase === 'mismatch' && inv) {
+    body = (
+      <div className="cp-state">
+        <span className="cp-ico" aria-hidden="true">
+          <Ic n="user" size={26} />
+        </span>
+        <H ref={heading}>Switch accounts to accept</H>
+        <p className="cp-p">
+          You’re signed in as <b>{me}</b>, but this invitation was sent to <b>{inv.email}</b>.
+        </p>
+        <Err text={err} />
+        <button type="button" className="btn lg cp-btn" style={btn} onClick={() => void switchAccount()} disabled={busy}>
+          {busy ? 'Signing out…' : 'Sign out and continue'}
+        </button>
+        <button type="button" className="btn lg cp-btn" onClick={() => setPhase('landing')}>
+          Not now
+        </button>
+      </div>
+    );
+  } else if (phase === 'profile' && inv) {
+    const shown = name.trim();
+    body = (
+      <form
+        className="cp-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void saveName();
+        }}
+      >
+        <H ref={heading}>What’s your name?</H>
+        <p className="cp-p">This is how people in #{handle} will see you.</p>
+        <div className="fld">
+          <label htmlFor="cp-name">Full name</label>
+          <input
+            id="cp-name"
+            className="inp"
+            autoComplete="name"
+            placeholder="e.g. Jane Doe"
+            maxLength={60}
+            required
+            aria-invalid={err && !shown ? true : undefined}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+          />
+        </div>
+        <div className="fld">
+          <span className="cp-lbl" id="cp-photo-l">
+            Add a profile photo <span className="cp-opt">(optional)</span>
+          </span>
+          <div className="cp-photo">
+            <span className="cp-av" style={{ background: accent }} aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {preview ? <img src={preview} alt="" /> : shown ? initialsOf(shown) : <Ic n="user" size={22} />}
+            </span>
+            <div className="cp-photo-b">
+              <label className="btn cp-up">
+                <Ic n="upload" size={15} />
+                {photo ? 'Change photo' : 'Upload photo'}
+                <input type="file" accept="image/*" className="cp-file" aria-labelledby="cp-photo-l" onChange={(e) => pickPhoto(e.target.files?.[0])} />
+              </label>
+              {photo && (
+                <button type="button" className="linkbtn" onClick={() => setPhoto(null)}>
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+        <Err text={err} />
+        <button type="submit" className="btn lg cp-btn" style={btn} disabled={busy}>
+          {busy ? 'Saving…' : 'Next'}
+        </button>
+      </form>
+    );
+  } else if (phase === 'review' && inv) {
+    const you = me || inv.email;
+    body = (
+      <div className="cp-review">
+        <div className="cp-panel">
+          <div className="cp-ph">
+            <Mark inv={inv} color={accent} size={40} />
+            <H ref={heading}>
+              Accept invitation to <span className="cp-hl">#{handle}</span>
+            </H>
+          </div>
+          <dl className="cp-rows">
+            <div>
+              <dt>Sent by</dt>
+              <dd>
+                <b>{inv.invitedBy || inv.inviterEmail}</b>
+                {inv.invitedBy && inv.inviterEmail ? ` (${inv.inviterEmail})` : ''} from {inv.agency}
+              </dd>
+            </div>
+            <div>
+              <dt>Organizations in this channel</dt>
+              <dd className="cp-orgs">
+                <span>
+                  <OrgMark name={inv.agency} logo={inv.agencyLogo} size={22} color={accent} />
+                  {inv.agency}
+                </span>
+                <span>
+                  <span className="cp-you" aria-hidden="true">
+                    {initialsOf(name.trim() || s.me.name || you)}
+                  </span>
+                  You <small>({you})</small>
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Channel settings</dt>
+              <dd>{inv.canInvite ? 'You can post messages and invite your coworkers' : `You can post messages. Only ${inv.agency} can invite people`}</dd>
+            </div>
+            <div>
+              <dt>Members</dt>
+              <dd>
+                <Ic n="users" size={15} /> {inv.members} {inv.members === 1 ? 'person is' : 'people are'} in this channel
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <Err text={err} />
+        <div className="cp-acts">
+          <button type="button" className="btn lg cp-btn" onClick={() => setPhase('landing')} disabled={busy}>
+            Not now
+          </button>
+          <button type="button" className="btn lg cp-btn" style={btn} onClick={() => void join()} disabled={busy}>
+            {busy ? 'Joining…' : 'Accept and Join Channel'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="cx">
+      <header className="cp-top">
+        <Logo />
+        {me && phase !== 'loading' && <span className="cp-who">Signed in as {me}</span>}
+      </header>
+      <div className="cp-mid">
+        <section className={'cp-card' + (phase === 'review' ? ' wide' : '')} aria-live="polite" aria-busy={phase === 'loading' || busy}>
+          {body}
+        </section>
+      </div>
+      <footer className="cp-foot">
+        {inv && phase !== 'bad' && <p>Invitation sent to {inv.email}</p>}
+        <p>{inv ? `Seek is where ${inv.agency} and its clients work together: messages, files, approvals and calls in one channel.` : 'Seek by Convertt'}</p>
+      </footer>
+    </main>
+  );
+}

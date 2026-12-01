@@ -1,0 +1,186 @@
+/* Slack Connect–style invite steps and pending invitations (agency side) and the client channel layout */
+/* Everything here is prefixed cx- (components/seek/ConnectInvite.tsx, ClientInviteDialog.tsx, pages/LiveClientPages.tsx,
+   pages/InvitePage.tsx). Colours come from the app's variables, so dark mode follows the theme; the email preview
+   alone stays light, because that is how the email looks in an inbox. */
+
+/* ---------- dialog shell ---------- */
+.cx-mk{width:34px;height:34px;border-radius:9px;background:var(--vs);color:var(--vd);display:inline-grid;place-items:center;flex:none}
+.cx-mk.lg{width:46px;height:46px;border-radius:12px}
+.cx-step{display:contents}
+.modal .cx{gap:16px}
+.cx-skip,.cx-manage{margin-right:auto}
+.cx-manage{font-weight:600;font-size:14.5px}
+.cx-lead{margin:0;color:var(--ink);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.cx-foot{margin:0;color:var(--sb);font-size:13.5px}
+.cx-foot b{color:var(--mu);font-weight:600}
+.cx-ini{width:28px;height:28px;border-radius:7px;background:var(--golds);color:var(--gold);font-size:13px}
+
+/* ---------- step 1: emails as chips ---------- */
+.cx-tagin{cursor:text;padding:6px 8px}
+.tagin span.cx-chip{gap:6px;padding:0 4px 0 9px;max-width:100%;background:var(--vs);color:var(--vd)}
+.cx-chip>.lic{flex:none;opacity:.8}
+.cx-chip button{display:grid;place-items:center;flex:none}
+.cx-chip button:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+.cx-chip,.cx-chip *{white-space:nowrap}
+.tagin span.cx-chip{overflow:hidden;text-overflow:ellipsis}
+.cx-tagin input{min-width:160px}
+.cx-sug:empty{display:none}
+.cx-sug{border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:var(--card,#fff)}
+.cx-opt{display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:14.5px;cursor:pointer;background:var(--vs);color:var(--ink);overflow-wrap:anywhere}
+.cx-opt b{font-weight:650}
+.cx-opt.dim{background:none;color:var(--sb);cursor:default}
+.cx-opt-ic{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;flex:none;background:var(--card,#fff);color:var(--v);border:1px solid var(--ln)}
+
+/* ---------- step 2: "Are they from…" ---------- */
+.cx-emails{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.cx-emails li{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+.cx-cards,.cx-perms{border:0;margin:0;padding:0;min-width:0}
+.cx-cards legend,.cx-perms legend{padding:0;margin-bottom:10px;font-weight:650;font-size:15px}
+.cx-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cx-cards legend{grid-column:1/-1}
+.cx-card{display:flex;flex-direction:column;border:1px solid var(--ln2);border-radius:12px;overflow:hidden;cursor:pointer;background:var(--card,#fff);transition:border-color .15s,box-shadow .15s}
+.cx-card:hover{border-color:var(--sb)}
+.cx-card.on{border-color:var(--v);box-shadow:0 0 0 1px var(--v)}
+.cx-card:focus-within{box-shadow:0 0 0 4px var(--vs);border-color:var(--v)}
+.cx-card-t{display:flex;align-items:flex-start;gap:10px;padding:12px}
+.cx-card-t b,.cx-perm b{display:block;font-size:14.5px}
+.cx-card-t small,.cx-perm small{display:block;color:var(--mu);font-size:13.5px;line-height:1.45;margin-top:2px}
+.cx-card input,.cx-perm input{accent-color:var(--v);width:17px;height:17px;margin:2px 0 0;flex:none}
+.cx-pic{display:block;width:100%;height:auto}
+.cx-pic-bg{fill:var(--soft)}
+.cx-pic-a rect{fill:var(--vs);stroke:var(--v);stroke-width:2}
+.cx-pic-b rect{fill:var(--golds);stroke:var(--gold);stroke-width:2}
+.cx-pic-a path{stroke:var(--v);stroke-width:2;fill:none;stroke-linecap:round}
+.cx-pic-b path{stroke:var(--gold);stroke-width:2;fill:none;stroke-linecap:round}
+.cx-pic-l{stroke:var(--sb);stroke-width:2;fill:none}
+.cx-pic-dot{fill:var(--v)}
+.cx-pic-h{fill:#fff;font:700 12px system-ui,sans-serif}
+
+/* ---------- step 3: permissions ---------- */
+.cx-perms{display:flex;flex-direction:column;gap:10px}
+.cx-perm{display:flex;align-items:flex-start;gap:11px;padding:13px 14px;border:1px solid var(--ln2);border-radius:12px;cursor:pointer;background:var(--card,#fff)}
+.cx-perm:hover{border-color:var(--sb)}
+.cx-perm.on{border-color:var(--v);box-shadow:0 0 0 1px var(--v)}
+.cx-perm:focus-within{box-shadow:0 0 0 4px var(--vs);border-color:var(--v)}
+
+/* ---------- step 4: ready to invite ---------- */
+.cx-from{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}
+.cx-from b{font-weight:650}
+.cx-from-ic{width:32px;height:32px;border-radius:8px;background:var(--golds);color:var(--gold);display:grid;place-items:center;flex:none}
+.cx-opt-l{color:var(--sb);font-weight:400}
+.cx-note{position:relative}
+.cx-note textarea{padding-bottom:26px;min-height:96px}
+.cx-count{position:absolute;right:12px;bottom:8px;font:500 12px 'Geist Mono',ui-monospace,monospace;color:var(--sb);pointer-events:none}
+.cx-count.low{color:var(--red)}
+.cx-prev-t{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:14.5px;align-self:flex-start}
+
+/* the email, as in an inbox: always light, Arial like the real email */
+.cx-mail{border:1px solid var(--ln2);border-radius:12px;overflow:hidden;color:#1d1c1d;background:#fff;font-family:Arial,Helvetica,sans-serif}
+.cx-mail-hd{padding:12px 14px;background:#f8f8f8;border-bottom:1px solid #e2e2e2;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.cx-mail-hd b{font-size:15px;color:#1d1c1d}
+.cx-mail-hd small{font-size:13px;color:#454245}
+.cx-mail-hd small span{color:#616061;font-weight:700;margin-right:2px}
+.cx-mail-b{padding:22px 18px 18px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.cx-mail-brand{align-self:flex-start;display:flex;align-items:center;gap:8px;margin-bottom:20px;text-align:left}
+.cx-mail-brand i{width:26px;height:26px;border-radius:7px;background:#4b154a;color:#fff;font:normal 700 15px/26px Arial,Helvetica,sans-serif;text-align:center}
+.cx-mail-brand b{display:block;font-size:20px;line-height:1;color:#1d1c1d}
+.cx-mail-brand small{display:block;font-size:10.5px;color:#616061}
+.cx-mail-mark{margin-bottom:14px}
+.cx-mail-mark img,.cx-mail-mark span{display:block;width:52px;height:52px;border-radius:11px;object-fit:cover}
+.cx-mail-mark span{color:#fff;font:700 26px/52px Arial,Helvetica,sans-serif}
+.cx-mail h4{margin:0 0 18px;font-size:19px;line-height:1.35;color:#1d1c1d;overflow-wrap:anywhere}
+.cx-mail h4 em{font-style:normal;color:#7c3085}
+.cx-mail ul{list-style:none;margin:0 auto;padding:0;max-width:380px;text-align:left}
+.cx-mail li{display:flex;gap:12px;margin-bottom:12px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.cx-mail li>i{font-style:normal;font-weight:700;color:#4b154a;width:16px;flex:none;text-align:center}
+.cx-mail .lnk{color:#1264a3}
+.cx-mail blockquote{margin:0;border-left:3px solid #ddd;padding:4px 11px;color:#444;white-space:pre-wrap;font-size:14.5px}
+.cx-mail-cta{margin:8px 0 12px}
+.cx-mail-cta span{display:inline-block;color:#fff;font-weight:700;font-size:15px;letter-spacing:.5px;padding:13px 24px;border-radius:4px}
+.cx-mail p{margin:0;font-size:13.5px;line-height:1.6;color:#1d1c1d}
+.cx-mail hr{width:100%;border:0;border-top:1px solid #ddd;margin:20px 0 12px}
+.cx-mail-ft{font-size:11.5px;line-height:1.6;color:#616061;overflow-wrap:anywhere}
+
+/* ---------- step 5: done ---------- */
+.cx-done{align-items:center;text-align:center}
+.cx-env{width:150px;height:auto}
+.cx-env-bg{fill:var(--vs)}
+.cx-env-b{fill:var(--card,#fff);stroke:var(--v);stroke-width:2.5}
+.cx-env-f{fill:none;stroke:var(--v);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.cx-env-ok{fill:var(--ok)}
+.cx-env-ck{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.cx-env-m{stroke:var(--sb);stroke-width:2.5;stroke-linecap:round;opacity:.6}
+.cx-done-h{margin:0;font-size:19px;line-height:1.35;overflow-wrap:anywhere}
+.cx-res{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:4px;text-align:left}
+.cx-res li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px}
+.cx-res .x{min-width:0;flex:1;display:flex;flex-direction:column}
+.cx-res .x b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx-res .x small{font-size:13px;color:var(--ok)}
+.cx-res .x small.mu{color:var(--sb)}
+.cx-res .x small.bad{color:var(--red)}
+
+/* ---------- Create a channel: the live "#handle" preview ---------- */
+.fld em.cx-handle{display:inline-flex;align-items:center;gap:3px;align-self:flex-start;max-width:100%;padding:3px 9px 3px 7px;border-radius:7px;background:var(--soft);color:var(--mu);font:500 13.5px 'Geist Mono',ui-monospace,monospace}
+.cx-handle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- People tab: invitations ---------- */
+.cx-irow{align-items:center!important}
+.cx-irow>div{min-width:0}
+.cx-irow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx-st.pending{color:var(--gold);font-weight:600}
+.cx-st.accepted{color:var(--ok);font-weight:600}
+.cx-st.expired,.cx-st.revoked{color:var(--sb)}
+.cx-iact{display:flex;gap:6px;flex:none}
+@media (max-width:480px){.cx-irow{flex-wrap:wrap}.cx-iact{width:100%;padding-left:39px}}
+
+/* ---------- Client chat: "Only visible to you" ---------- */
+.cx-hint{margin:2px 28px 10px;padding:10px 6px 12px 14px;border:1px solid var(--ln);border-left:3px solid var(--v);border-radius:10px;background:var(--card,#fff);display:flex;flex-direction:column;gap:7px;font-size:14px}
+.cx-hint-h{display:flex;align-items:center;gap:6px;color:var(--sb);font-size:12.5px;font-weight:600}
+.cx-hint-h span{flex:1}
+.cx-hint p{margin:0;padding-right:8px;color:var(--ink);line-height:1.45}
+.cx-hint blockquote{margin:0 8px 0 0;padding:6px 11px;border-left:3px solid var(--ln2);color:var(--mu);font-style:italic}
+.cx-hint>div:last-child{display:flex}
+@media (max-width:760px){.cx-hint{margin:2px 12px 10px}}
+
+/* ---------- client: Slack-like channel ---------- */
+.si.cx-chan .h{display:grid;place-items:center}
+.si.cx-chan .badge{margin-left:auto}
+.cx-title{display:inline-flex;align-items:center;gap:3px;min-width:0}
+.cx-title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx-title .lic{flex:none;color:var(--sb)}
+.cx-shared{display:inline-flex;align-items:center;gap:5px;max-width:100%}
+.cx-shared .lic{flex:none}
+.cx-more{height:26px;min-width:26px;padding:0 6px;border-radius:13px;background:var(--soft);color:var(--mu);font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin-left:-4px;box-shadow:0 0 0 2px var(--card,#fff)}
+.cx-tabs .badge.gold{background:var(--gold)}
+
+/* ---------- demo: /invite ---------- */
+.cx-demo-card{max-width:620px;gap:12px;padding:18px}
+.cx-demo-card p{margin:0;color:var(--mu)}
+.cx-demo-ch{display:flex;align-items:center;gap:12px}
+.cx-demo-ch>div{flex:1;min-width:0}
+.cx-demo-ch b{display:block;font-size:18px;overflow-wrap:anywhere}
+.cx-demo-ch small{display:inline-flex;align-items:center;gap:5px;color:var(--sb);font-size:13.5px}
+.cx-demo-act{display:flex;gap:8px;flex-wrap:wrap}
+.cx-demo-note{color:var(--sb);font-size:13px}
+
+/* ---------- phones ---------- */
+@media (max-width:480px){
+  .cx-cards{grid-template-columns:1fr}
+  .cx-pic{max-height:72px}
+  .cx-mail-b{padding:18px 12px 14px}
+  .cx-mail h4{font-size:17px}
+  .cx-demo-act .btn{flex:1}
+}
+
+/* ---------- dark mode ---------- */
+html.dark :is(.cx-card,.cx-perm,.cx-sug,.cx-hint){background:var(--card)!important;border-color:var(--ln)!important}
+html.dark :is(.cx-card.on,.cx-perm.on){border-color:var(--v)!important}
+html.dark .cx-opt{background:var(--vs)}
+html.dark .cx-ini,html.dark .cx-from-ic{background:#3a2e17;color:#e9c37c}
+html.dark .cx-pic-b rect{fill:#3a2e17}
+html.dark .cx-st.pending{color:#e9c37c}
+html.dark .cx-res .x small{color:#7fd3a5}
+html.dark .cx-res .x small.mu{color:var(--sb)}
+html.dark .cx-res .x small.bad{color:#f0a5a5}
+html.dark .cx-mail{border-color:var(--ln)}
+@media (prefers-reduced-motion:reduce){.cx-card,.cx-perm{transition:none}}

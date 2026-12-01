@@ -1,22 +1,22 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { createClientSpace, currentAccount, inviteClient, sb } from '@/lib/seek/backend';
+import { createClientSpace, currentAccount, sb } from '@/lib/seek/backend';
+import { channelHandle } from '@/lib/seek/connect';
 import { PEOPLE } from '@/lib/seek/data';
-import { isEmail } from '@/lib/seek/format';
 import { learnProfiles } from '@/lib/seek/live';
 import { useSeek } from '@/lib/seek/store';
+import { ConnectInvite } from './ConnectInvite';
 import { Modal } from './Dialogs';
-import { copyText } from './InviteDialog';
 import { Ic } from './icons';
 
 /**
- * Invite a client (backend mode): the pop-up from Clients → ＋ New. The client's email, the name of their space, an
- * optional welcome message and who on your team works on this client. Send invite creates the client's private
- * space and emails them "X invited you to <space>" with a one-click Join button (and a 6-digit code as a fallback).
+ * New client (backend mode), the pop-up from Clients → ＋ New, like Slack's "Create a channel" followed by Slack
+ * Connect's "Add people": first the client's company and an optional project (the channel name, previewed as
+ * "#hollow-bright-website") and who on your team works on it; Next creates the client space (its shared channel),
+ * then the same dialog flow carries on to inviting people from the client by email (or Skip for now).
  */
 
-const DEFAULT_MSG = 'Chat with the team, follow progress and approve work in one place.';
 const codeOf = (name: string) =>
   name
     .split(/[\s&]+/)
@@ -26,28 +26,25 @@ const codeOf = (name: string) =>
     .replace(/[^A-Za-z0-9]/g, '')
     .slice(0, 2)
     .toUpperCase() || 'C';
-// personal email providers say nothing about the client's company, so no name is suggested from them
-const PERSONAL = ['gmail.com', 'googlemail.com', 'outlook.com', 'yahoo.com', 'hotmail.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'live.com', 'msn.com', 'aol.com'];
-/** "Acme" from chris@acme.com; '' for personal addresses (gmail.com, outlook.com, …). */
-const spaceFromEmail = (e: string) => {
-  const domain = e.split('@')[1]?.toLowerCase() ?? '';
-  if (!domain || PERSONAL.includes(domain) || /^(yahoo|hotmail|outlook|live)\./.test(domain)) return '';
-  const d = domain.split('.')[0] ?? '';
-  return d ? d.charAt(0).toUpperCase() + d.slice(1) : '';
-};
 
-export function ClientInviteDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (spaceId: string) => void }) {
+export function ClientInviteDialog({
+  onClose,
+  onCreated,
+  onManage,
+}: {
+  onClose: () => void;
+  onCreated: (spaceId: string) => void;
+  /** "Manage invitations" after sending: open the new space's People tab */
+  onManage?: (spaceId: string) => void;
+}) {
   const { s, toast } = useSeek();
-  const [email, setEmail] = useState('');
-  const [space, setSpace] = useState('');
-  const [msg, setMsg] = useState('');
+  const [client, setClient] = useState('');
+  const [project, setProject] = useState('');
   const [org, setOrg] = useState<string | null>(null);
   const [teammates, setTeammates] = useState<string[]>([]);
   const [team, setTeam] = useState<string[]>([]);
-  const [made, setMade] = useState<{ id: string; email: string } | null>(null);
+  const [made, setMade] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // the space name is filled in from a company email until you type your own (never from gmail.com and the like)
-  const [named, setNamed] = useState(false);
   const [tried, setTried] = useState(false);
 
   // your workspace and its team, to pick who works on this client
@@ -63,98 +60,74 @@ export function ClientInviteDialog({ onClose, onCreated }: { onClose: () => void
     })();
   }, []);
 
-  const e = email.trim().toLowerCase();
-  const spaceName = space.trim();
-  const onEmail = (v: string) => {
-    setEmail(v);
-    if (!named) setSpace(spaceFromEmail(v.trim().toLowerCase()));
-  };
+  const name = client.trim();
+  const proj = project.trim();
+  const handle = channelHandle(name, proj);
 
-  /** Creates the client's space once (pressing again reuses it). */
-  const ensureSpace = async (): Promise<string | null> => {
-    if (made && made.email === e) return made.id;
+  /** Creates the client space (the shared channel) once, then moves on to adding people. */
+  const create = async () => {
+    if (busy) return;
     setTried(true);
-    if (!isEmail(e)) {
-      toast('Enter the client’s email');
-      return null;
+    if (!name) {
+      document.getElementById('ci-c')?.focus();
+      return;
     }
-    if (!spaceName) {
-      toast('Name the client space');
-      document.getElementById('ci-s')?.focus();
-      return null;
-    }
-    if (!org) return null;
+    if (!org) return;
+    setBusy(true);
     const { error, id } = await createClientSpace({
       orgId: org,
-      name: spaceName,
-      project: '',
-      code: codeOf(spaceName),
+      name,
+      project: proj,
+      code: codeOf(name),
       color: '#8a5300',
       replyTarget: '1 working day',
       tone: '',
       neverMention: [],
-      people: [{ email: e, name: '', role: 'approver' }],
+      // nobody from the client yet: they're invited by email in the next step (Slack Connect invitations)
+      people: [],
       team,
       steps: [],
-      welcome: msg.trim() || `Welcome to ${spaceName}! ${DEFAULT_MSG}`,
+      welcome: '',
     });
+    setBusy(false);
     if (error || !id) {
-      toast(error || 'Couldn’t create the client space. Try again');
-      return null;
-    }
-    setMade({ id, email: e });
-    return id;
-  };
-
-  const send = async () => {
-    if (busy) return;
-    setBusy(true);
-    const id = await ensureSpace();
-    if (!id) {
-      setBusy(false);
+      toast(error || 'Couldn’t create the channel. Try again');
       return;
     }
-    const r = await inviteClient(id, e, msg.trim());
-    setBusy(false);
-    if (!r.ok) {
-      toast(r.message);
-      return;
-    }
-    toast(`Invite sent to ${e} · ${spaceName} is ready`);
-    onCreated(id);
+    setMade(id);
   };
 
-  const copyLink = async () => {
-    if (busy) return;
-    setBusy(true);
-    const id = await ensureSpace();
-    setBusy(false);
-    if (!id) return;
-    // the client's own welcome screen for this space (your workspace's name and logo, then a sign-in code by email)
-    const ok = await copyText(`${location.origin}/welcome?client=1&space=${encodeURIComponent(id)}&email=${encodeURIComponent(e)}`);
-    toast(ok ? `Invite link copied. Only ${e} can use it: they confirm their email and land in ${spaceName}` : 'Couldn’t copy the link');
-  };
+  // step 2: the channel exists; add people to it (closing at any point opens the new space)
+  if (made)
+    return (
+      <ConnectInvite
+        spaceId={made}
+        handle={handle}
+        agency={s.ws.name || 'your agency'}
+        agencyLogo={s.ws.logo}
+        onClose={() => onCreated(made)}
+        onSkip={() => onCreated(made)}
+        onManage={onManage ? () => onManage(made) : undefined}
+      />
+    );
 
   return (
     <Modal
-      title="Invite a client"
+      title="Create a channel"
       icon={
-        <span className="av" style={{ width: 34, height: 34, borderRadius: 9, background: 'var(--gold)', fontSize: 13 }}>
-          {spaceName ? codeOf(spaceName) : <Ic n="users" size={16} />}
+        <span className="cx-mk" aria-hidden="true">
+          <Ic n="hash" size={16} />
         </span>
       }
-      onClose={() => {
-        if (made) onCreated(made.id);
-        else onClose();
-      }}
-      width={500}
+      onClose={onClose}
+      width={520}
       footer={
         <>
-          <button type="button" className="btn" disabled={busy || !org} onClick={() => void copyLink()}>
-            <Ic n="link" /> Copy invite link
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
           </button>
-          <button type="button" className="btn pri" style={{ flex: 1 }} disabled={busy || !org} onClick={() => void send()}>
-            {busy ? 'Sending…' : 'Send invite'}
+          <button type="button" className="btn pri" disabled={busy || !org} onClick={() => void create()}>
+            {busy ? 'Creating…' : 'Next'}
           </button>
         </>
       }
@@ -163,41 +136,40 @@ export function ClientInviteDialog({ onClose, onCreated }: { onClose: () => void
         className="mb"
         onSubmit={(ev) => {
           ev.preventDefault();
-          void send();
+          void create();
         }}
       >
-        <p style={{ margin: 0, color: 'var(--mu)', fontSize: 15 }}>They get their own private space and an email with a Join now button. Clicking it emails them a sign-in code. No password.</p>
+        <p style={{ margin: 0, color: 'var(--mu)', fontSize: 15 }}>Each client gets a shared channel: everyone from {s.ws.name || 'your team'} you pick, plus the people you invite from the client.</p>
         <div className="fld">
-          <label htmlFor="ci-e">Client email</label>
-          <input className="inp" id="ci-e" type="email" placeholder="chris@client.com" value={email} disabled={!!made} autoFocus onChange={(ev) => onEmail(ev.target.value)} />
-        </div>
-        <div className="fld">
-          <label htmlFor="ci-s">Space name</label>
+          <label htmlFor="ci-c">Client</label>
           <input
             className="inp"
-            id="ci-s"
+            id="ci-c"
             placeholder="The client’s company, e.g. Hollow & Bright"
             maxLength={80}
             required
             aria-required="true"
-            aria-invalid={tried && !spaceName ? true : undefined}
-            aria-describedby="ci-s-h"
-            value={space}
-            disabled={!!made}
-            onChange={(ev) => {
-              setSpace(ev.target.value);
-              setNamed(true);
-            }}
+            aria-invalid={tried && !name ? true : undefined}
+            aria-describedby="ci-c-h"
+            value={client}
+            autoFocus
+            onChange={(ev) => setClient(ev.target.value)}
           />
-          <em id="ci-s-h" style={tried && !spaceName ? { color: 'var(--red)' } : undefined}>
-            {tried && !spaceName ? 'Name the space: usually the client’s company.' : 'Usually the client’s company. You can change it later in Space settings.'}
-          </em>
+          {tried && !name && (
+            <em id="ci-c-h" style={{ color: 'var(--red)' }}>
+              Enter the client’s company.
+            </em>
+          )}
         </div>
         <div className="fld">
-          <label htmlFor="ci-m">
-            Welcome message <span style={{ color: 'var(--sb)', fontWeight: 400 }}>(optional)</span>
+          <label htmlFor="ci-p">
+            Channel name <span style={{ color: 'var(--sb)', fontWeight: 400 }}>(optional)</span>
           </label>
-          <textarea className="inp" id="ci-m" rows={3} maxLength={500} placeholder={DEFAULT_MSG} value={msg} disabled={!!made} onChange={(ev) => setMsg(ev.target.value)} />
+          <input className="inp" id="ci-p" placeholder="The project, e.g. Website" maxLength={60} aria-describedby="ci-p-h" value={project} onChange={(ev) => setProject(ev.target.value)} />
+          <em id="ci-p-h" className="cx-handle">
+            <Ic n="hash" size={13} />
+            <span aria-live="polite">{name || proj ? handle : 'client-project'}</span>
+          </em>
         </div>
         <div className="fld">
           <label>
@@ -208,7 +180,7 @@ export function ClientInviteDialog({ onClose, onCreated }: { onClose: () => void
               {teammates.map((id) => {
                 const on = team.includes(id);
                 return (
-                  <button key={id} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on} disabled={!!made} onClick={() => setTeam((t) => (on ? t.filter((x) => x !== id) : [...t, id]))}>
+                  <button key={id} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => setTeam((t) => (on ? t.filter((x) => x !== id) : [...t, id]))}>
                     {on ? <Ic n="check" size={14} /> : null}
                     {PEOPLE[id]?.name ?? 'Teammate'}
                   </button>
@@ -219,6 +191,8 @@ export function ClientInviteDialog({ onClose, onCreated }: { onClose: () => void
             <em>Just you for now. Once teammates join {s.ws.name || 'your workspace'}, add them to this client from its Space settings (the gear at the top of the space).</em>
           )}
         </div>
+        {/* Enter in a field creates the channel */}
+        <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
       </form>
     </Modal>
   );

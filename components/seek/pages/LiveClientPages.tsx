@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { ClientRole } from '@/lib/seek/backend';
 import { PEOPLE, type ClientTab, type PersonKey } from '@/lib/seek/data';
-import { isEmail } from '@/lib/seek/format';
+import { channelHandle, type ChannelInvite } from '@/lib/seek/connect';
 import { laneKey, namesOf, pending, useLiveClients, type LiveClients, type Space } from '@/lib/seek/liveClients';
 import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
@@ -32,6 +32,9 @@ import { flashMessage } from '@/lib/seek/liveDecisions';
 import { toUiId } from '@/lib/seek/live';
 import type { SpaceSettingsTab } from '../SpaceSettings';
 import { SpaceAgentsButton, SpaceCatchUp } from '../SpaceTools';
+// Add people (Slack Connect–style invitations): the People tab's invitations and the Client chat nudge are on the
+// page, so the dialog comes with them
+import { AddPeopleIc, ChannelInvitations, ConnectHint, ConnectInvite, useChannelInvites } from '../ConnectInvite';
 import dynamic from 'next/dynamic';
 
 // the new-client and space settings dialogs open on a click, so they load then (not with the page)
@@ -170,6 +173,9 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
   const [drafting, setDrafting] = useState(false);
   const [newClient, setNewClient] = useState(!!inviting);
   const [settings, setSettings] = useState<SpaceSettingsTab | null>(null);
+  // Add people (Slack Connect): the dialog, and the open channel's invitations (reloaded when people join)
+  const [adding, setAdding] = useState(false);
+  const invites = useChannelInvites(sp?.id ?? null, sp?.people);
   const router = useRouter();
   // the details pane stays open or closed as you left it (this device); the first time, only wide screens open it
   useEffect(() => {
@@ -215,7 +221,22 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
     }
     if (inviting) router.replace(ROUTES.clients);
   };
-  const newDialog = newClient ? <ClientInviteDialog onClose={() => closeNew()} onCreated={(id) => closeNew(id)} /> : null;
+  /** "Manage invitations": the People tab, scrolled to its Invitations card. */
+  const manageInvites = () => {
+    setAdding(false);
+    setTab('People');
+    setTimeout(() => document.getElementById('cx-invites')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80);
+  };
+  const newDialog = newClient ? (
+    <ClientInviteDialog
+      onClose={() => closeNew()}
+      onCreated={(id) => closeNew(id)}
+      onManage={(id) => {
+        closeNew(id);
+        manageInvites();
+      }}
+    />
+  ) : null;
   const tzLabel = s.ws.tz;
   const clientMsgs = live.spaces.reduce((n, x) => n + (s.lc?.[laneKey(x.id, 'client')]?.length ?? 0), 0);
   const waits = useSpaceWaits(live.orgId, clientMsgs);
@@ -281,7 +302,12 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
     ) : null;
   const tabs = <SpaceTabs tabs={TABS} tab={tab} setTab={setTab} badge={tabBadge} />;
   const sees = clients.length > 1 || !clients.length ? 'see' : 'sees';
-  const toJoin = joined.length < clients.length ? pending(sp).length : 0;
+  const handle = channelHandle(sp.name, sp.project);
+  // still to join: open invitations (Add people), plus people listed before invitations existed who haven't signed in
+  const openInvites = (invites.list ?? []).filter((i) => i.status === 'pending');
+  const toJoin = pending(sp).length + openInvites.length;
+  // Slack's "Only visible to you" nudge: someone is invited and nothing has been said in Client chat yet
+  const nudge = toJoin > 0 && !(s.lc?.[laneKey(sp.id, 'client')]?.length ?? 0) ? <ConnectHint spaceId={sp.id} /> : null;
 
   let body: React.ReactNode;
   if (tab === 'Client chat' || team) {
@@ -296,13 +322,17 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
                 <b>Private to your team.</b> {readers} never {clients.length > 1 || !clients.length ? 'see' : 'sees'} Team notes.
               </SpaceHint>
             ) : (
-              <SpaceHint id={sp.id + ':client'} tone="gold" icon="eye">
-                <b>{readers}</b> {sees} everything here{toJoin ? ` (${toJoin} still to join)` : ''}. For internal talk, use{' '}
-                <button type="button" className="linkbtn" onClick={() => setTab('Team notes')}>
-                  Team notes
-                </button>
-                .
-              </SpaceHint>
+              <>
+                <SpaceHint id={sp.id + ':client'} tone="gold" icon="eye">
+                  <b>{readers}</b> {sees} everything in #{handle}
+                  {toJoin ? ` (${toJoin} still to join)` : ''}. For internal talk, use{' '}
+                  <button type="button" className="linkbtn" onClick={() => setTab('Team notes')}>
+                    Team notes
+                  </button>
+                  .
+                </SpaceHint>
+                {nudge}
+              </>
             )
           }
           empty={
@@ -316,6 +346,11 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
                 title={<>Start the conversation with {sp.name}</>}
                 actions={
                   <>
+                    {!clients.length && !openInvites.length && (
+                      <button type="button" className="btn sm pri" onClick={() => setAdding(true)}>
+                        <AddPeopleIc size={14} /> Add people
+                      </button>
+                    )}
                     <button type="button" className="btn sm" onClick={() => setScheduling(true)}>
                       <Ic n="calendar" size={14} /> Schedule a call
                     </button>
@@ -325,7 +360,8 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
                   </>
                 }
               >
-                <b>{readers}</b> {sees} everything in Client chat{toJoin ? ` (${toJoin} still to join)` : ''}. Say hello, share a file or book a first call.
+                <b>{readers}</b> {sees} everything in #{handle}
+                {toJoin ? ` (${toJoin} still to join)` : ''}. Say hello, share a file or book a first call.
               </ConvStart>
             )
           }
@@ -419,7 +455,7 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
       </div>
     );
   } else {
-    body = <PeopleTab live={live} sp={sp} onManageTeam={() => setSettings('Team')} />;
+    body = <PeopleTab live={live} sp={sp} onManageTeam={() => setSettings('Team')} invites={invites} onAdd={() => setAdding(true)} />;
   }
 
   const pane = ui.paneOpen ? (
@@ -504,7 +540,7 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
     <Shell active="clients" side={side} pane={pane}>
       <MainHeader
         title={sp.name}
-        sub={`Client space${sp.project ? ' · ' + sp.project.toLowerCase() : ''}${sp.status === 'onboarding' ? ' · onboarding' : ''}`}
+        sub={`Shared with ${sp.name} · #${handle}${sp.status === 'onboarding' ? ' · onboarding' : ''}`}
         right={
           <>
             <span className="stack hide-m">
@@ -512,6 +548,9 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
                 <Avatar key={k} k={k} size={26} />
               ))}
             </span>
+            <button type="button" className="btn sm" onClick={() => setAdding(true)} title={`Add people to #${handle}`} aria-label="Add people">
+              <AddPeopleIc /> <span className="hide-m hide-n">Add people</span>
+            </button>
             {/* AI for this client: catch up on the open lane, and the agents on this space (opens Space settings → AI agents) */}
             <SpaceCatchUp space={sp.id} lane={lane} name={sp.name} />
             <SpaceAgentsButton space={sp.id} ws={live.orgId} onOpen={() => setSettings('AI agents')} compact />
@@ -561,6 +600,17 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
         />
       )}
       {newDialog}
+      {adding && (
+        <ConnectInvite
+          spaceId={sp.id}
+          handle={handle}
+          agency={s.ws.name || 'your agency'}
+          agencyLogo={s.ws.logo}
+          onClose={() => setAdding(false)}
+          onSent={() => invites.reload()}
+          onManage={manageInvites}
+        />
+      )}
       {settings && <SpaceSettings live={live} sp={sp} tab={settings} onClose={() => setSettings(null)} onArchived={() => setSettings(null)} />}
     </Shell>
   );
@@ -648,40 +698,44 @@ function Checklist({ live, sp, client, onEdit }: { live: LiveClients; sp: Space;
   );
 }
 
-/** People at the client: roles, invite status, add / resend / remove. */
-function PeopleTab({ live, sp, onManageTeam }: { live: LiveClients; sp: Space; onManageTeam: () => void }) {
+/**
+ * People at the client: who joined (role, channel permission, remove), the channel's invitations (Add people,
+ * resend, revoke) and your team on this client. People listed before invitations existed and not signed in yet
+ * keep their old Resend.
+ */
+function PeopleTab({
+  live,
+  sp,
+  onManageTeam,
+  invites,
+  onAdd,
+}: {
+  live: LiveClients;
+  sp: Space;
+  onManageTeam: () => void;
+  invites: { list: ChannelInvite[] | null; reload: () => void };
+  onAdd: () => void;
+}) {
   const { toast } = useSeek();
   const [ask, confirmDialog] = useConfirm();
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [role, setRole] = useState<ClientRole>('contributor');
-  const [busy, setBusy] = useState(false);
-  const add = async () => {
-    if (!isEmail(email.trim())) {
-      toast('Enter their email');
-      return;
-    }
-    setBusy(true);
-    const msg = await live.addPerson(sp.id, { email, name, role });
-    setBusy(false);
-    toast(msg);
-    setEmail('');
-    setName('');
-  };
   return (
     <div className="pg">
       <div className="card">
         <div className="ct">
           <b>People at {sp.name}</b>
           <span className="tag">{sp.people.length}</span>
+          <button type="button" className="btn sm pri" onClick={onAdd}>
+            <AddPeopleIc size={14} /> Add people
+          </button>
         </div>
         <small style={{ color: 'var(--mu)' }}>Approvers can formally approve, contributors can write and upload, viewers can only read.</small>
+        {!sp.people.length && <small style={{ color: 'var(--sb)' }}>Nobody from {sp.name} has joined yet. Invite them with Add people.</small>}
         {sp.people.map((p) => (
           <div key={p.id} className="trow" style={{ alignItems: 'center' }}>
             <div>
               <b>{personName(p)}</b>
               <small>
-                {p.email} · {p.userId ? 'joined' : 'invite pending'}
+                {p.email} · {p.userId ? 'joined' : 'invite pending'} · {p.canInvite !== false ? 'Post and invite' : 'Only post'}
               </small>
             </div>
             <select
@@ -718,31 +772,8 @@ function PeopleTab({ live, sp, onManageTeam }: { live: LiveClients; sp: Space; o
             </button>
           </div>
         ))}
-        <form
-          className="fld"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void add();
-          }}
-        >
-          <label>Add client person</label>
-          <div className="copyrow" style={{ flexWrap: 'wrap' }}>
-            <input className="inp" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: '1 1 120px', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)' }} />
-            <input className="inp" type="email" placeholder="name@client.com" value={email} onChange={(e) => setEmail(e.target.value)} style={{ flex: '2 1 180px', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)' }} />
-            <select className="inp" style={{ width: 'auto' }} value={role} onChange={(e) => setRole(e.target.value as ClientRole)} aria-label="Role">
-              {ROLES.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className="btn pri" disabled={busy}>
-              {busy ? 'Inviting…' : 'Add and invite'}
-            </button>
-          </div>
-          <em>They get an email with a Join button. No password.</em>
-        </form>
       </div>
+      <ChannelInvitations id="cx-invites" list={invites.list} reload={invites.reload} client={sp.name} />
       <div className="card">
         <div className="ct">
           <b>Your team on this client</b>
@@ -877,6 +908,15 @@ function LiveMeetings({ live }: { live: LiveClients }) {
 // ---------------------------------------------------------------- the client's own view
 
 type PortalTab = 'start' | 'chat' | 'status' | 'approvals' | 'files' | 'pins' | 'calls' | 'settings';
+/** The channel's tabs under its header, like Slack's (Home and Settings are in the sidebar). */
+const CHANNEL_TABS: [PortalTab, string][] = [
+  ['chat', 'Messages'],
+  ['files', 'Files'],
+  ['pins', 'Pins'],
+  ['approvals', 'Approvals'],
+  ['calls', 'Calls'],
+  ['status', 'Status'],
+];
 
 function ClientPortal({ live }: { live: LiveClients }) {
   const { s, update, setUI } = useSeek();
@@ -931,9 +971,14 @@ function ClientPortal({ live }: { live: LiveClients }) {
   }, [sp, live.ready, noSteps, tab]);
   const startLabel = prog.total > prog.done ? 'Getting started' : 'Home';
   const agencyMark = <OrgMark name={agency} logo={s.ws.logo} size={30} />;
+  // a client inviting their own coworkers (only with "Post and invite"; a missing value counts as allowed)
+  const [inviting, setInviting] = useState(false);
+  const inChannel = CHANNEL_TABS.some(([k]) => k === tab);
 
+  // Like Slack for someone from another company: the agency on top (their "workspace"), the shared channels they're
+  // in, then their own Home and Settings.
   const side = (
-    <Sidebar title={sp?.name ?? 'Your project'} sub={sp ? `with ${agency}${sp.project ? ' · ' + sp.project : ''}` : ''}>
+    <Sidebar title={agency} sub={live.spaces.length === 1 ? '1 shared channel' : `${live.spaces.length} shared channels`}>
       <div className="cagency">
         <OrgMark name={agency} logo={s.ws.logo} size={36} />
         <span>
@@ -941,51 +986,61 @@ function ClientPortal({ live }: { live: LiveClients }) {
           <small>Your agency on Seek</small>
         </span>
       </div>
-      {live.spaces.length > 1 && (
-        <>
-          <div className="sg lbl">Your projects</div>
-          {live.spaces.map((x) => (
+      <div className="sg lbl">Channels</div>
+      {live.spaces.length ? (
+        live.spaces.map((x) => {
+          const on = x.id === sp?.id && inChannel;
+          const n = x.id === sp?.id && tab === 'chat' ? 0 : (s.spUnread?.[laneKey(x.id, 'client')] ?? 0);
+          return (
             <button
               key={x.id}
               type="button"
-              className={'si' + (x.id === sp?.id ? ' on' : '')}
-              onClick={() =>
+              className={'si cx-chan' + (on ? ' on' : '') + (n ? ' unread' : '')}
+              aria-current={on ? 'page' : undefined}
+              onClick={() => {
                 update((d) => {
                   d.cs = x.id;
-                })
-              }
+                });
+                open(inChannel && x.id === sp?.id ? tab : 'chat');
+              }}
             >
-              <SpaceMark sp={x} />
-              <span className="x">
-                <b>{x.name}</b>
-                <small>{x.project}</small>
+              <span className="h">
+                <Ic n="hash" size={14} />
               </span>
+              <span className="x">
+                <b>{channelHandle(x.name, x.project)}</b>
+              </span>
+              {n > 0 && (
+                <span className="badge">
+                  {n > 99 ? '99+' : n}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
             </button>
-          ))}
-        </>
+          );
+        })
+      ) : (
+        <div className="si" style={{ cursor: 'default' }}>
+          <span className="x">
+            <small>{live.ready ? 'No channels yet' : 'Loading…'}</small>
+          </span>
+        </div>
       )}
       <div className="sg lbl">Your space</div>
       {(
         [
           ['start', startLabel, prog.total > prog.done ? `${prog.done}/${prog.total}` : ''],
-          ['chat', 'Conversation', ''],
-          ['status', 'Project status', ''],
-          ['approvals', 'Approvals', mineWaiting ? String(mineWaiting) : ''],
-          ['files', 'Files', ''],
-          ['pins', 'Pinned', ''],
-          ['calls', 'Upcoming calls', ''],
           ['settings', 'Settings', ''],
         ] as [PortalTab, string, string][]
       ).map(([k, l, b]) => (
         <button key={k} type="button" className={'si' + (tab === k ? ' on' : '')} aria-current={tab === k ? 'page' : undefined} onClick={() => open(k)}>
+          <span className="h">
+            <Ic n={k === 'settings' ? 'settings' : 'list'} size={14} />
+          </span>
           <span className="x">
             <b>{l}</b>
           </span>
-          {b && (
-            <span className={'tag' + (k === 'approvals' ? ' hot' : '')} title={k === 'approvals' ? b + ' waiting for your approval' : undefined}>
-              {b}
-            </span>
-          )}
+          {b && <span className="tag">{b}</span>}
         </button>
       ))}
     </Sidebar>
@@ -996,11 +1051,12 @@ function ClientPortal({ live }: { live: LiveClients }) {
       <Shell active="clients" side={side} rail={<ClientRail />}>
         <MainHeader title="Your project" sub={agency} mark={agencyMark} />
         <div className="pg">
-          <div className="empty">{live.ready ? 'You don’t have a project space yet. Use the link in your invite email.' : 'Loading…'}</div>
+          <div className="empty">{live.ready ? 'You aren’t in a shared channel yet. Use the link in your invitation email.' : 'Loading…'}</div>
         </div>
       </Shell>
     );
   }
+  const handle = channelHandle(sp.name, sp.project);
 
   const team = sp.team.map((t) => t.userId as PersonKey);
   const others = sp.people.filter((p) => p.userId && p.userId !== live.me).map((p) => p.userId as PersonKey);
@@ -1123,21 +1179,69 @@ function ClientPortal({ live }: { live: LiveClients }) {
     );
   }
 
+  const members = [...team, ...others];
+  // "Post and invite" (Slack Connect): they can add their own coworkers to this channel
+  const mayInvite = !!me && me.canInvite !== false;
+  const channelTabs = (
+    <div className="tabs cx-tabs" role="tablist" aria-label={'#' + handle}>
+      {CHANNEL_TABS.map(([k, l]) => (
+        <button key={k} type="button" role="tab" aria-selected={tab === k} className={'tb' + (tab === k ? ' on' : '')} onClick={() => open(k)}>
+          {l}
+          {k === 'approvals' && mineWaiting > 0 && (
+            <span className="badge gold" title={mineWaiting + ' waiting for your approval'}>
+              {mineWaiting}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <Shell active="clients" side={side} rail={<ClientRail />}>
       <MainHeader
         mark={agencyMark}
-        title={tab === 'chat' ? 'Conversation' : tab === 'status' ? 'Project status' : tab === 'approvals' ? 'Approvals' : tab === 'files' ? 'Files' : tab === 'pins' ? 'Pinned' : tab === 'calls' ? 'Upcoming calls' : tab === 'settings' ? 'Settings' : tab === 'start' && startLabel === 'Home' ? 'Home' : sp.name}
-        sub={tab === 'chat' ? `You${others.length ? ', ' + others.map((k) => nameOf(k).split(' ')[0]).join(', ') : ''} and the ${agency} team` : `${sp.project || 'Project space'} · with ${agency}`}
-        right={
-          <span className="stack hide-m">
-            {team.slice(0, 3).map((k) => (
-              <Avatar key={k} k={k} size={26} />
-            ))}
-          </span>
+        title={
+          inChannel ? (
+            <span className="cx-title">
+              <Ic n="hash" size={17} />
+              <span>{handle}</span>
+            </span>
+          ) : tab === 'settings' ? (
+            'Settings'
+          ) : (
+            startLabel
+          )
         }
+        sub={
+          inChannel ? (
+            <span className="cx-shared">
+              <Ic n="globe" size={13} label="Shared channel" />
+              Shared with {agency}
+            </span>
+          ) : (
+            `#${handle} · shared with ${agency}`
+          )
+        }
+        right={
+          <>
+            <span className="stack hide-m" title={members.map((k) => nameOf(k)).join(', ')}>
+              {members.slice(0, 3).map((k) => (
+                <Avatar key={k} k={k} size={26} />
+              ))}
+              {members.length > 3 && <span className="cx-more">+{members.length - 3}</span>}
+            </span>
+            {mayInvite && (
+              <button type="button" className="btn sm" onClick={() => setInviting(true)} title={`Invite your coworkers to #${handle}`} aria-label="Add people">
+                <AddPeopleIc /> <span className="hide-m hide-n">Add people</span>
+              </button>
+            )}
+          </>
+        }
+        below={inChannel ? channelTabs : undefined}
       />
       {body}
+      {inviting && <ConnectInvite client spaceId={sp.id} handle={handle} agency={agency} agencyLogo={s.ws.logo} onClose={() => setInviting(false)} />}
     </Shell>
   );
 }

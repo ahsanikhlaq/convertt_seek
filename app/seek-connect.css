@@ -1,0 +1,103 @@
+/* (classes: cp-) Slack Connect–style invitation pages for the client (/connect): see components/seek/pages/ConnectPage.tsx */
+
+.cx{min-height:100%;height:100%;overflow:auto;display:flex;flex-direction:column;background:var(--body,var(--bg));color:var(--ink)}
+.cp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 32px;flex-wrap:wrap}
+.cp-who{font-size:13.5px;color:var(--sb);overflow-wrap:anywhere}
+.cp-mid{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:12px 16px 24px}
+.cp-card{width:100%;max-width:520px;margin:4vh auto 0;background:var(--card,#fff);border:1px solid var(--ln);border-radius:18px;padding:40px 44px;box-shadow:0 20px 50px -30px rgba(60,40,20,.35)}
+.cp-card.wide{max-width:600px}
+.cp-foot{padding:18px 16px 28px;text-align:center;font-size:12.5px;color:var(--sb);line-height:1.6}
+.cp-foot p{margin:0 auto;max-width:560px}
+
+/* shared pieces */
+.cp-h{margin:0;font-size:26px;line-height:1.25;letter-spacing:-.02em;font-weight:700;color:var(--ink);outline:none}
+.cp-h:focus-visible{outline:2px solid var(--v);outline-offset:4px;border-radius:4px}
+.cp-hl{color:var(--v)}
+.cp-p{margin:0;color:var(--mu);font-size:15.5px;line-height:1.55}
+.cp-p b{color:var(--ink);overflow-wrap:anywhere}
+.cp-small{margin:0;text-align:center;color:var(--mu);font-size:14px;line-height:1.7}
+.cp-btn{width:100%}
+.cp-btn:not(.pri)[style]:hover{filter:brightness(1.12)}
+.cp-btn:disabled{opacity:.7;cursor:default}
+.cp-big{height:52px;font-size:16.5px;font-weight:700;letter-spacing:.01em}
+.cp-back{align-self:center;font-size:14px}
+.cp-ico{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--vs);color:var(--v)}
+.cp-err{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:10px;background:var(--reds);color:var(--red);font-size:14px;line-height:1.45;text-align:left}
+.cp-err .lic{flex:none;margin-top:2px}
+html.dark .cp-err{background:#3a1f22;color:#f0a5a5}
+
+/* loading */
+.cp-load{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 0;color:var(--mu);font-size:15px}
+.cp-spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--ln2);border-top-color:var(--v);animation:cp-spin .8s linear infinite}
+@keyframes cp-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cp-spin{animation-duration:2.4s}}
+
+/* landing (mirrors the invitation email) */
+.cp-land{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+.cp-land .cp-h{font-size:27px}
+.cp-facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;text-align:left;max-width:420px;width:100%}
+.cp-facts li{display:flex;gap:12px;align-items:flex-start;font-size:16.5px;line-height:1.5;color:var(--ink)}
+.cp-facts li>span:last-child{min-width:0;overflow-wrap:anywhere}
+.cp-fi{flex:none;display:inline-grid;place-items:center;width:24px;height:25px;color:var(--v)}
+.cp-facts a{color:var(--v);text-decoration:underline;text-underline-offset:2px}
+.cp-note{margin:0;width:100%;max-width:420px;text-align:left;border-left:3px solid var(--ln2);padding:6px 14px;color:var(--mu)}
+.cp-note p{margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.cp-note cite{display:block;margin-top:6px;font-style:normal;font-size:13px;color:var(--sb)}
+.cp-note cite:before{content:"— "}
+
+/* not-active, invalid, accepted, wrong account */
+.cp-state{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.cp-state .cp-btn{margin-top:4px}
+.cp-state .cp-btn+.cp-btn{margin-top:-6px}
+
+/* confirm email, code, name */
+.cp-form{display:flex;flex-direction:column;gap:16px}
+.cp-form>.orgmark,.cp-form>.cp-ico{align-self:flex-start}
+.cp-ro{background:var(--soft)!important;color:var(--mu);cursor:default}
+.cp-ro:focus{border-color:var(--ln2);box-shadow:none}
+.cp-ro:focus-visible{border-color:var(--v);box-shadow:0 0 0 4px var(--vs)}
+.cp-lbl{font-weight:600;font-size:14.5px}
+.cp-opt{color:var(--sb);font-weight:400}
+.cp-photo{display:flex;align-items:center;gap:14px}
+.cp-av{flex:none;display:inline-grid;place-items:center;width:64px;height:64px;border-radius:16px;color:#fff;font-weight:700;font-size:22px;overflow:hidden}
+.cp-av img{width:100%;height:100%;object-fit:cover;display:block}
+.cp-photo-b{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cp-up{position:relative;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.cp-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
+.cp-up:focus-within{outline:2px solid var(--v);outline-offset:2px}
+
+/* review: Accept invitation to #channel */
+.cp-review{display:flex;flex-direction:column;gap:18px}
+.cp-panel{border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.cp-ph{display:flex;align-items:center;gap:14px;padding:18px 20px;border-bottom:1px solid var(--ln);background:var(--soft)}
+.cp-ph .cp-h{font-size:21px;min-width:0;overflow-wrap:anywhere}
+.cp-rows{margin:0;padding:0}
+.cp-rows>div{padding:14px 20px;border-bottom:1px solid var(--ln)}
+.cp-rows>div:last-child{border-bottom:0}
+.cp-rows dt{font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--sb);margin-bottom:4px}
+.cp-rows dd{margin:0;font-size:15px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cp-rows dd b{font-weight:600}
+.cp-orgs{flex-direction:column;align-items:flex-start!important;gap:8px!important}
+.cp-orgs>span{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.cp-orgs small{color:var(--sb);font-size:13px;overflow-wrap:anywhere}
+.cp-you{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--vs);color:var(--v);font-size:10px;font-weight:700}
+.cp-acts{display:flex;gap:10px;justify-content:flex-end}
+.cp-acts .cp-btn{width:auto;flex:0 1 auto;padding:0 22px}
+
+html.dark .cp-card{background:var(--card)}
+html.dark .cp-ph{background:var(--bg)}
+
+/* phones */
+@media (max-width:600px){
+  .cp-top{padding:calc(14px + env(safe-area-inset-top)) 16px 8px}
+  .cp-mid{padding:4px 16px 16px}
+  .cp-card{margin:8px auto 0;padding:26px 20px;border-radius:16px}
+  .cp-h,.cp-land .cp-h{font-size:22px}
+  .cp-facts li{font-size:15.5px}
+  .cp-ph{padding:14px 16px}
+  .cp-ph .cp-h{font-size:18px}
+  .cp-rows>div{padding:12px 16px}
+  .cp-acts{flex-direction:column-reverse}
+  .cp-acts .cp-btn{width:100%}
+  .cp-foot{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}

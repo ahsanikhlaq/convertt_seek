@@ -87,7 +87,9 @@ export type LiveTask = { id: number; title: string; owner: string; due: string |
 export type MeetingCard = { type: 'meeting'; id: number; title: string; starts_at: string; duration: number; tool: 'meet' | 'zoom' | 'seek' | 'person'; link: string; agenda: string; record: boolean; cancelled: boolean };
 /** A huddle or call: a link to a Seek video room. */
 export type HuddleCard = { type: 'huddle'; link: string; started_at: string };
-export type MessageCard = MeetingCard | HuddleCard;
+/** "<name> joined #channel." — posted when someone accepts a channel invitation (shown as a quiet line). */
+export type JoinedCard = { type: 'joined' };
+export type MessageCard = MeetingCard | HuddleCard | JoinedCard;
 /** A file attached to a message: where it is stored, its name, size in bytes and type. */
 export type FileRef = { path: string; name: string; size: number; type: string };
 /** What an approval is about: a file or a message from Client chat, or a link (checked on the server). */

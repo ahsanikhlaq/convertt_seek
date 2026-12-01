@@ -5,6 +5,7 @@ export const ROUTES = {
   setup: '/setup',
   welcome: '/welcome',
   join: '/join',
+  connect: '/connect',
   privacy: '/privacy',
   terms: '/terms',
   channels: '/channels',

@@ -239,3 +239,6 @@ html.dark .tmenu{box-shadow:0 14px 34px rgba(0,0,0,.5)}
 @keyframes seek-sending-dim{to{opacity:.55}}
 @keyframes seek-sending-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.msg.sending .tx{animation-duration:0s}.msg .sendnote{animation-duration:0s}}
+
+/* "<name> joined #channel." (someone accepted a channel invitation): a quiet line, like Slack's */
+.msg.joined .tx { color: var(--mu); font-size: 14px; }

@@ -18,7 +18,17 @@ import { useSeek } from './store';
  */
 
 export type Lane = 'client' | 'team';
-export type ClientPerson = { id: string; email: string; name: string; role: ClientRole; userId: string | null; joinedAt: string | null; invitedAt: string };
+export type ClientPerson = {
+  id: string;
+  email: string;
+  name: string;
+  role: ClientRole;
+  userId: string | null;
+  joinedAt: string | null;
+  invitedAt: string;
+  /** channel permission (Slack Connect): "Post and invite" (true) or "Only post" (false) */
+  canInvite: boolean;
+};
 export type TeamMember = { userId: string; isLead: boolean };
 export type Step = { id: string; kind: string; title: string; detail: string; side: 'client' | 'team'; position: number; doneAt: string | null };
 export type Space = {
@@ -143,7 +153,7 @@ export function useLiveClients(): LiveClients | null {
     }
     const ws = side === 'team' ? org.current : null;
     const key = me.current + ':' + (side === 'team' ? (ws ?? '') : 'client');
-    const cols = 'id, name, project, code, color, status, reply_target, tone, never_mention, created_at, client_people ( id, email, name, role, user_id, joined_at, invited_at, removed_at ), client_team ( user_id, is_lead ), client_steps ( id, kind, title, detail, side, position, done_at )';
+    const cols = 'id, name, project, code, color, status, reply_target, tone, never_mention, created_at, client_people ( id, email, name, role, user_id, joined_at, invited_at, removed_at, can_invite ), client_team ( user_id, is_lead ), client_steps ( id, kind, title, detail, side, position, done_at )';
     const query = (select: string) => {
       let q = sb().from('client_spaces').select(select).neq('status', 'closed').order('created_at', { ascending: false });
       if (side === 'team' && ws) q = q.eq('workspace_id', ws);
@@ -159,7 +169,7 @@ export function useLiveClients(): LiveClients | null {
     type R = {
       id: string; name: string; project: string; code: string; color: string; status: Space['status']; reply_target: string; tone: string; never_mention: string[]; created_at: string;
       scope?: string | null; retainer_hours?: number | string | null;
-      client_people: { id: string; email: string; name: string; role: ClientRole; user_id: string | null; joined_at: string | null; invited_at: string; removed_at: string | null }[];
+      client_people: { id: string; email: string; name: string; role: ClientRole; user_id: string | null; joined_at: string | null; invited_at: string; removed_at: string | null; can_invite?: boolean | null }[];
       client_team: { user_id: string; is_lead: boolean }[];
       client_steps: { id: string; kind: string; title: string; detail: string; side: 'client' | 'team'; position: number; done_at: string | null }[];
     };
@@ -175,7 +185,7 @@ export function useLiveClients(): LiveClients | null {
       tone: r.tone,
       neverMention: r.never_mention ?? [],
       createdAt: r.created_at,
-      people: (r.client_people ?? []).filter((p) => !p.removed_at).map((p) => ({ id: p.id, email: p.email, name: p.name, role: p.role, userId: p.user_id, joinedAt: p.joined_at, invitedAt: p.invited_at })),
+      people: (r.client_people ?? []).filter((p) => !p.removed_at).map((p) => ({ id: p.id, email: p.email, name: p.name, role: p.role, userId: p.user_id, joinedAt: p.joined_at, invitedAt: p.invited_at, canInvite: p.can_invite !== false })),
       team: (r.client_team ?? []).map((t) => ({ userId: t.user_id, isLead: t.is_lead })).sort((a, b) => Number(b.isLead) - Number(a.isLead)),
       steps: (r.client_steps ?? []).map((x) => ({ id: x.id, kind: x.kind, title: x.title, detail: x.detail, side: x.side, position: x.position, doneAt: x.done_at })).sort((a, b) => a.position - b.position),
     }));
