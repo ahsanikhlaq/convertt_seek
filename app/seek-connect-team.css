@@ -184,3 +184,7 @@ html.dark .cx-res .x small.mu{color:var(--sb)}
 html.dark .cx-res .x small.bad{color:#f0a5a5}
 html.dark .cx-mail{border-color:var(--ln)}
 @media (prefers-reduced-motion:reduce){.cx-card,.cx-perm{transition:none}}
+
+/* nothing was sent: red "!" on the envelope, and a line on what to do next */
+.cx-env-bad{fill:var(--red)}
+.cx-done-note{margin:12px 0 0;color:var(--mu);font-size:14px;line-height:1.5}

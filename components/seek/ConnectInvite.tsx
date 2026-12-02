@@ -454,7 +454,7 @@ export function ConnectInvite({
     const sent = team ? teamResults!.filter((r) => r.ok).length : (results ?? []).filter((r) => r.status === 'sent').length;
     content = (
       <div className="mb cx cx-done">
-        <Envelope />
+        <Envelope failed={!sent} />
         <h3 className="cx-done-h" aria-live="polite">
           {sent
             ? `You’ve invited ${sent} ${plural(sent)} to ${team ? agency : '#' + handle}`
@@ -499,6 +499,9 @@ export function ConnectInvite({
                 </li>
               ))}
         </ul>
+        {!team && (results ?? []).some((r) => r.status === 'failed' && r.id) && (
+          <p className="cx-done-note">The invitation is saved. Once the email problem is fixed, press Resend under Manage invitations; nobody has to type the address again.</p>
+        )}
       </div>
     );
     footer = (
@@ -565,17 +568,26 @@ function OrgPicture({ external }: { external?: boolean }) {
   );
 }
 
-/** The last step's picture: an envelope on its way. */
-function Envelope() {
+/** The last step's picture: an envelope on its way (green tick), or, when nothing was sent, a red "!" and no motion lines. */
+function Envelope({ failed }: { failed?: boolean }) {
   return (
     <svg className="cx-env" viewBox="0 0 160 100" aria-hidden="true" focusable="false">
       <circle cx="80" cy="52" r="46" className="cx-env-bg" />
       <rect x="42" y="30" width="76" height="50" rx="6" className="cx-env-b" />
       <path d="M44 33l36 26 36-26" className="cx-env-f" />
       <path d="M44 78l26-20M116 78l-26-20" className="cx-env-f" />
-      <circle cx="116" cy="32" r="12" className="cx-env-ok" />
-      <path d="M110.5 32.5l4 4 7-8" className="cx-env-ck" />
-      <path d="M18 40h14M12 52h18M20 64h10" className="cx-env-m" />
+      {failed ? (
+        <>
+          <circle cx="116" cy="32" r="12" className="cx-env-bad" />
+          <path d="M116 25v9M116 38.5v.5" className="cx-env-ck" />
+        </>
+      ) : (
+        <>
+          <circle cx="116" cy="32" r="12" className="cx-env-ok" />
+          <path d="M110.5 32.5l4 4 7-8" className="cx-env-ck" />
+          <path d="M18 40h14M12 52h18M20 64h10" className="cx-env-m" />
+        </>
+      )}
     </svg>
   );
 }
