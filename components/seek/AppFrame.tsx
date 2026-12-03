@@ -113,7 +113,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   // close transient UI when the screen changes, and tell a review page around us where we are
   useEffect(() => {
     setUI({ sideOpen: false, menu: null, palette: false, logOf: null });
-    document.querySelector('.feed,.dl,.pg,.inv,.auth')?.scrollTo?.(0, 0);
+    document.querySelector('.feed,.dl,.pg,.inv,.auth,.acf,.acct')?.scrollTo?.(0, 0);
     if (route && window.parent !== window) {
       try {
         window.parent.postMessage({ seekRoute: prototypeName(route) }, '*');

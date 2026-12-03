@@ -1,0 +1,133 @@
+/* (classes: acct-) The account screens' shared frame: sign in, sign up, code, workspace setup, profile, /join,
+   /welcome and /connect. See components/seek/AuthFrame.tsx. A plain desktop-app window: neutral background, the Seek
+   mark top-left, one centred column. Neutral colours are re-mapped on .acf only (the app's own tokens are untouched);
+   the single accent is the theme's --v (the agency's colour on /connect and client invites, set on the button). */
+
+.acf{
+  --ink:#18181b;--mu:#52525b;--sb:#71717a;--ln:#e4e4e7;--ln2:#d4d4d8;--soft:#f4f4f5;--bg:#f4f4f5;--card:#fff;--body:#fafafa;
+  --reds:#fdf0f0;--red:#b42318;
+  position:relative;height:100%;min-height:100%;overflow:auto;display:flex;flex-direction:column;
+  background:var(--body);color:var(--ink);font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased
+}
+html.dark .acf{
+  --ink:#ececee;--mu:#a6a6ad;--sb:#8d8d95;--ln:#29292d;--ln2:#3a3a40;--soft:#1f1f22;--bg:#1f1f22;--card:#18181b;--body:#111113;
+  --reds:#2a1718;--red:#f19a9a
+}
+/* before the saved theme is applied (no inline tokens on <html> yet), follow the system */
+@media (prefers-color-scheme:dark){
+  html:not([style]) .acf{
+    --ink:#ececee;--mu:#a6a6ad;--sb:#8d8d95;--ln:#29292d;--ln2:#3a3a40;--soft:#1f1f22;--bg:#1f1f22;--card:#18181b;--body:#111113;
+    --reds:#2a1718;--red:#f19a9a
+  }
+}
+
+/* frame */
+.acct-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:14px 20px}
+.acct-logo{display:inline-flex;align-items:center;gap:8px;flex:none}
+.acct-logo i{width:22px;height:22px;border-radius:6px;background:var(--v);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12.5px;line-height:1}
+.acct-logo b{font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.acct-who{min-width:0;font-size:12.5px;color:var(--sb);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct-mid{flex:1 0 auto;display:flex;justify-content:center;align-items:flex-start;padding:clamp(16px,11vh,112px) 16px 40px}
+.acct-col{width:100%;max-width:368px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.acct-col.wide{max-width:420px}
+.acct-foot{flex:none;padding:16px 16px 20px;text-align:center;font-size:12px;color:var(--sb);overflow-wrap:anywhere}
+.acct-foot p{margin:0}
+
+/* type */
+.acf h1{margin:0;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.015em;color:var(--ink);overflow-wrap:anywhere}
+.acf .sub{margin:-10px 0 0;color:var(--mu);font-size:13.5px;line-height:1.5}
+.acf .sub b{color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.acf .fine{margin:0;font-size:12px;line-height:1.5;color:var(--sb);text-align:left}
+.acf a{color:var(--v)}
+.acf .linkbtn{color:var(--v);font-weight:500}
+.acf .linkbtn:hover,.acf a:hover{color:var(--v);text-decoration:underline;text-underline-offset:2px}
+.acf .fine a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--ln2)}
+.acf .fine a:hover{color:var(--ink)}
+.acct-step{margin:0 0 -10px;font-size:12px;font-weight:500;color:var(--sb)}
+.acct-alt{margin:4px 0 0;padding-top:16px;border-top:1px solid var(--ln);font-size:13px;color:var(--mu)}
+.acct-back{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;margin:0 0 -4px -2px;padding:2px;border:0;border-radius:4px;background:none;color:var(--sb);font:inherit;font-size:13px;cursor:pointer}
+.acct-back:hover{color:var(--ink)}
+.acct-resend{margin:-4px 0 0;font-size:12.5px;color:var(--sb)}
+.acct-resend span{font-variant-numeric:tabular-nums}
+.acct-status{margin:-8px 0 -8px;min-height:16px;font-size:12px;color:var(--sb)}
+.acct-loading{margin:0;font-size:13px;color:var(--sb)}
+.acct-msg{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--ln2);border-radius:6px;background:var(--soft);color:var(--mu);font-size:13px;line-height:1.45}
+.acct-msg svg{flex:none;margin-top:2px}
+.acct-msg b{color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.acct-org{display:flex;align-items:center;gap:10px;min-width:0}
+.acct-org b{display:block;font-size:13.5px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.acct-org small{display:block;font-size:12px;color:var(--sb)}
+.acf .orgmark{box-shadow:0 0 0 1px var(--ln)}
+.acct-form{display:flex;flex-direction:column;gap:16px}
+
+/* controls: 34–36px, hairline borders, 6–7px radius, the accent only on the primary button and focus */
+.acf .btn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln2);background:var(--card);color:var(--ink);font-size:13px;font-weight:500;gap:8px;box-shadow:none}
+.acf .btn.lg{width:100%;height:36px;font-size:13.5px;border-radius:7px}
+.acf .btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+.acf .btn:hover{background:var(--soft)}
+.acf .btn.pri{background:var(--v);border-color:var(--v);color:#fff}
+.acf .btn.pri:hover{background:color-mix(in srgb,var(--v),#000 14%);border-color:color-mix(in srgb,var(--v),#000 14%)}
+.acf .btn:focus-visible{outline:2px solid var(--v);outline-offset:2px}
+.acf .btn:disabled{opacity:.55}
+:root.dark .acf .btn:not(.pri){border-color:var(--ln2)!important}
+:root.dark .acf .btn:not(.pri):hover{background-color:var(--soft)!important}
+:root.dark .acf .btn.pri{background:var(--v)!important;border-color:var(--v)!important}
+:root.dark .acf .btn.pri:hover{background:color-mix(in srgb,var(--v),#fff 10%)!important}
+:root.dark .acf :is(.btn,.linkbtn,.acct-back):focus-visible{outline-color:color-mix(in srgb,var(--v),#fff 45%)}
+:root.dark .acf :is(a,.linkbtn){color:color-mix(in srgb,var(--v),#fff 55%)}
+.acf .gbtn{min-height:36px!important}
+
+.acf .fld{gap:6px;min-width:0}
+.acf .fld>label,.acf .cp-lbl{font-size:12.5px;font-weight:500;color:var(--ink)}
+.acf .fld em{font-size:12px;line-height:1.4;color:var(--sb)}
+.acf .inp{height:34px;padding:0 10px;border-radius:6px;border:1px solid var(--ln2);background:var(--card);color:var(--ink);font-size:13.5px;box-shadow:none}
+.acf .inp:focus,.acf .tagin:focus-within,.acf .codes input:focus{border-color:var(--v);box-shadow:0 0 0 3px color-mix(in srgb,var(--v) 18%,transparent)}
+:root.dark .acf :is(.inp,.tagin,.codes input){border-color:var(--ln2)!important;background-color:var(--card)!important}
+:root.dark .acf :is(.inp:focus,.tagin:focus-within,.codes input:focus){border-color:color-mix(in srgb,var(--v),#fff 45%)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--v) 45%,transparent)}
+.acf .inp::placeholder,.acf .tagin input::placeholder{color:color-mix(in srgb,var(--sb) 75%,transparent)}
+.acf select.inp{padding-right:28px}
+.acf .tzpick{display:flex;flex-direction:column;gap:6px}
+.acf .grid2{grid-template-columns:1fr;gap:16px}
+
+.acf .or{font-family:inherit;font-size:12px;font-weight:400;line-height:1;letter-spacing:0;color:var(--sb);gap:10px}
+.acf .or:before,.acf .or:after{background:var(--ln)}
+
+/* 6 digit boxes */
+.acf .codes{gap:8px}
+.acf .codes input{flex:1 1 0;max-width:48px;height:44px;border-radius:7px;border:1px solid var(--ln2);background:var(--card);color:var(--ink);font:500 18px/1 'Geist Mono',ui-monospace,monospace;box-shadow:none}
+.acf .codes.ok input{border-color:color-mix(in srgb,var(--ok) 60%,var(--ln2));background:var(--card)}
+:root.dark .acf .codes.ok input{background:var(--card)!important;border-color:#3f6b52!important}
+
+/* workspace setup */
+.acf .wslogo{gap:12px;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--card)}
+.acf .wslogo:hover{border-color:var(--ln2)}
+.acf .wslogo .t b{font-size:13px;font-weight:500}
+.acf .wslogo .t small{font-size:12px}
+.acf .wslogo .btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+.acf #wsn+em{font-size:12px}
+.acf .chips.seg{height:34px;border:1px solid var(--ln2);border-radius:6px;background:var(--card)}
+.acf .chips.seg .chip{height:100%;border-radius:0;background:var(--card);color:var(--mu);font-size:12.5px;font-weight:500;border-color:var(--ln)}
+.acf .chips.seg .chip.on{background:var(--v);color:#fff}
+:root.dark .acf .chips.seg .chip:not(.on){background-color:var(--card)!important;color:var(--mu)}
+.acf .tagin{min-height:34px;padding:3px 4px;gap:4px;border:1px solid var(--ln2);border-radius:6px;background:var(--card)}
+.acf .tagin span{height:24px;padding:0 2px 0 8px;border-radius:4px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:500;border:1px solid var(--ln)}
+.acf .tagin span button{width:20px;height:20px;border-radius:4px;color:var(--sb)}
+.acf .tagin input{height:26px;padding:0 6px;font-size:13.5px;background:transparent;color:var(--ink)}
+.acf .card{gap:10px;padding:12px;border:1px solid var(--ln);border-radius:8px;background:var(--card)}
+.acf .card .ct b{font-size:13px;font-weight:600}
+.acf .trow b{font-size:13px;font-weight:500}
+.acf .joinorg{display:flex;align-items:center;gap:10px;min-width:0}
+.acf .joinorg small{font-size:12px;color:var(--sb);overflow-wrap:anywhere}
+
+/* phones and narrow windows */
+@media (max-width:600px){
+  .acct-bar{padding:calc(12px + env(safe-area-inset-top)) 16px 8px}
+  .acct-mid{padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+  .acf h1{font-size:19px}
+  .acf .inp,.acf .chips.seg,.acf .tagin{min-height:40px;height:auto}
+  .acf .inp{height:40px}
+  .acf .btn.lg{height:40px}
+  .acf .codes{gap:6px}
+  .acf .codes input{max-width:none;height:46px}
+  .acf .wslogo{flex-wrap:wrap}
+}

@@ -27,28 +27,18 @@ import {
   type Account,
   type ClientInvite,
 } from '@/lib/seek/backend';
-import { initialsOf, isEmail, slugify } from '@/lib/seek/format';
+import { isEmail, slugify } from '@/lib/seek/format';
 import { GOOGLE_CLIENT_ID, GOOGLE_UNAVAILABLE, profileFromCredential, renderGoogleButton, type GoogleProfile } from '@/lib/seek/google';
 import { ROUTES } from '@/lib/seek/routes';
 import { applyAccount, setMakingAnother, setMe, useSeek } from '@/lib/seek/store';
 import { CodeInput, codeComplete } from '../CodeInput';
-import { Avatar, Logo, OrgMark } from '../ui';
+import { OrgMark } from '../ui';
+import { AuthFrame, GoogleG } from '../AuthFrame';
 import { THEMES } from '@/lib/seek/data';
 import { usableAccent } from '@/lib/seek/theme';
 import { Ic } from '../icons';
 import { TimeZoneSelect } from '../TimeZoneSelect';
 import { guessZoneLabel } from '@/lib/seek/zones';
-
-function Brand({ children }: { children?: React.ReactNode }) {
-  return (
-    <div className="brand">
-      <i>S</i>
-      <b>Seek</b>
-      <small>by Convertt</small>
-      {children}
-    </div>
-  );
-}
 
 /** Supabase: Authentication → Rate Limits → "Minimum interval per user" (seconds between emails to one person). */
 const RESEND_AFTER = 15;
@@ -72,10 +62,10 @@ function Resend({ email, wait, setWait }: { email: string; wait: number; setWait
   const { toast } = useSeek();
   const [busy, setBusy] = useState(false);
   return (
-    <p className="fine">
-      Didn't get it?{' '}
+    <p className="acct-resend">
+      Didn’t get a code?{' '}
       {wait > 0 ? (
-        <span>You can ask for a new code in {wait}s</span>
+        <span>Resend in {wait}s</span>
       ) : (
         <button
           type="button"
@@ -98,7 +88,7 @@ function Resend({ email, wait, setWait }: { email: string; wait: number; setWait
           {busy ? 'Sending…' : 'Resend code'}
         </button>
       )}
-      {!backendOn && ' · Tip: any 6 digits work in this prototype'}
+      {!backendOn && ' · Demo: any 6 digits work'}
     </p>
   );
 }
@@ -133,11 +123,11 @@ function GoogleButton({ onProfile }: { onProfile: (p: GoogleProfile) => void }) 
         className="btn lg"
         onClick={() => toast(GOOGLE_CLIENT_ID ? "Couldn't reach Google. Check your connection and reload." : GOOGLE_UNAVAILABLE)}
       >
-        <b style={{ color: '#4285f4' }}>G</b> Continue with Google
+        <GoogleG /> Continue with Google
       </button>
     );
   }
-  return <div ref={ref} className="gbtn" aria-busy={status === 'loading'} style={{ minHeight: 44, display: 'flex', justifyContent: 'center' }} />;
+  return <div ref={ref} className="gbtn" aria-busy={status === 'loading'} style={{ minHeight: 40, display: 'flex', justifyContent: 'center' }} />;
 }
 
 export function SignupPage() {
@@ -235,78 +225,19 @@ export function SignupPage() {
   };
 
   return (
-    <main className="auth">
-      <div className="art">
-        <Brand>
-          <span className="tag" style={{ marginLeft: 'auto', background: 'rgba(255,255,255,.14)', color: '#fff' }}>
-            Free trial · 14 days
-          </span>
-        </Brand>
-        <h2>
-          Set up Seek for <em>your agency.</em>
-        </h2>
-        <p>Messages, decisions and client work in one tidy workspace. Takes about two minutes.</p>
-        <div className="prev">
-          <div className="pc">
-            <b># launch-squad</b>
-            <div className="r">
-              <Avatar k="SY" size={26} />
-              <div>
-                <b>Syed</b> <small style={{ color: 'var(--sb)' }}>10:04</small>
-                <div>
-                  Kickoff is live. <span style={{ color: 'var(--v)', fontWeight: 600 }}>@Ahsan</span> can you take the blocker?
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="pc" style={{ marginLeft: 34, boxShadow: 'inset 3px 0 0 var(--ai),0 20px 40px -20px rgba(0,0,0,.5)' }}>
-            <div className="r">
-              <Avatar k="AI" size={26} />
-              <div>
-                <b>Standup Agent</b>
-                <div style={{ color: 'var(--mu)' }}>Runs weekdays 09:30</div>
-              </div>
-            </div>
-          </div>
-          <div className="pc" style={{ boxShadow: 'inset 4px 0 0 var(--gold),0 20px 40px -20px rgba(0,0,0,.5)' }}>
-            <span className="lbl" style={{ color: 'var(--gold)' }}>
-              Decision
-            </span>
-            <b>Chris approved Hero option B</b>
-            <small style={{ color: 'var(--sb)' }}>Saved as a decision · just now</small>
-          </div>
-        </div>
-        <div className="checks">
-          <span>Channels and huddles</span>
-          <span>Client spaces</span>
-          <span>Clients join free</span>
-        </div>
-      </div>
-      <div className="fm" ref={formRef}>
-        <div className="mbrand">
-          <Logo />
-        </div>
-        <div className="top">
-          Already have an account?{' '}
-          <Link className="linkbtn" href={ROUTES.signin}>
-            Sign in
-          </Link>
-        </div>
-        <div className="in">
+    <AuthFrame colRef={formRef}>
           {step === 'email' ? (
             <>
-              <div>
-                <h1>Create your account</h1>
-              </div>
-              <p className="sub">Free for 14 days. No card needed.</p>
+              <h1>Set up Seek for your agency</h1>
+              <p className="sub">Free for 14 days, no card needed. We’ll email you a 6-digit code instead of a password.</p>
               {backendOn ? (
               <button type="button" className="btn lg" onClick={google}>
-                <b style={{ color: '#4285f4' }}>G</b> Continue with Google
+                <GoogleG /> Continue with Google
               </button>
               ) : (
                 <GoogleButton onProfile={onGoogle} />
               )}
-              <div className="or">OR</div>
+              <div className="or">or</div>
               <form
                 style={{ display: 'contents' }}
                 onSubmit={(e) => {
@@ -322,21 +253,22 @@ export function SignupPage() {
                   {busy ? 'Sending code…' : 'Continue'}
                 </button>
               </form>
-              <div className="note">
-                <Ic n="mail" /> <span>We'll email you a 6-digit code. There is no password to remember.</span>
-              </div>
               <p className="fine">
                 By continuing, you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.
+              </p>
+              <p className="acct-alt">
+                Already have an account?{' '}
+                <Link className="linkbtn" href={ROUTES.signin}>
+                  Sign in
+                </Link>
               </p>
             </>
           ) : (
             <>
-              <button type="button" className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setStep('email')}>
+              <button type="button" className="acct-back" onClick={() => setStep('email')}>
                 <Ic n="back" size={14} /> Change email
               </button>
-              <div>
-                <h1>Check your email</h1>
-              </div>
+              <h1>Check your email</h1>
               <p className="sub">
                 Enter the 6-digit code we sent to <b>{s.email}</b>.
               </p>
@@ -347,9 +279,7 @@ export function SignupPage() {
               <Resend email={s.email} wait={wait} setWait={setWait} />
             </>
           )}
-        </div>
-      </div>
-    </main>
+    </AuthFrame>
   );
 }
 
@@ -443,49 +373,19 @@ export function SignInPage() {
   };
 
   return (
-    <main className="auth">
-      <div className="art ctr">
-        <Brand />
-        <h2>
-          Welcome <em>back.</em>
-        </h2>
-        <p>Your conversations, decisions and client work are right where you left them.</p>
-        <ul className="wsfacts">
-          <li>
-            <Ic n="check" size={12} />
-            No password: we email you a code
-          </li>
-          <li>
-            <Ic n="check" size={12} />
-            For agency teams and their clients
-          </li>
-        </ul>
-      </div>
-      <div className="fm" ref={formRef}>
-        <div className="mbrand">
-          <Logo />
-        </div>
-        <div className="top">
-          New to Seek?{' '}
-          <Link className="linkbtn" href={ROUTES.signup}>
-            Set up your agency
-          </Link>
-        </div>
-        <div className="in">
+    <AuthFrame colRef={formRef}>
           {step === 'email' ? (
             <>
-              <div>
-                <h1>Sign in to Seek</h1>
-              </div>
-              <p className="sub">Use the email your team or agency invited.</p>
+              <h1>Sign in to Seek</h1>
+              <p className="sub">Use the email your team or agency invited. We’ll send you a 6-digit code.</p>
               {backendOn ? (
                 <button type="button" className="btn lg" onClick={() => void google()}>
-                  <b style={{ color: '#4285f4' }}>G</b> Continue with Google
+                  <GoogleG /> Continue with Google
                 </button>
               ) : (
                 <GoogleButton onProfile={() => demoIn()} />
               )}
-              <div className="or">OR</div>
+              <div className="or">or</div>
               <form
                 style={{ display: 'contents' }}
                 onSubmit={(e) => {
@@ -510,8 +410,8 @@ export function SignInPage() {
                   />
                 </div>
                 {noAccount && (
-                  <div className="note" role="alert">
-                    <Ic n="info" />{' '}
+                  <div className="acct-msg" role="alert">
+                    <Ic n="info" size={14} />
                     <span>
                       There’s no Seek account for <b>{noAccount}</b>. Check the spelling, or use the email your invite was sent to. New agency?{' '}
                       <Link className="linkbtn" href={ROUTES.signup}>
@@ -524,18 +424,19 @@ export function SignInPage() {
                   {busy ? 'Sending code…' : 'Continue'}
                 </button>
               </form>
-              <div className="note">
-                <Ic n="mail" /> <span>We’ll email you a 6-digit code. There’s no password to remember.</span>
-              </div>
+              <p className="acct-alt">
+                New to Seek?{' '}
+                <Link className="linkbtn" href={ROUTES.signup}>
+                  Set up your agency
+                </Link>
+              </p>
             </>
           ) : (
             <>
-              <button type="button" className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setStep('email')}>
+              <button type="button" className="acct-back" onClick={() => setStep('email')}>
                 <Ic n="back" size={14} /> Change email
               </button>
-              <div>
-                <h1>Check your email</h1>
-              </div>
+              <h1>Check your email</h1>
               <p className="sub">
                 Enter the 6-digit code we sent to <b>{email}</b>.
               </p>
@@ -546,9 +447,7 @@ export function SignInPage() {
               <Resend email={email} wait={wait} setWait={setWait} />
             </>
           )}
-        </div>
-      </div>
-    </main>
+    </AuthFrame>
   );
 }
 
@@ -671,12 +570,6 @@ export function SetupPage() {
     };
   }, [slug, created]);
 
-  const creates: [string, string][] = [
-    ['general', 'everyone'],
-  ];
-  if (w.use.includes('Client work')) creates.push(['Clients', 'ready for your first client']);
-  if (w.use.includes('Tasks and decisions')) creates.push(['Decisions', 'log and approvals']);
-
   const pickLogo = (f: File | undefined) => {
     if (!f) return;
     if (!/^image\/(png|jpe?g|webp)$/.test(f.type)) {
@@ -789,112 +682,10 @@ export function SetupPage() {
   };
 
   return (
-    <main className="auth">
-      <div className="art wsart">
-        <Brand />
-        <h2>
-          Here’s what <em>your team will see.</em>
-        </h2>
-        <p>The preview fills in as you type. You can change any of it later in Workspace settings.</p>
-        {/* a small picture of Seek with this workspace's name, logo, channels and invited teammates */}
-        <div className="wpv" aria-hidden="true">
-          <div className="wpv-bar">
-            <i />
-            <i />
-            <i />
-            <span className="mono">{slug || 'your-team'}.seek.app</span>
-          </div>
-          <div className="wpv-body">
-            <div className="wpv-rail">
-              <span className="wpv-mark">
-                <OrgMark name={w.name} logo={logo} size={30} color={accent} />
-              </span>
-              <u className="on" />
-              <u />
-              <u />
-              <u />
-            </div>
-            <div className="wpv-side">
-              <b>{w.name.trim() || 'Your workspace'}</b>
-              <small>Team · {w.size || '1–10'} people</small>
-              <div className="wpv-l">Channels</div>
-              {creates.map(([a], i) => (
-                <div key={a} className={'wpv-r' + (i === 0 ? ' on' : '')}>
-                  <Ic n={a === 'general' ? 'hash' : 'decision'} size={13} />
-                  <span>{a}</span>
-                </div>
-              ))}
-              <div className="wpv-l">Teammates</div>
-              <div className="wpv-r">
-                <i className="me">{(s.email || 'y').charAt(0).toUpperCase()}</i>
-                <span>You</span>
-              </div>
-              {w.invites.slice(0, 3).map((e) => (
-                <div key={e} className="wpv-r">
-                  <i>{e.charAt(0).toUpperCase()}</i>
-                  <span>{e.split('@')[0]}</span>
-                  <em>invited</em>
-                </div>
-              ))}
-              {w.invites.length > 3 && <div className="wpv-r more">+{w.invites.length - 3} more invited</div>}
-              {w.invites.length === 0 && <div className="wpv-r more">Invites show up here</div>}
-            </div>
-            <div className="wpv-main">
-              <div className="wpv-h">
-                <Ic n="hash" size={14} />
-                <b>general</b>
-                <small>everyone</small>
-              </div>
-              <div className="wpv-m">
-                <i>
-                  <Ic n="ai" size={14} />
-                </i>
-                <div>
-                  <b>
-                    Seek assistant<small>now</small>
-                  </b>
-                  <p>Welcome to {w.name.trim() || 'your workspace'}. This is #general, where the whole team talks.</p>
-                </div>
-              </div>
-              <div className="wpv-c">Message #general</div>
-            </div>
-          </div>
-        </div>
-        <ul className="wsfacts">
-          <li>
-            <Ic n="check" size={12} />
-            {creates.length}
-            {creates.length === 1 ? ' space' : ' spaces'} set up for you
-          </li>
-          <li>
-            <Ic n="check" size={12} />
-            Notifications start on Balanced
-          </li>
-          <li>
-            <Ic n="check" size={12} />
-            Clients join free
-          </li>
-        </ul>
-      </div>
-      <div className="fm">
-        <div className="mbrand">
-          <Logo />
-        </div>
-        <div className="top">Signed in as {s.email}</div>
-        <div className="in">
-          <div className="steps">
-            <span className="d">
-              <i><Ic n="check" size={12} /></i>Account
-            </span>
-            <hr />
-            <span className="d">
-              <i><Ic n="check" size={12} /></i>Verify
-            </span>
-            <hr />
-            <span className="c">
-              <i>3</i>Workspace
-            </span>
-          </div>
+    <AuthFrame wide top={s.email ? <>Signed in as {s.email}</> : null}>
+          <p className="acct-step">Step 3 of 3</p>
+          <h1>Set up your workspace</h1>
+          <p className="sub">Name it and invite your team. You can change all of this later in Workspace settings.</p>
 
           {!created && orgs.length > 0 && (
             <div className="card">
@@ -921,11 +712,6 @@ export function SetupPage() {
             </div>
           )}
 
-          <div>
-            <h1>Set up your workspace</h1>
-          </div>
-          <p className="sub">Name it, bring your team, and you’re in.</p>
-
           {!created && (
             <>
               <div
@@ -936,12 +722,12 @@ export function SetupPage() {
                   pickLogo(e.dataTransfer.files?.[0]);
                 }}
               >
-                  <OrgMark name={w.name} logo={logo} size={56} color={accent} />
+                  <OrgMark name={w.name} logo={logo} size={40} color={accent} />
                   <div className="t">
                     <b>
                       Workspace logo <span>(optional)</span>
                     </b>
-                    <small>PNG, JPG or WebP up to 2 MB. Drop a file here, or upload one.</small>
+                    <small>PNG, JPG or WebP, up to 2 MB</small>
                   </div>
                   <div className="a">
                       <button type="button" className="btn sm" onClick={() => fileRef.current?.click()}>
@@ -1081,10 +867,7 @@ export function SetupPage() {
           <button type="button" className="btn lg pri" onClick={() => void submit()} disabled={saving}>
             {saving ? 'Setting up your workspace…' : created ? 'Continue to #general' : 'Create workspace'}
           </button>
-          <p className="fine"><Ic n="lock" size={13} /> Secure sign-in · Your data is encrypted</p>
-        </div>
-      </div>
-    </main>
+    </AuthFrame>
   );
 }
 
@@ -1355,7 +1138,6 @@ export function WelcomePage() {
     router.push(homeOf(acc));
   };
 
-  const shown = name.trim() || 'Your name';
   const ws = invite?.workspace;
 
   // ---- the client's screen: their agency, who invited them, their name, then one button
@@ -1364,51 +1146,15 @@ export function WelcomePage() {
     const accent = usableAccent(cinv?.agencyAccent);
     const space = cinv?.space ?? '';
     const headline = cinv ? (cinv.invitedBy ? `${cinv.invitedBy} invited you to ${space}` : `You’re invited to ${space}`) : 'Welcome to your project space';
-    const btnStyle = accent ? { width: '100%', background: accent, borderColor: accent } : { width: '100%' };
+    // the agency's colour drives the primary button and its focus ring (as a token, so dark mode keeps it too)
+    const btnStyle = accent ? ({ '--v': accent } as React.CSSProperties) : undefined;
     return (
-      <main className="auth">
-        <div className="art ctr">
-          <Brand />
-          {agency && (
-            <div className="joinorg">
-              <OrgMark name={agency} logo={cinv?.agencyLogo} size={44} color={accent ?? undefined} />
-              <b style={{ fontSize: 18 }}>{agency}</b>
-            </div>
-          )}
-          <h2>
-            {space ? (
-              <>
-                Welcome to <em>{space}.</em>
-              </>
-            ) : (
-              <>
-                Welcome to <em>your project space.</em>
-              </>
-            )}
-          </h2>
-          <p>{agency ? `A private space with the ${agency} team: chat, follow progress and approve work in one place.` : 'A private space with your agency: chat, follow progress and approve work in one place.'}</p>
-          <ul className="wsfacts">
-            <li>
-              <Ic n="check" size={12} />
-              No password to remember
-            </li>
-            <li>
-              <Ic n="check" size={12} />
-              Only you and {agency ? 'the ' + agency + ' team' : 'your agency'} see it
-            </li>
-          </ul>
-        </div>
-        <div className="fm" ref={formRef}>
-          <div className="mbrand">
-            <Logo />
-          </div>
-          {email && phase === 'profile' && <div className="top">Signed in as {email}</div>}
-          <div className="in">
+      <AuthFrame colRef={formRef} top={email && phase === 'profile' ? <>Signed in as {email}</> : null}>
             {phase === 'loading' ? (
-              <p className="sub">Loading…</p>
+              <p className="acct-loading" role="status">Loading…</p>
             ) : (
               <form
-                className="cjoin"
+                className="acct-form"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (phase === 'join') void join();
@@ -1416,12 +1162,12 @@ export function WelcomePage() {
                   else void finish();
                 }}
               >
-                <OrgMark name={agency || space || 'S'} logo={cinv?.agencyLogo} size={56} color={accent ?? 'var(--gold)'} />
-                <div>
-                  {agency && <b style={{ fontSize: 14.5, color: 'var(--sb)' }}>{agency}</b>}
-                  <h1 style={{ margin: '4px 0 0' }}>{headline}</h1>
+                <div className="acct-org">
+                  <OrgMark name={agency || space || 'S'} logo={cinv?.agencyLogo} size={32} color={accent ?? undefined} />
+                  {agency && <b>{agency}</b>}
                 </div>
-                <p className="sub" style={{ margin: 0 }}>
+                <h1>{headline}</h1>
+                <p className="sub">
                   {phase === 'join'
                     ? 'Tell the team your name, then join. No password needed.'
                     : phase === 'profile'
@@ -1434,7 +1180,7 @@ export function WelcomePage() {
                           ? 'Enter the 6-digit code we just emailed you' + (isEmail(email) ? ' at ' + email : '') + '.'
                           : 'Enter your email and we’ll send you a 6-digit sign-in code.'}
                 </p>
-                <div className="fld" style={{ width: '100%', textAlign: 'left' }}>
+                <div className="fld">
                   <label htmlFor="cjn">Your name</label>
                   <input id="cjn" className="inp" autoComplete="name" placeholder="e.g. Jane Doe" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} autoFocus={!name} />
                   <em>This is how {agency ? 'the ' + agency + ' team' : 'the team'} will see you.</em>
@@ -1442,7 +1188,7 @@ export function WelcomePage() {
                 {phase === 'code' && (
                   <>
                     {!isEmail(email) && (
-                      <div className="fld" style={{ width: '100%', textAlign: 'left' }}>
+                      <div className="fld">
                         <label htmlFor="wem2">Your email</label>
                         <input id="wem2" className="inp" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                       </div>
@@ -1450,7 +1196,7 @@ export function WelcomePage() {
                     <CodeInput onComplete={(c) => void verify(c)} label="Sign-in code" />
                   </>
                 )}
-                <button type="submit" className="btn lg gold" style={btnStyle} disabled={busy}>
+                <button type="submit" className="btn lg pri" style={btnStyle} disabled={busy}>
                   {busy ? 'Opening…' : phase === 'join' && space ? `Join ${space}` : 'Open my space'}
                 </button>
                 {phase === 'join' && (
@@ -1469,109 +1215,24 @@ export function WelcomePage() {
                 )}
                 {phase === 'code' && isEmail(email) && <Resend email={email} wait={wait} setWait={setWait} />}
                 {phase === 'code' && !codeSent && !codeFromInvite && !busy && (
-                  <button type="button" className="btn" style={{ width: '100%' }} disabled={busy || !isEmail(email) || wait > 0} onClick={() => void emailCode(email.trim())}>
+                  <button type="button" className="btn lg" disabled={busy || !isEmail(email) || wait > 0} onClick={() => void emailCode(email.trim())}>
                     Email me a code
                   </button>
                 )}
-                {phase === 'code' && <p className="fine">No password. The code arrives by email; check spam if it isn’t there in a minute.</p>}
+                {phase === 'code' && <p className="fine">No password needed. If the code isn’t there within a minute, check your spam folder.</p>}
               </form>
             )}
-          </div>
-        </div>
-      </main>
+      </AuthFrame>
     );
   }
 
   return (
-    <main className="auth">
-      <div className="art ctr">
-        <Brand />
-        {ws && (
-          <div className="joinorg">
-            <OrgMark name={ws} logo={invite?.logo} size={44} />
-            <b style={{ fontSize: 18 }}>{ws}</b>
-          </div>
-        )}
-        <h2>
-          {ws ? (
-            <>
-              Welcome to <em>{ws}.</em>
-            </>
-          ) : (
-            <>
-              Welcome to <em>Seek.</em>
-            </>
-          )}
-        </h2>
-        <p>
-          {invite
-            ? invite.invitedBy
-              ? `${invite.invitedBy} invited you. Tell the team who you are, then you're in.`
-              : `Tell the ${invite.workspace} team who you are, then you're in.`
-            : phase === 'join' || phase === 'code'
-              ? 'Your team invited you to Seek: messages, decisions and client work in one tidy workspace.'
-              : 'Tell your team who you are. You can change this any time from your profile.'}
-        </p>
-        {phase === 'profile' && (
-          <div className="wpv pfv" aria-hidden="true">
-            <div className="wpv-h">
-              <Ic n="hash" size={14} />
-              <b>general</b>
-              <small>how you’ll appear</small>
-            </div>
-            <div className="pfv-m">
-              <span className="av" style={{ width: 40, height: 40, background: 'var(--v)', fontSize: 15, borderRadius: 10 }}>
-                {initialsOf(shown)}
-              </span>
-              <div>
-                <b>
-                  {shown}
-                  <small>now</small>
-                </b>
-                <p>Hi everyone, glad to be here.</p>
-              </div>
-            </div>
-            <div className="pfv-c">
-              <span className="av" style={{ width: 52, height: 52, background: 'var(--v)', fontSize: 19, borderRadius: 14 }}>
-                {initialsOf(shown)}
-              </span>
-              <div>
-                <b>{shown}</b>
-                <span>{title.trim() || 'Your role'}</span>
-                <small>
-                  <Ic n="clock" size={12} /> {tz}
-                </small>
-              </div>
-              <em>Profile card</em>
-            </div>
-          </div>
-        )}
-        {phase === 'profile' && (
-          <ul className="wsfacts">
-            <li>
-              <Ic n="check" size={12} />
-              Only your workspace sees this
-            </li>
-            <li>
-              <Ic n="check" size={12} />
-              Change it any time
-            </li>
-          </ul>
-        )}
-      </div>
-      <div className="fm" ref={formRef}>
-        <div className="mbrand">
-          <Logo />
-        </div>
-        {email && phase === 'profile' && <div className="top">Signed in as {email}</div>}
-        <div className="in">
-          {phase === 'loading' && <p className="sub">Loading…</p>}
+    <AuthFrame colRef={formRef} wide={phase === 'profile'} top={email && phase === 'profile' ? <>Signed in as {email}</> : null}>
+          {phase === 'loading' && <p className="acct-loading" role="status">Loading…</p>}
 
           {phase === 'join' && (
             <>
-              <div>
-                <h1>You're invited</h1>
-              </div>
+              <h1>You’re invited to Seek</h1>
               <p className="sub">
                 Join your team on Seek
                 {email ? (
@@ -1586,7 +1247,7 @@ export function WelcomePage() {
                 {busy ? 'Joining…' : 'Join now'}
               </button>
               <p className="fine">
-                Next, you'll set up your profile. ·{' '}
+                Next, you’ll set up your profile. ·{' '}
                 <button type="button" className="linkbtn" onClick={() => setPhase('code')}>
                   Use the code from the email instead
                 </button>
@@ -1596,9 +1257,7 @@ export function WelcomePage() {
 
           {phase === 'code' && (
             <>
-              <div>
-                <h1>Enter your code</h1>
-              </div>
+              <h1>Enter your code</h1>
               <p className="sub">Your invite email has a 6-digit code under the Join button. Enter it here.</p>
               {!isEmail(email) && (
                 <div className="fld">
@@ -1616,27 +1275,14 @@ export function WelcomePage() {
 
           {phase === 'profile' && (
             <>
-              <div className="steps">
-                <span className="d">
-                  <i><Ic n="check" size={12} /></i>
-                  {invite ? 'Invite' : 'Account'}
-                </span>
-                <hr />
-                <span className="c">
-                  <i>2</i>Profile
-                </span>
-                {!hasWorkspace && (
-                  <>
-                    <hr />
-                    <span>
-                      <i>3</i>Workspace
-                    </span>
-                  </>
-                )}
-              </div>
-              <div>
-                <h1>Set up your profile</h1>
-              </div>
+              {ws && (
+                <div className="acct-org">
+                  <OrgMark name={ws} logo={invite?.logo} size={32} />
+                  <b>{ws}</b>
+                </div>
+              )}
+              <p className="acct-step">Step 2 of {hasWorkspace ? 2 : 3}</p>
+              <h1>Set up your profile</h1>
               <p className="sub">{invite ? `This is how you'll appear to ${invite.invitedBy || 'your teammates'} and the rest of ${invite.workspace}.` : 'This is how you’ll appear to your team.'}</p>
               <form
                 style={{ display: 'contents' }}
@@ -1665,12 +1311,10 @@ export function WelcomePage() {
                   {busy ? 'Saving…' : hasWorkspace ? `Continue to ${ws ?? 'your workspace'}` : 'Continue'}
                 </button>
               </form>
-              <p className="fine"><Ic n="lock" size={13} /> Only people in your workspace can see your profile.</p>
+              <p className="fine">Only people in your workspace can see your profile.</p>
             </>
           )}
-        </div>
-      </div>
-    </main>
+    </AuthFrame>
   );
 }
 
@@ -1781,98 +1425,24 @@ export function JoinPage() {
 
   const name = org?.name ?? 'your team';
   const orgCard = org && (
-    <div className="joinorg">
-      <OrgMark name={org.name} logo={org.logo} size={48} />
-      <div>
-        <b style={{ fontSize: 17 }}>{org.name}</b>
+    <div className="acct-org">
+      <OrgMark name={org.name} logo={org.logo} size={32} />
+      <span>
+        <b>{org.name}</b>
         <small>
           {org.members} {org.members === 1 ? 'person' : 'people'} on Seek
         </small>
-      </div>
+      </span>
     </div>
   );
 
   return (
-    <main className="auth">
-      <div className="art ctr">
-        <Brand />
-        <h2>
-          Join <em>{name}</em> on Seek.
-        </h2>
-        <p>Messages, decisions and client work in one tidy workspace.</p>
-        {org && (
-          <div className="wpv" aria-hidden="true">
-            <div className="wpv-body">
-              <div className="wpv-rail">
-                <span className="wpv-mark">
-                  <OrgMark name={org.name} logo={org.logo} size={30} />
-                </span>
-                <u className="on" />
-                <u />
-                <u />
-                <u />
-              </div>
-              <div className="wpv-side">
-                <b>{org.name}</b>
-                <small>
-                  {org.members} {org.members === 1 ? 'person' : 'people'} on Seek
-                </small>
-                <div className="wpv-l">Channels</div>
-                <div className="wpv-r on">
-                  <Ic n="hash" size={13} />
-                  <span>general</span>
-                </div>
-                <div className="wpv-l">Teammates</div>
-                <div className="wpv-r">
-                  <i className="me">+</i>
-                  <span>You, in a minute</span>
-                </div>
-              </div>
-              <div className="wpv-main">
-                <div className="wpv-h">
-                  <Ic n="hash" size={14} />
-                  <b>general</b>
-                  <small>everyone</small>
-                </div>
-                <div className="wpv-m">
-                  <i>
-                    <Ic n="ai" size={14} />
-                  </i>
-                  <div>
-                    <b>
-                      Seek assistant<small>now</small>
-                    </b>
-                    <p>Welcome to {org.name}. Say hello in #general once you’re in.</p>
-                  </div>
-                </div>
-                <div className="wpv-c">Message #general</div>
-              </div>
-            </div>
-          </div>
-        )}
-        <ul className="wsfacts">
-          <li>
-            <Ic n="check" size={12} />
-            No password: we email you a code
-          </li>
-          <li>
-            <Ic n="check" size={12} />
-            Next, set up your profile
-          </li>
-        </ul>
-      </div>
-      <div className="fm">
-        <div className="mbrand">
-          <Logo />
-        </div>
-        <div className="in">
-          {phase === 'loading' && <p className="sub">Loading…</p>}
+    <AuthFrame>
+          {phase === 'loading' && <p className="acct-loading" role="status">Loading…</p>}
 
           {phase === 'bad' && (
             <>
-              <div>
-                <h1>This link doesn't work</h1>
-              </div>
+              <h1>This invite link doesn’t work</h1>
               <p className="sub">The invite link is wrong or has been reset. Ask your team for a new one.</p>
               <button type="button" className="btn lg" onClick={() => router.push(ROUTES.signin)}>
                 Sign in
@@ -1883,11 +1453,9 @@ export function JoinPage() {
           {phase === 'join' && (
             <>
               {orgCard}
-              <div>
-                <h1>Join {name}</h1>
-              </div>
+              <h1>Join {name}</h1>
               <p className="sub">
-                You're signed in as <b>{email}</b>.
+                You’re signed in as <b>{email}</b>.
               </p>
               <button type="button" className="btn lg pri" onClick={joinNow} disabled={busy}>
                 {busy ? 'Joining…' : `Join ${name}`}
@@ -1904,10 +1472,8 @@ export function JoinPage() {
               }}
             >
               {orgCard}
-              <div>
-                <h1>Join {name}</h1>
-              </div>
-              <p className="sub">Enter your email. We'll send you a 6-digit code to confirm it's you.</p>
+              <h1>Join {name}</h1>
+              <p className="sub">Enter your email and we’ll send you a 6-digit code to confirm it’s you.</p>
               <div className="fld">
                 <label htmlFor="jem">Work email</label>
                 <input id="jem" className="inp" type="email" autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
@@ -1915,30 +1481,24 @@ export function JoinPage() {
               <button type="submit" className="btn lg pri" disabled={busy}>
                 {busy ? 'Sending code…' : 'Continue'}
               </button>
-              <p className="fine">Next, you'll set up your profile.</p>
+              <p className="fine">Next, you’ll set up your profile.</p>
             </form>
           )}
 
           {phase === 'code' && (
             <>
-              <button type="button" className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setPhase('email')}>
+              <button type="button" className="acct-back" onClick={() => setPhase('email')}>
                 <Ic n="back" size={14} /> Change email
               </button>
-              <div>
-                <h1>Check your email</h1>
-              </div>
+              <h1>Check your email</h1>
               <p className="sub">
-                Enter the 6-digit code we sent to <b>{email}</b>.
+                Enter the 6-digit code we sent to <b>{email}</b>. You’ll join as soon as it’s right.
               </p>
               <CodeInput onComplete={(c) => void verify(c)} />
-              <p className="fine" style={{ marginTop: -4 }}>
-                {busy ? 'Checking…' : 'You’ll join as soon as the code is right.'}
-              </p>
+              <p className="acct-status" aria-live="polite">{busy ? 'Checking…' : ''}</p>
               <Resend email={email} wait={wait} setWait={setWait} />
             </>
           )}
-        </div>
-      </div>
-    </main>
+    </AuthFrame>
   );
 }

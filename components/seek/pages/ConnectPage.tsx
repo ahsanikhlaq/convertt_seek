@@ -11,7 +11,8 @@ import { usableAccent } from '@/lib/seek/theme';
 import { guessZoneLabel } from '@/lib/seek/zones';
 import { CodeInput } from '../CodeInput';
 import { Ic } from '../icons';
-import { Logo, OrgMark } from '../ui';
+import { OrgMark } from '../ui';
+import { AuthFrame } from '../AuthFrame';
 
 /** Seek's own purple: the agency mark and buttons use it when the agency has no readable brand colour. */
 const SEEK_PURPLE = '#4b154a';
@@ -137,7 +138,8 @@ export function ConnectPage() {
 
   const handle = inv?.handle ?? '';
   const accent = usableAccent(inv?.agencyAccent) ?? SEEK_PURPLE;
-  const btn = { background: accent, borderColor: accent, color: '#fff' };
+  // the agency's colour as the accent token: its buttons and focus rings (dark mode keeps it too)
+  const btn = { '--v': accent } as React.CSSProperties;
 
   /** Signed in with the invited email: set up a profile if this is a new account, then review. */
   const signedIn = async (given?: Account | null) => {
@@ -357,7 +359,7 @@ export function ConnectPage() {
     body = (
       <div className="cp-state">
         <span className="cp-ico" aria-hidden="true">
-          <Ic n="link" size={26} />
+          <Ic n="link" size={18} />
         </span>
         <H ref={heading}>This invitation link isn’t valid</H>
         <p className="cp-p">
@@ -373,7 +375,7 @@ export function ConnectPage() {
   } else if (phase === 'gone' && inv) {
     body = (
       <div className="cp-state">
-        <Mark inv={inv} color={accent} size={56} />
+        <Mark inv={inv} color={accent} size={40} />
         <H ref={heading}>{isLink ? 'This link is no longer active' : 'This invitation is no longer active'}</H>
         {isLink ? (
           <p className="cp-p">This link has expired or was turned off. Ask {inv.invitedBy || 'the person who shared it'} for a new one.</p>
@@ -385,7 +387,7 @@ export function ConnectPage() {
             <p className="cp-p">Ask {inv.invitedBy || 'the person who invited you'} to send you a new one.</p>
           </>
         )}
-        <button type="button" className="btn lg cp-btn" style={btn} onClick={() => router.push(ROUTES.signin)}>
+        <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => router.push(ROUTES.signin)}>
           Go to Seek
         </button>
       </div>
@@ -393,12 +395,12 @@ export function ConnectPage() {
   } else if (phase === 'accepted' && inv) {
     body = (
       <div className="cp-state">
-        <Mark inv={inv} color={accent} size={56} />
+        <Mark inv={inv} color={accent} size={40} />
         <H ref={heading}>You’ve already accepted this invitation</H>
         <p className="cp-p">
           <b>#{handle}</b> is ready for you{me ? '' : ': sign in with ' + inv.email + ' to open it'}.
         </p>
-        <button type="button" className="btn lg cp-btn" style={btn} onClick={() => router.push(me || !backendOn ? ROUTES.clients : ROUTES.signin)}>
+        <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => router.push(me || !backendOn ? ROUTES.clients : ROUTES.signin)}>
           Open #{handle}
         </button>
       </div>
@@ -406,14 +408,14 @@ export function ConnectPage() {
   } else if (phase === 'landing' && inv) {
     body = (
       <div className="cp-land">
-        <Mark inv={inv} color={accent} />
+        <Mark inv={inv} color={accent} size={40} />
         <H ref={heading}>
           <span className="cp-hl">{inv.invitedBy || inv.inviterEmail}</span> from <span className="cp-hl">{inv.agency}</span> invited you to work together
         </H>
         <ul className="cp-facts">
           <li>
             <span className="cp-fi" aria-hidden="true">
-              <Ic n="hash" size={18} />
+              <Ic n="hash" size={15} />
             </span>
             <span>
               You’ll be working in <b>#{handle}</b>
@@ -421,7 +423,7 @@ export function ConnectPage() {
           </li>
           <li>
             <span className="cp-fi" aria-hidden="true">
-              <Ic n="send" size={17} />
+              <Ic n="send" size={15} />
             </span>
             <span>
               {isLink ? 'Link shared by' : 'Invited by'} {inv.inviterEmail ? <a href={'mailto:' + inv.inviterEmail}>{inv.inviterEmail}</a> : inv.invitedBy} from <b>{inv.agency}</b>
@@ -435,11 +437,11 @@ export function ConnectPage() {
           </blockquote>
         )}
         <Err text={err} />
-        <button type="button" className="btn lg cp-btn cp-big" style={btn} onClick={() => void accept()} disabled={busy}>
+        <button type="button" className="btn lg pri cp-btn cp-big" style={btn} onClick={() => void accept()} disabled={busy}>
           {busy ? 'One moment…' : 'Accept invitation'}
         </button>
         <p className="cp-small">
-          Free and no setup required.
+          Free, with no password or setup.
           <br />
           {expiresLine(inv.expiresAt, isLink ? 'link' : 'invitation')}
         </p>
@@ -456,7 +458,7 @@ export function ConnectPage() {
           void confirmEmail();
         }}
       >
-        <Mark inv={inv} color={accent} size={48} />
+        <Mark inv={inv} color={accent} size={40} />
         <H ref={heading}>Enter your work email</H>
         <p className="cp-p">You’ll join #{handle} with this address. We’ll email you a code to confirm it’s you. No password needed.</p>
         <div className="fld">
@@ -476,7 +478,7 @@ export function ConnectPage() {
           />
         </div>
         <Err text={err} />
-        <button type="submit" className="btn lg cp-btn" style={btn} disabled={busy}>
+        <button type="submit" className="btn lg pri cp-btn" style={btn} disabled={busy}>
           {busy ? 'Sending code…' : 'Continue'}
         </button>
         <button type="button" className="linkbtn cp-back" onClick={() => setPhase('landing')}>
@@ -493,7 +495,7 @@ export function ConnectPage() {
           void confirmEmail();
         }}
       >
-        <Mark inv={inv} color={accent} size={48} />
+        <Mark inv={inv} color={accent} size={40} />
         <H ref={heading}>First, confirm your email</H>
         <p className="cp-p">This invitation was sent to the address below. We’ll email you a code to confirm it’s you. No password needed.</p>
         <div className="fld">
@@ -502,7 +504,7 @@ export function ConnectPage() {
           <em id="cp-email-why">The invitation is for this address, so it can’t be changed here.</em>
         </div>
         <Err text={err} />
-        <button type="submit" className="btn lg cp-btn" style={btn} disabled={busy} autoFocus>
+        <button type="submit" className="btn lg pri cp-btn" style={btn} disabled={busy} autoFocus>
           {busy ? 'Sending code…' : 'Continue'}
         </button>
         <button type="button" className="linkbtn cp-back" onClick={() => setPhase('landing')}>
@@ -520,44 +522,41 @@ export function ConnectPage() {
           void verify(code);
         }}
       >
-        <span className="cp-ico" aria-hidden="true">
-          <Ic n="mail" size={26} />
-        </span>
-        <H ref={heading}>Check your email for a code</H>
+        <H ref={heading}>Check your email</H>
         <p className="cp-p">
-          We’ve sent a 6-digit code to <b>{address}</b>. The code expires shortly, so please enter it soon.
+          Enter the 6-digit code we sent to <b>{address}</b>. It expires shortly, so enter it soon.
         </p>
         <CodeInput onComplete={(c) => void verify(c)} disabled={busy} label="6-digit code" />
         <Err text={err} />
-        <button type="submit" className="btn lg cp-btn" style={btn} disabled={busy}>
+        <button type="submit" className="btn lg pri cp-btn" style={btn} disabled={busy}>
           {busy ? 'Checking…' : 'Confirm'}
         </button>
-        <p className="cp-small">
-          Can’t find your code? Check your spam folder.
-          <br />
+        <p className="acct-resend">
+          Didn’t get a code?{' '}
           {wait > 0 ? (
-            <span>You can ask for a new code in {wait}s</span>
+            <span>Resend in {wait}s</span>
           ) : (
             <button type="button" className="linkbtn" onClick={() => void resend()} disabled={busy}>
-              Send a new code
+              Resend code
             </button>
           )}
-          {!backendOn && <> · Tip: any 6 digits work in this prototype</>}
+          {!backendOn && <> · Demo: any 6 digits work</>}
         </p>
+        <p className="fine">Check your spam folder if it isn’t there within a minute.</p>
       </form>
     );
   } else if (phase === 'mismatch' && inv) {
     body = (
       <div className="cp-state">
         <span className="cp-ico" aria-hidden="true">
-          <Ic n="user" size={26} />
+          <Ic n="user" size={18} />
         </span>
         <H ref={heading}>Switch accounts to accept</H>
         <p className="cp-p">
           You’re signed in as <b>{me}</b>, but this invitation was sent to <b>{inv.email}</b>.
         </p>
         <Err text={err} />
-        <button type="button" className="btn lg cp-btn" style={btn} onClick={() => void switchAccount()} disabled={busy}>
+        <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => void switchAccount()} disabled={busy}>
           {busy ? 'Signing out…' : 'Sign out and continue'}
         </button>
         <button type="button" className="btn lg cp-btn" onClick={() => setPhase('landing')}>
@@ -616,7 +615,7 @@ export function ConnectPage() {
           </div>
         </div>
         <Err text={err} />
-        <button type="submit" className="btn lg cp-btn" style={btn} disabled={busy}>
+        <button type="submit" className="btn lg pri cp-btn" style={btn} disabled={busy}>
           {busy ? 'Saving…' : 'Next'}
         </button>
       </form>
@@ -627,7 +626,7 @@ export function ConnectPage() {
       <div className="cp-review">
         <div className="cp-panel">
           <div className="cp-ph">
-            <Mark inv={inv} color={accent} size={40} />
+            <Mark inv={inv} color={accent} size={32} />
             <H ref={heading}>
               Accept invitation to <span className="cp-hl">#{handle}</span>
             </H>
@@ -672,7 +671,7 @@ export function ConnectPage() {
           <button type="button" className="btn lg cp-btn" onClick={() => setPhase('landing')} disabled={busy}>
             Not now
           </button>
-          <button type="button" className="btn lg cp-btn" style={btn} onClick={() => void join()} disabled={busy}>
+          <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => void join()} disabled={busy}>
             {busy ? 'Joining…' : 'Accept and Join Channel'}
           </button>
         </div>
@@ -681,20 +680,14 @@ export function ConnectPage() {
   }
 
   return (
-    <main className="cx">
-      <header className="cp-top">
-        <Logo />
-        {me && phase !== 'loading' && <span className="cp-who">Signed in as {me}</span>}
-      </header>
-      <div className="cp-mid">
-        <section className={'cp-card' + (phase === 'review' ? ' wide' : '')} aria-live="polite" aria-busy={phase === 'loading' || busy}>
-          {body}
-        </section>
-      </div>
-      <footer className="cp-foot">
-        {inv && phase !== 'bad' && <p>{isLink ? 'Shared link' : `Invitation sent to ${inv.email}`}</p>}
-        <p>{inv ? `Seek is where ${inv.agency} and its clients work together: messages, files, approvals and calls in one channel.` : 'Seek by Convertt'}</p>
-      </footer>
-    </main>
+    <AuthFrame
+      wide={phase === 'review'}
+      top={me && phase !== 'loading' ? <>Signed in as {me}</> : null}
+      foot={inv && phase !== 'bad' ? <p>{isLink ? `Shared link from ${inv.agency}` : `Invitation sent to ${inv.email}`}</p> : null}
+    >
+      <section className="cp-card" aria-live="polite" aria-busy={phase === 'loading' || busy}>
+        {body}
+      </section>
+    </AuthFrame>
   );
 }

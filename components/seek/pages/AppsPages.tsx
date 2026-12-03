@@ -69,10 +69,11 @@ function relTime(d: Date) {
 
 type Status = 'on' | 'off' | 'paused' | 'loading';
 
-function Badge({ state }: { state: Status }) {
+/** Plain status text with a small dot: On / Off / Paused. */
+function StatusText({ state }: { state: Status }) {
   // while the settings load, a quiet placeholder of the same size (an "Off" here would read as "turned off")
   if (state === 'loading') return <span className="agl-skel agl-skel-badge" aria-hidden="true" />;
-  return <span className={'agl-badge ' + state}>{state === 'on' ? 'On' : state === 'off' ? 'Off' : 'Paused'}</span>;
+  return <span className={'agl-st ' + state}>{state === 'on' ? 'On' : state === 'off' ? 'Off' : 'Paused'}</span>;
 }
 
 /** A small labelled section inside an expanded row. */
@@ -127,17 +128,6 @@ function LevelSeg({ labelId, value, options, disabled, onPick }: { labelId: stri
   );
 }
 
-/** Opens and closes smoothly; the content mounts the first time it opens and is inert while closed. */
-function Collapse({ id, open, children }: { id: string; open: boolean; children: ReactNode }) {
-  const [mounted, setMounted] = useState(open);
-  if (open && !mounted) setMounted(true);
-  return (
-    <div id={id} className={'agl-col' + (open ? ' open' : '')} inert={!open}>
-      <div className="agl-clip">{mounted && children}</div>
-    </div>
-  );
-}
-
 type RowProps = {
   agent: AgentKey;
   /** null while loading */
@@ -145,13 +135,15 @@ type RowProps = {
   paused: boolean;
   /** may change the switch (admins) */
   canEdit: boolean;
-  open: boolean;
-  setOpen: (o: boolean) => void;
+  /** its settings are showing in the detail pane */
+  selected: boolean;
+  onSelect: () => void;
   onToggle: () => void;
   /** when it last did some work: a date, null if never, undefined if not known (still loading, or older than the log) */
   lastRun?: Date | null;
-  children: ReactNode;
 };
+
+const statusOf = (state: AgentState | null, paused: boolean): Status => (!state ? 'loading' : paused ? 'paused' : state.enabled ? 'on' : 'off');
 
 /** "Last active 2h ago" / "Not used yet", from the activity log. */
 function LastRun({ at }: { at: Date | null | undefined }) {
@@ -165,48 +157,41 @@ function LastRun({ at }: { at: Date | null | undefined }) {
   );
 }
 
-function AgentRow({ agent, state, paused, canEdit, open, setOpen, onToggle, lastRun, children }: RowProps) {
+/** One row of the grouped list: icon tile, name and line, status and last active, the switch. Selecting it shows its settings. */
+function AgentRow({ agent, state, paused, canEdit, selected, onSelect, onToggle, lastRun }: RowProps) {
   const a = AGENTS.find((x) => x.key === agent)!;
   const m = META[agent];
   const on = !!state?.enabled;
-  const st: Status = !state ? 'loading' : paused ? 'paused' : on ? 'on' : 'off';
-  const body = 'agl-body-' + agent;
+  const st = statusOf(state, paused);
   return (
-    <li id={'agent-' + agent} className={'agl-row' + (open ? ' open' : '') + (st === 'on' || st === 'loading' ? '' : ' dim')}>
-      {/* the whole row opens it (the switch excepted); the name is the keyboard and screen-reader control */}
-      <div
-        className="agl-head"
-        onClick={(e) => {
-          if ((e.target as HTMLElement).closest('.sw,.agl-main')) return;
-          setOpen(!open);
-        }}
-      >
-        <button type="button" className="agl-main" aria-expanded={open} aria-controls={body} onClick={() => setOpen(!open)}>
-          <span className={'agl-ic ' + agent} aria-hidden="true">
-            <Ic n={m.icon} size={20} />
-          </span>
-          <span className="agl-tx">
-            <span className="agl-nm">
-              <b>{a.name}</b>
-              <Badge state={st} />
-            </span>
-            <span className="agl-ln">{m.line}</span>
-            <LastRun at={lastRun} />
-          </span>
-        </button>
-        {state ? (
-          <Switch on={on && !paused} disabled={paused || !canEdit} label={(on ? 'Turn off ' : 'Turn on ') + a.name + (canEdit ? '' : ' (admins only)')} onClick={onToggle} />
-        ) : (
-          // not loaded yet: a placeholder instead of a switch that would show "off" for a moment
-          <span className="agl-skel agl-skel-sw" role="status" aria-label={'Loading ' + a.name} />
-        )}
-        <span className="agl-chev" aria-hidden="true">
-          <Ic n="caret" size={16} />
+    <li
+      id={'agent-' + agent}
+      className={'agl-row' + (selected ? ' sel' : '') + (st === 'on' || st === 'loading' ? '' : ' dim')}
+      // the whole row selects it (the switch excepted); the name button is the keyboard and screen-reader control
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('.sw,.agl-main')) return;
+        onSelect();
+      }}
+    >
+      <button type="button" className="agl-main" aria-current={selected ? 'true' : undefined} aria-controls="agl-detail" onClick={onSelect}>
+        <span className="agl-ic" aria-hidden="true">
+          <Ic n={m.icon} size={16} />
         </span>
-      </div>
-      <Collapse id={body} open={open}>
-        <div className="agl-inner">{children}</div>
-      </Collapse>
+        <span className="agl-tx">
+          <b className="agl-nm">{a.name}</b>
+          <span className="agl-ln">{m.line}</span>
+        </span>
+        <span className="agl-meta">
+          <StatusText state={st} />
+          <LastRun at={lastRun} />
+        </span>
+      </button>
+      {state ? (
+        <Switch on={on && !paused} disabled={paused || !canEdit} label={(on ? 'Turn off ' : 'Turn on ') + a.name + (canEdit ? '' : ' (admins only)')} onClick={onToggle} />
+      ) : (
+        // not loaded yet: a placeholder instead of a switch that would show "off" for a moment
+        <span className="agl-skel agl-skel-sw" role="status" aria-label={'Loading ' + a.name} />
+      )}
     </li>
   );
 }
@@ -242,74 +227,87 @@ function HowDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Everything the agents did (and every change to them), newest first. Collapsed until opened. */
-function Activity({ items, open, setOpen, onOpen }: { items: Item[] | null; open: boolean; setOpen: (o: boolean) => void; onOpen?: (conv: string) => void }) {
-  const [filter, setFilter] = useState<AgentKey | 'all'>('all');
+/** Activity rows as a compact table: time, agent (optional), what it did, Open. */
+function EvList({ items, agentCol, onOpen }: { items: Item[]; agentCol: boolean; onOpen?: (conv: string) => void }) {
+  return (
+    <ul className={'agl-evs' + (agentCol ? '' : ' noag')}>
+      {items.map((e) => (
+        <li key={e.id} className="agl-ev">
+          <time className="agl-evtm" dateTime={e.at.toISOString()} title={e.at.toLocaleString('en-GB')}>
+            {relTime(e.at)}
+          </time>
+          {agentCol && (
+            <span className="agl-evag">
+              <Ic n={agentIcon(e.agent)} size={13} />
+              {agentLabel(e.agent)}
+            </span>
+          )}
+          <span className="agl-evt" title={e.action}>
+            {e.action}
+            {e.sources > 0 && <span className="agl-src"> · {e.sources} source{e.sources === 1 ? '' : 's'}</span>}
+          </span>
+          <span className="agl-evx">
+            {e.conv && onOpen && (
+              <button type="button" className="agl-link" onClick={() => onOpen(e.conv!)}>
+                Open
+              </button>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Everything the agents did (and every change to them), newest first. */
+function Activity({ items, filter, setFilter, onOpen }: { items: Item[] | null; filter: AgentKey | 'all'; setFilter: (k: AgentKey | 'all') => void; onOpen?: (conv: string) => void }) {
   const [n, setN] = useState(10);
   const list = (items ?? []).filter((e) => filter === 'all' || e.agent === filter);
   const shown = list.slice(0, n);
   const filters: [AgentKey | 'all', string][] = [['all', 'All'], ...AGENTS.map((a) => [a.key, a.name] as [AgentKey, string])];
   return (
-    <section id={ACTIVITY_ID} className={'agl-act' + (open ? ' open' : '')} aria-labelledby="agl-act-h">
-      <h2 className="agl-acth" id="agl-act-h">
-        <button type="button" aria-expanded={open} aria-controls="agl-act-body" onClick={() => setOpen(!open)}>
-          <span>Activity</span>
+    <section id={ACTIVITY_ID} className="agl-act" aria-labelledby="agl-act-h">
+      <div className="agl-gh">
+        <h2 id="agl-act-h">
+          Activity
           {items && <span className="agl-n">{items.length}</span>}
-          <Ic n="caret" size={16} className="agl-caret" />
-        </button>
-      </h2>
-      <Collapse id="agl-act-body" open={open}>
-        <div className="agl-actbody">
-          <div className="agl-chips" role="group" aria-label="Show activity for">
-            {filters.map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={filter === k}
-                onClick={() => {
-                  setFilter(k);
-                  setN(10);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {!items ? (
-            <p className="agl-empty">Loading…</p>
-          ) : !list.length ? (
-            <p className="agl-empty">{filter === 'all' ? 'Nothing yet. Replies, summaries and changes show up here.' : `Nothing from the ${agentLabel(filter)} yet.`}</p>
-          ) : (
-            <ul className="agl-evs">
-              {shown.map((e) => (
-                <li key={e.id} className="agl-ev">
-                  <span className={'agl-evic ' + (isAgentKey(e.agent) ? e.agent : e.agent === 'all' ? 'pause' : 'old')} title={agentLabel(e.agent)} aria-hidden="true">
-                    <Ic n={agentIcon(e.agent)} size={14} />
-                  </span>
-                  <span className="agl-evt" title={e.action}>
-                    <span className="sr-only">{agentLabel(e.agent)}: </span>
-                    {e.action}
-                    {e.sources > 0 && <span className="agl-src"> · {e.sources} source{e.sources === 1 ? '' : 's'}</span>}
-                  </span>
-                  <time dateTime={e.at.toISOString()} title={e.at.toLocaleString('en-GB')}>
-                    {relTime(e.at)}
-                  </time>
-                  {e.conv && onOpen && (
-                    <button type="button" className="agl-link" onClick={() => onOpen(e.conv!)}>
-                      Open
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {list.length > shown.length && (
-            <button type="button" className="agl-link agl-more" onClick={() => setN(n + 10)}>
-              Show more
+        </h2>
+        <div className="agl-seg agl-filt" role="group" aria-label="Show activity for">
+          {filters.map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={filter === k}
+              className={filter === k ? 'on' : undefined}
+              onClick={() => {
+                setFilter(k);
+                setN(10);
+              }}
+            >
+              {label}
             </button>
-          )}
+          ))}
         </div>
-      </Collapse>
+      </div>
+      {!items ? (
+        <p className="agl-empty">Loading…</p>
+      ) : !list.length ? (
+        <p className="agl-empty">{filter === 'all' ? 'Nothing yet. Replies, summaries and changes show up here.' : `Nothing from the ${agentLabel(filter)} yet.`}</p>
+      ) : (
+        <div className="agl-tbl">
+          <div className="agl-evhd" aria-hidden="true">
+            <span>Time</span>
+            <span>Agent</span>
+            <span>Action</span>
+          </div>
+          <EvList items={shown} agentCol onOpen={onOpen} />
+        </div>
+      )}
+      {list.length > shown.length && (
+        <button type="button" className="agl-link agl-more" onClick={() => setN(n + 10)}>
+          Show more
+        </button>
+      )}
     </section>
   );
 }
@@ -319,7 +317,7 @@ function AgentsHeader({ paused, admin, loaded, onPause }: { paused: boolean; adm
   return (
     <MainHeader
       title="AI agents"
-      sub="Two helpers that work alongside your team"
+      sub="Turn agents on or off and choose what each one may do."
       right={
         <label className={'agl-pause' + (paused ? ' on' : '')} title={admin ? undefined : 'Only admins can pause AI'}>
           <span className="agl-pausel">Pause all AI</span>
@@ -365,20 +363,32 @@ type BoardProps = {
 
 /** The agents page body, shared by the live and demo pages. */
 function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onOpen, ws }: BoardProps) {
-  const [open, setOpen] = useState<Partial<Record<AgentKey, boolean>>>({});
-  const [actOpen, setActOpen] = useState(false);
+  // the agent whose settings show in the detail pane (the first one until another is picked)
+  const [sel, setSel] = useState<AgentKey>(AGENTS[0].key);
+  const [filter, setFilter] = useState<AgentKey | 'all'>('all');
   const [how, setHow] = useState(false);
-  // arriving with /agents#agent-… or #agent-activity: open that row or the activity
+  // arriving with /agents#agent-… or #agent-activity: select that agent or scroll to the activity
   useEffect(() => {
     if (!loaded) return;
     const id = location.hash.slice(1);
     if (!id) return;
     const k = id.replace(/^agent-/, '');
-    if (id === ACTIVITY_ID) setActOpen(true);
-    else if (isAgentKey(k)) setOpen({ [k]: true });
-    else return;
+    if (isAgentKey(k)) setSel(k);
+    else if (id !== ACTIVITY_ID) return;
     requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
   }, [loaded]);
+  const select = (k: AgentKey) => {
+    setSel(k);
+    // stacked layout (narrow): bring the detail into view when it's below the fold
+    requestAnimationFrame(() => {
+      const d = document.getElementById('agl-detail');
+      if (d && d.getBoundingClientRect().top > window.innerHeight - 80) d.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  };
+  const viewAll = (k: AgentKey) => {
+    setFilter(k);
+    requestAnimationFrame(() => document.getElementById(ACTIVITY_ID)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  };
 
   const perm = (k: AgentKey) => {
     const st = loaded ? state(k) : null;
@@ -436,14 +446,13 @@ function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onO
   return (
     <div className="pg agp">
       <div className="agl">
-        <section aria-labelledby="agl-h">
-          <div className="agl-lh">
+        <section className="agl-agents" aria-labelledby="agl-h">
+          <div className="agl-gh">
             <h2 id="agl-h">Agents</h2>
             <button type="button" className="agl-link" onClick={() => setHow(true)}>
-              <Ic n="info" size={15} /> How agents work
+              <Ic n="info" size={14} /> How agents work
             </button>
           </div>
-          <p className="agl-intro">AI helpers that pick up routine work for your team. Each one follows the permission you give it and logs what it does in Activity.</p>
           <ul className="agl-list">
             {AGENTS.map((a) => (
               <AgentRow
@@ -452,17 +461,51 @@ function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onO
                 state={loaded ? state(a.key) : null}
                 paused={paused}
                 canEdit={admin && loaded}
-                open={!!open[a.key]}
-                setOpen={(o) => setOpen((p) => ({ ...p, [a.key]: o }))}
+                selected={sel === a.key}
+                onSelect={() => select(a.key)}
                 onToggle={() => onToggle(a.key)}
                 lastRun={lastRun(a.key)}
-              >
-                {bodies[a.key]}
-              </AgentRow>
+              />
             ))}
           </ul>
         </section>
-        <Activity items={log} open={actOpen} setOpen={setActOpen} onOpen={onOpen} />
+        {/* every agent's settings stay mounted (unsaved Teach text survives switching); only the selected one shows */}
+        <div id="agl-detail" className="agl-d">
+          {AGENTS.map((a) => {
+            const recent = (log ?? []).filter((e) => e.agent === a.key).slice(0, 5);
+            return (
+              <section key={a.key} className="agl-dp" hidden={sel !== a.key} aria-labelledby={'agl-dh-' + a.key}>
+                <div className="agl-dh">
+                  <span className="agl-ic" aria-hidden="true">
+                    <Ic n={META[a.key].icon} size={16} />
+                  </span>
+                  <div className="agl-dt">
+                    <h2 id={'agl-dh-' + a.key}>{a.name}</h2>
+                    <p>{META[a.key].line}</p>
+                  </div>
+                  <StatusText state={statusOf(loaded ? state(a.key) : null, paused)} />
+                </div>
+                <div className="agl-db">
+                  {bodies[a.key]}
+                  <Sect
+                    id={'agl-recent-' + a.key}
+                    label="Recent activity"
+                    aside={
+                      recent.length > 0 && (
+                        <button type="button" className="agl-link" onClick={() => viewAll(a.key)}>
+                          View all
+                        </button>
+                      )
+                    }
+                  >
+                    {!log ? <p className="agl-empty">Loading…</p> : recent.length ? <EvList items={recent} agentCol={false} onOpen={onOpen} /> : <p className="agl-empty">Nothing yet.</p>}
+                  </Sect>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        <Activity items={log} filter={filter} setFilter={setFilter} onOpen={onOpen} />
       </div>
       {how && <HowDialog onClose={() => setHow(false)} />}
     </div>
