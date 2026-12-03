@@ -70,7 +70,8 @@ function relTime(d: Date) {
 type Status = 'on' | 'off' | 'paused' | 'loading';
 
 function Badge({ state }: { state: Status }) {
-  if (state === 'loading') return null;
+  // while the settings load, a quiet placeholder of the same size (an "Off" here would read as "turned off")
+  if (state === 'loading') return <span className="agl-skel agl-skel-badge" aria-hidden="true" />;
   return <span className={'agl-badge ' + state}>{state === 'on' ? 'On' : state === 'off' ? 'Off' : 'Paused'}</span>;
 }
 
@@ -178,7 +179,12 @@ function AgentRow({ agent, state, paused, canEdit, open, setOpen, onToggle, chil
             <span className="agl-ln">{m.line}</span>
           </span>
         </button>
-        <Switch on={on && !paused} disabled={paused || !canEdit || !state} label={(on ? 'Turn off ' : 'Turn on ') + a.name + (canEdit ? '' : ' (admins only)')} onClick={onToggle} />
+        {state ? (
+          <Switch on={on && !paused} disabled={paused || !canEdit} label={(on ? 'Turn off ' : 'Turn on ') + a.name + (canEdit ? '' : ' (admins only)')} onClick={onToggle} />
+        ) : (
+          // not loaded yet: a placeholder instead of a switch that would show "off" for a moment
+          <span className="agl-skel agl-skel-sw" role="status" aria-label={'Loading ' + a.name} />
+        )}
         <span className="agl-chev" aria-hidden="true">
           <Ic n="caret" size={16} />
         </span>
@@ -303,7 +309,11 @@ function AgentsHeader({ paused, admin, loaded, onPause }: { paused: boolean; adm
         <label className={'agl-pause' + (paused ? ' on' : '')} title={admin ? undefined : 'Only admins can pause AI'}>
           <span className="agl-pausel">Pause all AI</span>
           <Ic n="pause" size={16} className="agl-pausei" />
-          <Switch on={paused} disabled={!admin || !loaded} label={'Pause all AI' + (admin ? '' : ' (admins only)')} onClick={onPause} />
+          {loaded ? (
+            <Switch on={paused} disabled={!admin} label={'Pause all AI' + (admin ? '' : ' (admins only)')} onClick={onPause} />
+          ) : (
+            <span className="agl-skel agl-skel-sw" aria-hidden="true" />
+          )}
         </label>
       }
       below={

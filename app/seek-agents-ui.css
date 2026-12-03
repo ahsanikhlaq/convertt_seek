@@ -199,3 +199,10 @@ html.dark .agl-msg.bot .agl-bub{background:var(--soft)}
   .agl-col,.agl-chev,.agl-caret,.agl-head,.agl-ic,.agl-seg button,.agl-chips button{transition:none}
   .agl-typing i{animation:none;opacity:.7}
 }
+
+/* ---------- loading placeholders (no "off" flash before the settings arrive) ---------- */
+.agl-skel{display:inline-block;flex:none;border-radius:999px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--ln);animation:agl-pulse 1.2s ease-in-out infinite}
+.agl-skel-sw{width:40px;height:23px;border-radius:12px}
+.agl-skel-badge{width:30px;height:20px}
+@keyframes agl-pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.agl-skel{animation:none}}
