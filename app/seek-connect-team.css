@@ -188,3 +188,15 @@ html.dark .cx-mail{border-color:var(--ln)}
 /* nothing was sent: red "!" on the envelope, and a line on what to do next */
 .cx-env-bad{fill:var(--red)}
 .cx-done-note{margin:12px 0 0;color:var(--mu);font-size:14px;line-height:1.5}
+
+/* ---------- share link (ConnectInvite step 'link') ---------- */
+.cx-link-box{display:flex;flex-direction:column;gap:8px;padding:13px 14px;border:1px solid var(--ln2);border-radius:12px;background:var(--soft)}
+.cx-link-row{display:flex;gap:8px;align-items:stretch}
+.cx-link-url{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:var(--card,#fff)}
+.cx-link-row .btn{flex:none;white-space:nowrap}
+.cx-link-meta{margin:0;display:flex;align-items:center;gap:6px;color:var(--mu);font-size:13.5px;line-height:1.45}
+.cx-link-meta.mu{color:var(--sb)}
+.cx-link-state{margin:0;display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.cx-link-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.cx-link-off{align-self:flex-start;color:var(--red);font-weight:600;font-size:14px}
+@media (max-width:480px){.cx-link-row{flex-direction:column}}

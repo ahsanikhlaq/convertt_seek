@@ -109,7 +109,54 @@ export function expiresLabel(iso: string) {
   return days >= 1 ? `Expires in ${days} day${days === 1 ? '' : 's'}` : 'Expires today';
 }
 
+// ---------------------------------------------------------------- share links (one per channel)
+
+export type ShareLink = { id: string; canInvite: boolean; expiresAt: string; uses: number; createdBy: string | null };
+
+/** demo mode: the channel's one active link, kept for this page load */
+const demoLinks = new Map<string, ShareLink>();
+
+/**
+ * Creates the channel's share link (turning off the one before). canInvite: "Post and invite" or "Only post"; a
+ * client's link is always "Post and invite" (the database decides). Returns the full URL: the only time it's known.
+ */
+export async function createShareLink(spaceId: string, canInvite: boolean): Promise<{ url: string | null; error: string | null }> {
+  if (!backendOn) {
+    await new Promise((r) => setTimeout(r, 300));
+    demoLinks.set(spaceId, { id: 'demo-link', canInvite, expiresAt: new Date(Date.now() + INVITE_DAYS * 864e5).toISOString(), uses: 0, createdBy: null });
+    return { url: `${location.origin}/connect?l=demo`, error: null };
+  }
+  const { data, error } = await sb().rpc('create_space_link', { p_space: spaceId, p_can_invite: canInvite });
+  if (error || typeof data !== 'string') return { url: null, error: error ? error.message.replace(/^.*?:\s*(?=You|This|Sign)/, '') : 'Couldn’t create the link. Try again' };
+  return { url: `${location.origin}/connect?l=${data}`, error: null };
+}
+
+/** The channel's active share link (without its secret), or null. */
+export async function activeShareLink(spaceId: string): Promise<ShareLink | null> {
+  if (!backendOn) {
+    const l = demoLinks.get(spaceId);
+    return l && new Date(l.expiresAt).getTime() > Date.now() ? l : null;
+  }
+  const { data, error } = await sb().rpc('active_space_link', { p_space: spaceId });
+  type R = { id: string; can_invite: boolean; expires_at: string; uses: number; created_by: string | null };
+  const r = error ? null : (data as R[] | null)?.[0];
+  return r ? { id: r.id, canInvite: r.can_invite, expiresAt: r.expires_at, uses: r.uses, createdBy: r.created_by } : null;
+}
+
+/** Turns off the channel's share link: it stops working at once. Returns an error message, or null. */
+export async function revokeShareLink(spaceId: string): Promise<string | null> {
+  if (!backendOn) {
+    demoLinks.delete(spaceId);
+    return null;
+  }
+  const { error } = await sb().rpc('revoke_space_link', { p_space: spaceId });
+  return error ? error.message.replace(/^.*?:\s*(?=You|This|Sign)/, '') : null;
+}
+
 // ---------------------------------------------------------------- client side (the link)
+
+/** An email invitation (/connect?t=…) or a channel's share link (/connect?l=…). */
+export type InviteKind = 'email' | 'link';
 
 export type InviteView = {
   status: 'pending' | 'accepted' | 'expired' | 'revoked';
@@ -150,11 +197,14 @@ export const DEMO_INVITE: InviteView = {
   members: 3,
 };
 
-/** What an invitation link shows; null for a link that isn't valid. */
-export async function viewInvite(token: string): Promise<InviteView | null> {
-  if (!backendOn) return token ? DEMO_INVITE : null;
+/** The demo share link (demo mode, /connect?l=demo): not for one address, no note. */
+export const DEMO_LINK: InviteView = { ...DEMO_INVITE, email: '', note: '' };
+
+/** What an invitation (or share) link shows; null for a link that isn't valid. A share link's email is ''. */
+export async function viewInvite(token: string, kind: InviteKind = 'email'): Promise<InviteView | null> {
+  if (!backendOn) return token ? (kind === 'link' ? { ...DEMO_LINK, expiresAt: new Date(Date.now() + INVITE_DAYS * 864e5).toISOString() } : DEMO_INVITE) : null;
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) return null;
-  const { data, error } = await sb().rpc('space_invite_view', { p_token: token });
+  const { data, error } = await sb().rpc(kind === 'link' ? 'space_link_view' : 'space_invite_view', { p_token: token });
   type R = {
     status: InviteView['status'];
     email: string;
@@ -195,10 +245,11 @@ export async function viewInvite(token: string): Promise<InviteView | null> {
   };
 }
 
-/** Accept and Join Channel (signed in with the invited email). Returns the channel (space) id, or an error. */
-export async function acceptChannelInvite(token: string): Promise<{ spaceId: string | null; error: string | null }> {
+/** Accept and Join Channel (an email invitation: signed in with the invited email; a share link: signed in with any
+ * confirmed email). Returns the channel (space) id, or an error. */
+export async function acceptChannelInvite(token: string, kind: InviteKind = 'email'): Promise<{ spaceId: string | null; error: string | null }> {
   if (!backendOn) return { spaceId: DEMO_INVITE.spaceId, error: null };
-  const { data, error } = await sb().rpc('accept_space_invite', { p_token: token });
+  const { data, error } = await sb().rpc(kind === 'link' ? 'accept_space_link' : 'accept_space_invite', { p_token: token });
   if (error) return { spaceId: null, error: error.message.replace(/^.*?:\s*(?=This|Sign)/, '') };
   return { spaceId: data as string, error: null };
 }

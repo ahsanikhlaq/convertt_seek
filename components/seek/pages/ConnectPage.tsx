@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { backendOn, currentAccount, saveProfile, sendCode, signOut, uploadAvatar, verifyCode, waitSeconds, type Account } from '@/lib/seek/backend';
-import { acceptChannelInvite, expiresLabel, INVITE_DAYS, signedInEmail, viewInvite, type InviteView } from '@/lib/seek/connect';
-import { initialsOf } from '@/lib/seek/format';
+import { acceptChannelInvite, expiresLabel, INVITE_DAYS, signedInEmail, viewInvite, type InviteKind, type InviteView } from '@/lib/seek/connect';
+import { initialsOf, isEmail } from '@/lib/seek/format';
 import { ROUTES } from '@/lib/seek/routes';
 import { applyAccount, setMe, useSeek } from '@/lib/seek/store';
 import { usableAccent } from '@/lib/seek/theme';
@@ -31,12 +31,12 @@ function useCountdown(): [number, (n: number) => void] {
   return [left, setLeft];
 }
 
-/** "This invitation expires in 13 days." / "This invitation expires today." */
-function expiresLine(iso: string) {
+/** "This invitation expires in 13 days." / "This link expires today." */
+function expiresLine(iso: string, what = 'invitation') {
   const label = expiresLabel(iso);
-  if (label === 'Expired') return 'This invitation has expired.';
-  if (label === 'Expires today') return 'This invitation expires today.';
-  return 'This invitation e' + label.slice(1) + '.';
+  if (label === 'Expired') return `This ${what} has expired.`;
+  if (label === 'Expires today') return `This ${what} expires today.`;
+  return `This ${what} e` + label.slice(1) + '.';
 }
 
 /** A screen's title; focus moves here when the screen changes. */
@@ -83,7 +83,13 @@ export function ConnectPage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const token = useRef('');
+  // an email invitation (?t=…) or a channel's share link (?l=…); a link isn't for one address, so you type yours
+  const [kind, setKind] = useState<InviteKind>('email');
+  const [linkEmail, setLinkEmail] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
+  const isLink = kind === 'link';
+  /** where the code goes and who signs in: the invited address, or (a share link) the one you typed */
+  const address = isLink ? linkEmail.trim().toLowerCase() : (inv?.email ?? '');
 
   // load the invitation once, then take the token out of the address bar (and history)
   const started = useRef(false);
@@ -92,10 +98,13 @@ export function ConnectPage() {
     started.current = true;
     (async () => {
       const q = new URLSearchParams(location.search);
-      const t = (q.get('t') ?? '').trim();
+      const lt = (q.get('l') ?? '').trim();
+      const k: InviteKind = !(q.get('t') ?? '').trim() && lt ? 'link' : 'email';
+      const t = k === 'link' ? lt : (q.get('t') ?? '').trim();
       token.current = t;
+      setKind(k);
       if (t) history.replaceState(null, '', location.pathname);
-      const [view, em] = await Promise.all([t ? viewInvite(t).catch(() => null) : Promise.resolve(null), signedInEmail().catch(() => null)]);
+      const [view, em] = await Promise.all([t ? viewInvite(t, k).catch(() => null) : Promise.resolve(null), signedInEmail().catch(() => null)]);
       setMeEmail(em);
       if (!view) {
         setPhase('bad');
@@ -155,13 +164,21 @@ export function ConnectPage() {
   const accept = async () => {
     if (!inv || busy) return;
     if (!backendOn) {
-      await toCode();
+      // a share link asks for your email first; an invitation's code goes out at once
+      if (isLink) setPhase('email');
+      else await toCode();
       return;
     }
     setBusy(true);
     const em = await signedInEmail().catch(() => null);
     setBusy(false);
     setMeEmail(em);
+    // a share link: anyone signed in may join with their own email; signed out, they type it first
+    if (isLink) {
+      if (em) await signedIn();
+      else setPhase('email');
+      return;
+    }
     if (!em) await toCode();
     else if (em !== inv.email.toLowerCase()) setPhase('mismatch');
     else await signedIn();
@@ -169,9 +186,9 @@ export function ConnectPage() {
 
   /** Emails a 6-digit code to the invited address. Returns true when one was sent (or one is already on its way). */
   const emailCode = async () => {
-    if (!inv) return false;
+    if (!inv || !address) return false;
     if (!backendOn) return true;
-    const e = await sendCode(inv.email, true);
+    const e = await sendCode(address, true);
     const n = waitSeconds(e);
     if (n) setWait(n);
     else if (!e) setWait(RESEND_AFTER);
@@ -184,6 +201,12 @@ export function ConnectPage() {
 
   const confirmEmail = async () => {
     if (busy) return;
+    if (isLink && !isEmail(address)) {
+      setErr('Enter your full work email, like james@acme.com');
+      document.getElementById('cp-email')?.focus();
+      return;
+    }
+    setErr('');
     setBusy(true);
     const ok = await emailCode();
     setBusy(false);
@@ -206,7 +229,7 @@ export function ConnectPage() {
     setBusy(true);
     const ok = await emailCode();
     setBusy(false);
-    if (ok) toast(backendOn ? 'New code sent to ' + inv?.email : 'New code sent');
+    if (ok) toast(backendOn ? 'New code sent to ' + address : 'New code sent');
   };
 
   const verify = async (code: string) => {
@@ -221,7 +244,7 @@ export function ConnectPage() {
       return;
     }
     setBusy(true);
-    const { error, account } = await verifyCode(inv.email, code, 'email');
+    const { error, account } = await verifyCode(address, code, 'email');
     setBusy(false);
     if (error || !account) {
       setErr(error || 'That code didn’t work. Check it and try again');
@@ -277,7 +300,7 @@ export function ConnectPage() {
     if (!inv || busy) return;
     setErr('');
     setBusy(true);
-    const { spaceId, error } = await acceptChannelInvite(token.current);
+    const { spaceId, error } = await acceptChannelInvite(token.current, kind);
     if (error || !spaceId) {
       setBusy(false);
       setErr(error || 'Couldn’t join the channel. Try again');
@@ -347,11 +370,17 @@ export function ConnectPage() {
     body = (
       <div className="cp-state">
         <Mark inv={inv} color={accent} size={56} />
-        <H ref={heading}>This invitation is no longer active</H>
-        <p className="cp-p">
-          Invitations are only active for {INVITE_DAYS} days. If it hasn’t been {INVITE_DAYS} days, the invitation may have been cancelled by the sender.
-        </p>
-        <p className="cp-p">Ask {inv.invitedBy || 'the person who invited you'} to send you a new one.</p>
+        <H ref={heading}>{isLink ? 'This link is no longer active' : 'This invitation is no longer active'}</H>
+        {isLink ? (
+          <p className="cp-p">This link has expired or was turned off. Ask {inv.invitedBy || 'the person who shared it'} for a new one.</p>
+        ) : (
+          <>
+            <p className="cp-p">
+              Invitations are only active for {INVITE_DAYS} days. If it hasn’t been {INVITE_DAYS} days, the invitation may have been cancelled by the sender.
+            </p>
+            <p className="cp-p">Ask {inv.invitedBy || 'the person who invited you'} to send you a new one.</p>
+          </>
+        )}
         <button type="button" className="btn lg cp-btn" style={btn} onClick={() => router.push(ROUTES.signin)}>
           Go to Seek
         </button>
@@ -391,7 +420,7 @@ export function ConnectPage() {
               <Ic n="send" size={17} />
             </span>
             <span>
-              Invited by {inv.inviterEmail ? <a href={'mailto:' + inv.inviterEmail}>{inv.inviterEmail}</a> : inv.invitedBy} from <b>{inv.agency}</b>
+              {isLink ? 'Link shared by' : 'Invited by'} {inv.inviterEmail ? <a href={'mailto:' + inv.inviterEmail}>{inv.inviterEmail}</a> : inv.invitedBy} from <b>{inv.agency}</b>
             </span>
           </li>
         </ul>
@@ -408,9 +437,48 @@ export function ConnectPage() {
         <p className="cp-small">
           Free and no setup required.
           <br />
-          {expiresLine(inv.expiresAt)}
+          {expiresLine(inv.expiresAt, isLink ? 'link' : 'invitation')}
         </p>
       </div>
+    );
+  } else if (phase === 'email' && inv && isLink) {
+    // a share link: you say which email you'll join with, and confirm it with a code
+    body = (
+      <form
+        className="cp-form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void confirmEmail();
+        }}
+      >
+        <Mark inv={inv} color={accent} size={48} />
+        <H ref={heading}>Enter your work email</H>
+        <p className="cp-p">You’ll join #{handle} with this address. We’ll email you a code to confirm it’s you. No password needed.</p>
+        <div className="fld">
+          <label htmlFor="cp-email">Email address</label>
+          <input
+            id="cp-email"
+            className="inp"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            spellCheck={false}
+            placeholder="name@yourcompany.com"
+            aria-invalid={err ? true : undefined}
+            value={linkEmail}
+            onChange={(e) => setLinkEmail(e.target.value)}
+            autoFocus
+          />
+        </div>
+        <Err text={err} />
+        <button type="submit" className="btn lg cp-btn" style={btn} disabled={busy}>
+          {busy ? 'Sending code…' : 'Continue'}
+        </button>
+        <button type="button" className="linkbtn cp-back" onClick={() => setPhase('landing')}>
+          Back to the invitation
+        </button>
+      </form>
     );
   } else if (phase === 'email' && inv) {
     body = (
@@ -453,7 +521,7 @@ export function ConnectPage() {
         </span>
         <H ref={heading}>Check your email for a code</H>
         <p className="cp-p">
-          We’ve sent a 6-digit code to <b>{inv.email}</b>. The code expires shortly, so please enter it soon.
+          We’ve sent a 6-digit code to <b>{address}</b>. The code expires shortly, so please enter it soon.
         </p>
         <CodeInput onComplete={(c) => void verify(c)} disabled={busy} label="6-digit code" />
         <Err text={err} />
@@ -550,7 +618,7 @@ export function ConnectPage() {
       </form>
     );
   } else if (phase === 'review' && inv) {
-    const you = me || inv.email;
+    const you = me || address;
     body = (
       <div className="cp-review">
         <div className="cp-panel">
@@ -620,7 +688,7 @@ export function ConnectPage() {
         </section>
       </div>
       <footer className="cp-foot">
-        {inv && phase !== 'bad' && <p>Invitation sent to {inv.email}</p>}
+        {inv && phase !== 'bad' && <p>{isLink ? 'Shared link' : `Invitation sent to ${inv.email}`}</p>}
         <p>{inv ? `Seek is where ${inv.agency} and its clients work together: messages, files, approvals and calls in one channel.` : 'Seek by Convertt'}</p>
       </footer>
     </main>

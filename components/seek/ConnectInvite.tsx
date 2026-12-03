@@ -4,9 +4,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Building2, UserPlus } from 'lucide-react';
 import { backendOn, currentAccount, sendInvite } from '@/lib/seek/backend';
 import {
+  activeShareLink,
+  createShareLink,
   expiresLabel,
   INVITE_DAYS,
   listChannelInvites,
+  revokeShareLink,
+  type ShareLink,
   NOTE_MAX,
   resendChannelInvite,
   revokeChannelInvite,
@@ -28,11 +32,13 @@ import { Ic } from './icons';
  *   3. Channel permissions: Post and invite, or Only post
  *   4. Ready to invite? An optional note and a preview of the email they'll get
  *   5. Done: who was invited, and what each can do
+ * From step 1, "Share link" opens the channel's share link instead (one per channel, 14 days, like Slack Connect):
+ * create it (the team picks its permission), copy it, replace it or turn it off.
  * A client who may "post and invite" gets the same dialog without steps 2 and 3: they invite their own coworkers,
  * who may invite too. Sending goes through lib/seek/connect.ts (simulated in demo mode).
  */
 
-type Step = 'add' | 'org' | 'perm' | 'ready' | 'done';
+type Step = 'add' | 'org' | 'perm' | 'ready' | 'done' | 'link';
 type TeamResult = { email: string; ok: boolean; message: string };
 
 const MAX_PEOPLE = 20; // the seek-invite function takes up to 20 emails per send
@@ -97,6 +103,12 @@ export function ConnectInvite({
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<SendResult[] | null>(null);
   const [teamResults, setTeamResults] = useState<TeamResult[] | null>(null);
+  // share link: the active one (undefined while loading), the URL just created (only known right then), its permission
+  const [link, setLink] = useState<ShareLink | null | undefined>(undefined);
+  const [linkUrl, setLinkUrl] = useState<string | null>(null);
+  const [linkInvite, setLinkInvite] = useState(true);
+  const linkInput = useRef<HTMLInputElement>(null);
+  const [ask, confirmDialog] = useConfirm();
   const uid = useId();
   const body = useRef<HTMLDivElement>(null);
   const doneBtn = useRef<HTMLButtonElement>(null);
@@ -135,7 +147,55 @@ export function ConnectInvite({
     setQ(bad.join(' '));
   };
 
-  const back = () => setStep(step === 'org' ? 'add' : step === 'perm' ? 'org' : step === 'ready' ? (client ? 'add' : 'perm') : 'add');
+  // ---------------------------------------------------------------- share link
+  const openLink = () => {
+    setLink(undefined);
+    setLinkUrl(null);
+    setStep('link');
+    void activeShareLink(spaceId).then((l) => {
+      setLink(l);
+      if (l) setLinkInvite(l.canInvite);
+      // the step's fields only appear once this is known
+      requestAnimationFrame(() => body.current?.querySelector<HTMLElement>('input:checked, button')?.focus());
+    });
+  };
+
+  const makeLink = async () => {
+    if (busy) return;
+    setBusy(true);
+    const r = await createShareLink(spaceId, client ? true : linkInvite);
+    const l = r.url ? await activeShareLink(spaceId) : null;
+    setBusy(false);
+    if (!r.url) {
+      toast(r.error ?? 'Couldn’t create the link. Try again');
+      return;
+    }
+    setLinkUrl(r.url);
+    setLink(l ?? { id: '', canInvite: client ? true : linkInvite, expiresAt: new Date(Date.now() + INVITE_DAYS * 864e5).toISOString(), uses: 0, createdBy: null });
+    requestAnimationFrame(() => linkInput.current?.select());
+  };
+
+  const copyLink = async () => {
+    if (!linkUrl) return;
+    toast((await copyText(linkUrl)) ? 'Link copied' : 'Couldn’t copy the link. Select it and copy it yourself');
+  };
+
+  const deactivateLink = async () => {
+    if (busy) return;
+    if (!(await ask({ title: 'Deactivate link?', body: 'People who haven’t joined yet can’t use it any more.', confirm: 'Deactivate', danger: true }))) return;
+    setBusy(true);
+    const err = await revokeShareLink(spaceId);
+    setBusy(false);
+    if (err) {
+      toast(err);
+      return;
+    }
+    setLink(null);
+    setLinkUrl(null);
+    toast('Link deactivated');
+  };
+
+  const back = () => setStep(step === 'link' ? 'add' : step === 'org' ? 'add' : step === 'perm' ? 'org' : step === 'ready' ? (client ? 'add' : 'perm') : 'add');
 
   /** "Your organization": a teammate invite to the workspace for each email, then the last step. */
   const inviteTeammates = async () => {
@@ -297,9 +357,94 @@ export function ConnectInvite({
             Skip for now
           </button>
         )}
+        {/* the agency only: a client's link would replace the one the agency shared */}
+        {!client && (
+          <button type="button" className="btn cx-link-open" onClick={openLink}>
+            <Ic n="link" size={15} /> Share link
+          </button>
+        )}
         <button type="button" className="btn pri" disabled={!emails.length} onClick={next}>
           Add
         </button>
+      </>
+    );
+  } else if (step === 'link') {
+    const uses = link?.uses ?? 0;
+    content = (
+      <div className="mb cx">
+        <p className="cx-foot">Anyone with the link can join this channel after confirming their email. It works for {INVITE_DAYS} days.</p>
+        {link === undefined ? (
+          <p className="cx-foot" role="status">
+            Checking for an active link…
+          </p>
+        ) : linkUrl && link ? (
+          <div className="cx-link-box">
+            <div className="fld">
+              <label htmlFor={uid + '-url'}>Link to #{handle}</label>
+              <div className="cx-link-row">
+                <input ref={linkInput} id={uid + '-url'} className="inp cx-link-url" type="text" readOnly value={linkUrl} onFocus={(e) => e.currentTarget.select()} />
+                <button type="button" className="btn pri" onClick={() => void copyLink()}>
+                  <Ic n="copy" size={15} /> Copy link
+                </button>
+              </div>
+            </div>
+            <p className="cx-link-meta">
+              <Ic n="clock" size={14} /> {expiresLabel(link.expiresAt)} · {permLabel(link.canInvite)}
+            </p>
+            <p className="cx-link-meta mu">Copy it now: for your security it’s only shown once. You can always create a new one.</p>
+            <button type="button" className="linkbtn cx-link-off" onClick={() => void deactivateLink()} disabled={busy}>
+              Deactivate link
+            </button>
+          </div>
+        ) : (
+          <>
+            {link && (
+              <div className="cx-link-box">
+                <p className="cx-link-state" aria-live="polite">
+                  <span className="cx-link-dot" aria-hidden="true" />
+                  A link is active · {expiresLabel(link.expiresAt).toLowerCase()} · {uses ? `used ${uses} time${uses === 1 ? '' : 's'}` : 'not used yet'}
+                </p>
+                <p className="cx-link-meta mu">Creating a new link replaces it: the old one stops working.</p>
+                <button type="button" className="linkbtn cx-link-off" onClick={() => void deactivateLink()} disabled={busy}>
+                  Deactivate
+                </button>
+              </div>
+            )}
+            {!client && (
+              <fieldset className="cx-perms">
+                <legend>People who join with this link can:</legend>
+                <label className={'cx-perm' + (linkInvite ? ' on' : '')}>
+                  <input type="radio" name={uid + '-lperm'} checked={linkInvite} onChange={() => setLinkInvite(true)} />
+                  <span>
+                    <b>Post and invite</b>
+                    <small>Includes full access to the channel, and they can invite their coworkers.</small>
+                  </span>
+                </label>
+                <label className={'cx-perm' + (!linkInvite ? ' on' : '')}>
+                  <input type="radio" name={uid + '-lperm'} checked={!linkInvite} onChange={() => setLinkInvite(false)} />
+                  <span>
+                    <b>Only post</b>
+                    <small>They can’t invite their coworkers.</small>
+                  </span>
+                </label>
+              </fieldset>
+            )}
+          </>
+        )}
+      </div>
+    );
+    footer = (
+      <>
+        {backBtn}
+        {linkUrl ? (
+          <button type="button" className="btn pri" onClick={onClose}>
+            Done
+          </button>
+        ) : (
+          <button type="button" className="btn pri" disabled={busy || link === undefined} onClick={() => void makeLink()}>
+            {busy ? 'Creating…' : link ? 'Create new link' : 'Create link'}
+          </button>
+        )}
       </>
     );
   } else if (step === 'org') {
@@ -520,10 +665,10 @@ export function ConnectInvite({
 
   return (
     <Modal
-      title={step === 'perm' ? 'Channel permissions' : step === 'ready' ? 'Ready to invite?' : title}
+      title={step === 'perm' ? 'Channel permissions' : step === 'ready' ? 'Ready to invite?' : step === 'link' ? `Share a link to #${handle}` : title}
       icon={
         <span className="cx-mk" aria-hidden="true">
-          {step === 'perm' ? <Ic n="shield" size={16} /> : step === 'ready' ? <Ic n="send" size={16} /> : <AddPeopleIc size={16} />}
+          {step === 'perm' ? <Ic n="shield" size={16} /> : step === 'ready' ? <Ic n="send" size={16} /> : step === 'link' ? <Ic n="link" size={16} /> : <AddPeopleIc size={16} />}
         </span>
       }
       onClose={onClose}
@@ -533,6 +678,7 @@ export function ConnectInvite({
       <div ref={body} className="cx-step">
         {content}
       </div>
+      {confirmDialog}
     </Modal>
   );
 }
