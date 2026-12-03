@@ -6,7 +6,7 @@ import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { backendOn, currentAccount } from '@/lib/seek/backend';
 import { AGENTS, agentLog, isAgentKey, levelName, LEVELS, loadAgents, loadTraining, previewAssistant, saveTraining, setAgent, setAiPaused, type AgentKey, type AgentState, type Level } from '@/lib/seek/liveAgents';
 import { openConversation } from '@/lib/seek/liveExtras';
-import { useConfirm } from '../Dialogs';
+import { Modal, useConfirm } from '../Dialogs';
 import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
 import { MainHeader, Pane, Shell, Sidebar } from '../Shell';
@@ -16,29 +16,11 @@ import { LiveApps } from '../LiveApps';
 
 const ACTIVITY_ID = 'agent-activity';
 
-/** Scrolls to an agent's card (and flashes it) or to the activity timeline. */
-function scrollToId(id: string, smooth = true) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: id === ACTIVITY_ID ? 'start' : 'center' });
-  if (id === ACTIVITY_ID) return;
-  el.classList.remove('flash');
-  void el.offsetWidth;
-  el.classList.add('flash');
-}
-
-/** Apps and AI: the two pages, both agents with whether they're on (click to jump to one), and the activity. */
+/** Apps and AI: the two pages, with how many agents are on. */
 function AppsSide({ active, on, paused }: { active: 'apps' | 'agents'; on?: Partial<Record<AgentKey, boolean>>; paused?: boolean }) {
   const { setUI } = useSeek();
-  const router = useRouter();
   const close = () => setUI({ sideOpen: false });
-  const isOn = (k: AgentKey) => !paused && (on?.[k] ?? AGENTS.find((a) => a.key === k)!.on);
-  const count = AGENTS.filter((a) => isOn(a.key)).length;
-  const jump = (id: string) => {
-    close();
-    if (active !== 'agents') router.push(ROUTES.agents + '#' + id);
-    else scrollToId(id);
-  };
+  const count = AGENTS.filter((a) => on?.[a.key] ?? a.on).length;
   return (
     <Sidebar title="Apps" sub="Tools and AI for your team">
       <div className="sg lbl">Overview</div>
@@ -51,68 +33,62 @@ function AppsSide({ active, on, paused }: { active: 'apps' | 'agents'; on?: Part
         <span className="x"><b>AI agents</b></span>
         <span className="tag">{paused ? 'Paused' : count + ' on'}</span>
       </Link>
-      <div className="sg lbl">Agents</div>
-      {AGENTS.map((a) => (
-        <button key={a.key} type="button" className="si apsi agsi" onClick={() => jump('agent-' + a.key)} title={a.does}>
-          <span className={'agdot' + (isOn(a.key) ? ' on' : '')} aria-hidden="true" />
-          <span className="x"><b>{a.name}</b></span>
-          {isOn(a.key) && <span className="live">Live</span>}
-        </button>
-      ))}
-      <div className="sg lbl">Activity</div>
-      <button type="button" className="si apsi" onClick={() => jump(ACTIVITY_ID)}>
-        <span className="h"><Ic n="recent" size={15} /></span>
-        <span className="x"><b>Agent activity</b></span>
-      </button>
     </Sidebar>
   );
 }
 
 /* ---------------------------------------------------------------- the agents page */
 
-/** How each agent is shown: its glyph, colour, a plain sentence, and where people meet it. */
-const META: Record<AgentKey, { icon: IconKey; tone: 'away' | 'sum'; blurb: string; facts: [IconKey, ReactNode][] }> = {
-  away_assistant: {
-    icon: 'moon',
-    tone: 'away',
-    blurb: 'Replies when nobody on the team is around, from what you teach it, or tells people when you’ll be back.',
-    facts: [
-      ['message', <>In channels you add it to, it answers while everyone is away, or when someone writes <b>@assistant</b>.</>],
-      ['users', <>It can also answer clients, turned on per client in <b>Space settings → AI agents</b> (off by default). It never promises dates, prices or scope.</>],
-    ],
-  },
-  summariser: {
-    icon: 'summary',
-    tone: 'sum',
-    blurb: 'Turns a busy conversation into a short summary of what you missed.',
-    facts: [
-      ['summary', <>Press <b>Catch up</b> at the top of any channel, DM or client space, or type <b>/catchup</b> in a message box.</>],
-      ['lock', <>Only you see your summary, and it only reads messages you can already see.</>],
-    ],
-  },
+/** How each agent is shown in the list: its glyph and one plain line. */
+const META: Record<AgentKey, { icon: IconKey; line: string }> = {
+  away_assistant: { icon: 'moon', line: 'Replies for your team when nobody’s around.' },
+  summariser: { icon: 'list', line: 'Summarises any channel, DM or client chat on request.' },
 };
 
 const SHORT: Record<Level, string> = { suggest: 'Suggest', ask: 'Ask first', act: 'Act' };
+/** The levels an agent supports today: agents that can reach clients never act on their own. */
+const levelsFor = (k: AgentKey) => LEVELS.map(([l]) => l).filter((l) => !(AGENTS.find((a) => a.key === k)!.client && l === 'act'));
 
-/** One entry in the activity timeline. */
+/** One entry in the activity list. */
 type Item = { id: string | number; agent: string; at: Date; action: string; conv: string | null; sources: number };
 
 const agentLabel = (k: string) => (isAgentKey(k) ? AGENTS.find((a) => a.key === k)!.name : k === 'all' ? 'All AI' : 'Earlier agent');
-const agentTone = (k: string) => (k === 'away_assistant' ? 'away' : k === 'summariser' ? 'sum' : k === 'all' ? 'pause' : 'old');
 const agentIcon = (k: string): IconKey => (isAgentKey(k) ? META[k].icon : k === 'all' ? 'pause' : 'bot');
 
-function StatusPill({ state }: { state: 'on' | 'off' | 'paused' | 'loading' }) {
+function relTime(d: Date) {
+  const m = Math.round((Date.now() - d.getTime()) / 60000);
+  if (m < 1) return 'Just now';
+  if (m < 60) return m + 'm ago';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + 'h ago';
+  const days = Math.round(h / 24);
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return days + 'd ago';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+}
+
+type Status = 'on' | 'off' | 'paused' | 'loading';
+
+function Badge({ state }: { state: Status }) {
+  if (state === 'loading') return null;
+  return <span className={'agl-badge ' + state}>{state === 'on' ? 'On' : state === 'off' ? 'Off' : 'Paused'}</span>;
+}
+
+/** A small labelled section inside an expanded row. */
+function Sect({ id, label, aside, children }: { id: string; label: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <span className={'agx-pill ' + state}>
-      <i aria-hidden="true" />
-      {state === 'on' ? 'On' : state === 'off' ? 'Off' : state === 'paused' ? 'Paused' : 'Loading…'}
-    </span>
+    <section className="agl-sect" aria-labelledby={id}>
+      <div className="agl-sl">
+        <h4 id={id}>{label}</h4>
+        {aside}
+      </div>
+      {children}
+    </section>
   );
 }
 
 /** The permission level as a segmented control (a radio group: arrow keys move between levels). */
-function LevelSeg({ agent, value, options, disabled, onPick }: { agent: AgentKey; value: Level; options: Level[]; disabled: boolean; onPick: (l: Level) => void }) {
-  const id = 'agx-lv-' + agent;
+function LevelSeg({ labelId, value, options, disabled, onPick }: { labelId: string; value: Level; options: Level[]; disabled: boolean; onPick: (l: Level) => void }) {
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!d || disabled) return;
@@ -120,15 +96,11 @@ function LevelSeg({ agent, value, options, disabled, onPick }: { agent: AgentKey
     const i = Math.max(0, options.indexOf(value));
     const next = options[(i + d + options.length) % options.length];
     onPick(next);
-    const btn = e.currentTarget.querySelector<HTMLButtonElement>(`[data-l="${next}"]`);
-    btn?.focus();
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-l="${next}"]`)?.focus();
   };
   return (
-    <div className="agx-level">
-      <span className="agx-lbl" id={id}>
-        Permission level
-      </span>
-      <div className="agx-seg" role="radiogroup" aria-labelledby={id} onKeyDown={keys}>
+    <>
+      <div className="agl-seg" role="radiogroup" aria-labelledby={labelId} aria-describedby={labelId + '-h'} onKeyDown={keys}>
         {options.map((l) => (
           <button
             key={l}
@@ -146,195 +118,208 @@ function LevelSeg({ agent, value, options, disabled, onPick }: { agent: AgentKey
           </button>
         ))}
       </div>
-      <small>
-        <b>{levelName(value)}.</b> {LEVELS.find((x) => x[0] === value)?.[2]}
-      </small>
+      <p className="agl-hint" id={labelId + '-h'}>
+        {LEVELS.find((x) => x[0] === value)?.[2]}
+        {disabled ? ' Only admins can change this.' : ''}
+      </p>
+    </>
+  );
+}
+
+/** Opens and closes smoothly; the content mounts the first time it opens and is inert while closed. */
+function Collapse({ id, open, children }: { id: string; open: boolean; children: ReactNode }) {
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  return (
+    <div id={id} className={'agl-col' + (open ? ' open' : '')} inert={!open}>
+      <div className="agl-clip">{mounted && children}</div>
     </div>
   );
 }
 
-type CardProps = {
+type RowProps = {
   agent: AgentKey;
   /** null while loading */
   state: AgentState | null;
   paused: boolean;
-  /** may change the switch and level (admins) */
+  /** may change the switch (admins) */
   canEdit: boolean;
-  /** the small line at the bottom, e.g. what it runs on */
-  note: string;
+  open: boolean;
+  setOpen: (o: boolean) => void;
   onToggle: () => void;
-  onLevel: (l: Level) => void;
-  onActivity: () => void;
-  children?: ReactNode;
+  children: ReactNode;
 };
 
-function AgentCard({ agent, state, paused, canEdit, note, onToggle, onLevel, onActivity, children }: CardProps) {
+function AgentRow({ agent, state, paused, canEdit, open, setOpen, onToggle, children }: RowProps) {
   const a = AGENTS.find((x) => x.key === agent)!;
   const m = META[agent];
   const on = !!state?.enabled;
-  const pill = !state ? 'loading' : paused ? 'paused' : on ? 'on' : 'off';
-  const hid = 'agx-h-' + agent;
+  const st: Status = !state ? 'loading' : paused ? 'paused' : on ? 'on' : 'off';
+  const body = 'agl-body-' + agent;
   return (
-    <article id={'agent-' + agent} className={'agx-card ' + m.tone + (pill === 'on' || pill === 'loading' ? '' : ' dim')} aria-labelledby={hid}>
-      <div className="agx-top">
-        <span className="agx-ic" aria-hidden="true">
-          <Ic n={m.icon} size={22} />
-        </span>
-        <div className="agx-id">
-          <h3 id={hid}>{a.name}</h3>
-          <div className="agx-meta">
-            <StatusPill state={pill} />
-            <span className="agx-scope">{a.client ? 'Can reply to clients' : 'Team only'}</span>
-          </div>
-        </div>
-        <Switch
-          on={on && !paused}
-          disabled={paused || !canEdit || !state}
-          label={(on ? 'Turn off ' : 'Turn on ') + a.name + (canEdit ? '' : ' (admins only)')}
-          onClick={onToggle}
-        />
-      </div>
-      <p className="agx-desc">{m.blurb}</p>
-      <ul className="agx-facts">
-        {m.facts.map(([i, t], k) => (
-          <li key={k}>
-            <Ic n={i} size={15} />
-            <span>{t}</span>
-          </li>
-        ))}
-      </ul>
-      {state && (
-        <LevelSeg
-          agent={agent}
-          value={state.level}
-          options={LEVELS.map(([l]) => l).filter((l) => !(a.client && l === 'act'))}
-          disabled={paused || !canEdit}
-          onPick={onLevel}
-        />
-      )}
-      {children}
-      <div className="agx-foot">
-        <span>
-          <Ic n="ai" size={13} /> {note}
-        </span>
-        <button type="button" className="btn sm ghost" onClick={onActivity}>
-          <Ic n="recent" size={14} /> Activity
-        </button>
-      </div>
-    </article>
-  );
-}
-
-/** The Away assistant's "Teach and test": opens inside its card. */
-function TeachSection({ ws, canTeach }: { ws: string; canTeach: boolean }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className={'agx-teach' + (open ? ' open' : '')}>
-      <button type="button" className="agx-teachbtn" aria-expanded={open} aria-controls="agx-teach-body" onClick={() => setOpen(!open)}>
-        <span className="agx-teachic" aria-hidden="true">
-          <Ic n="edit" size={15} />
-        </span>
-        <span className="x">
-          <b>Teach and test</b>
-          <small>What it says, what it knows, and a safe place to try it</small>
-        </span>
-        <Ic n="caret" size={16} className="agx-caret" />
-      </button>
-      {open && (
-        <div id="agx-teach-body" className="agx-teachbody">
-          {canTeach ? <TeachPanel ws={ws} /> : <p className="agx-help agx-pad">Only workspace admins can teach the assistant. Ask an admin to add your team’s hours, FAQs and tone here.</p>}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const fmtTime = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-function dayLabel(d: Date) {
-  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const diff = Math.round((start(new Date()) - start(d)) / 86400000);
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Yesterday';
-  return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
-}
-
-/** Everything the agents did (and every change to them), newest first, grouped by day. */
-function Activity({ items, filter, setFilter, onOpen }: { items: Item[] | null; filter: AgentKey | 'all'; setFilter: (f: AgentKey | 'all') => void; onOpen?: (conv: string) => void }) {
-  const [all, setAll] = useState(false);
-  const list = (items ?? []).filter((e) => filter === 'all' || e.agent === filter);
-  const shown = all ? list : list.slice(0, 20);
-  const groups: { day: string; items: Item[] }[] = [];
-  for (const e of shown) {
-    const day = dayLabel(e.at);
-    const g = groups[groups.length - 1];
-    if (g && g.day === day) g.items.push(e);
-    else groups.push({ day, items: [e] });
-  }
-  const filters: [AgentKey | 'all', string][] = [['all', 'Everything'], ...AGENTS.map((a) => [a.key, a.name] as [AgentKey, string])];
-  return (
-    <section id={ACTIVITY_ID} className="agx-act" aria-labelledby="agx-act-h">
-      <div className="agx-acthd">
-        <div className="x">
-          <h3 id="agx-act-h">Activity</h3>
-          <p>Everything the agents do, and every change to them. Each one only sees what the person using it can see.</p>
-        </div>
-        <div className="agx-filter" role="group" aria-label="Show activity for">
-          {filters.map(([k, n]) => (
-            <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
-              {n}
-            </button>
-          ))}
-        </div>
-      </div>
-      {!items ? (
-        <p className="agx-help agx-pad">Loading activity…</p>
-      ) : !list.length ? (
-        <div className="agx-empty">
-          <span aria-hidden="true">
-            <Ic n="recent" size={20} />
+    <li id={'agent-' + agent} className={'agl-row' + (open ? ' open' : '') + (st === 'on' || st === 'loading' ? '' : ' dim')}>
+      {/* the whole row opens it (the switch excepted); the name is the keyboard and screen-reader control */}
+      <div
+        className="agl-head"
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('.sw,.agl-main')) return;
+          setOpen(!open);
+        }}
+      >
+        <button type="button" className="agl-main" aria-expanded={open} aria-controls={body} onClick={() => setOpen(!open)}>
+          <span className={'agl-ic ' + agent} aria-hidden="true">
+            <Ic n={m.icon} size={20} />
           </span>
-          <b>Nothing yet</b>
-          <p>{filter === 'all' ? 'When an agent replies, summarises or is changed, it shows up here with a link to the conversation.' : `Nothing from the ${agentLabel(filter)} yet.`}</p>
+          <span className="agl-tx">
+            <span className="agl-nm">
+              <b>{a.name}</b>
+              <Badge state={st} />
+            </span>
+            <span className="agl-ln">{m.line}</span>
+          </span>
+        </button>
+        <Switch on={on && !paused} disabled={paused || !canEdit || !state} label={(on ? 'Turn off ' : 'Turn on ') + a.name + (canEdit ? '' : ' (admins only)')} onClick={onToggle} />
+        <span className="agl-chev" aria-hidden="true">
+          <Ic n="caret" size={16} />
+        </span>
+      </div>
+      <Collapse id={body} open={open}>
+        <div className="agl-inner">{children}</div>
+      </Collapse>
+    </li>
+  );
+}
+
+/** The hard rules and the permission levels, in a small dialog. */
+function HowDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal title="How agents work" onClose={onClose} width={460}>
+      <div className="mb agl-how">
+        <div>
+          <h4>Always, for every agent</h4>
+          <ul>
+            <li>Only sees what the person using it can see</li>
+            <li>Never reads Team notes when talking to a client</li>
+            <li>Never approves, prices or promises dates</li>
+            <li>Always shows its sources and logs what it does</li>
+            <li>Posts to clients only through What reaches clients</li>
+          </ul>
         </div>
-      ) : (
-        <>
-          {groups.map((g) => (
-            <div key={g.day}>
-              <div className="agx-day">{g.day}</div>
-              <ol className="agx-tl">
-                {g.items.map((e) => (
-                  <li key={e.id} className={'agx-ev ' + agentTone(e.agent)}>
-                    <span className="agx-evic" aria-hidden="true">
-                      <Ic n={agentIcon(e.agent)} size={15} />
-                    </span>
-                    <div className="agx-evx">
-                      <div className="t">
-                        <b>{agentLabel(e.agent)}</b>
-                        <time dateTime={e.at.toISOString()}>{fmtTime(e.at)}</time>
-                        {e.sources > 0 && <span>· {e.sources} source{e.sources === 1 ? '' : 's'}</span>}
-                      </div>
-                      <p>{e.action}</p>
-                      {e.conv && onOpen && (
-                        <button type="button" className="agx-open" onClick={() => onOpen(e.conv!)}>
-                          Open conversation <Ic n="chevron" size={13} />
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))}
-          {list.length > shown.length && (
-            <div className="agx-more">
-              <button type="button" className="btn sm" onClick={() => setAll(true)}>
-                Show {list.length - shown.length} more
+        <div>
+          <h4>Permission levels</h4>
+          <dl>
+            {LEVELS.map(([k, a, b]) => (
+              <div key={k}>
+                <dt>{a}</dt>
+                <dd>{b}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** Everything the agents did (and every change to them), newest first. Collapsed until opened. */
+function Activity({ items, open, setOpen, onOpen }: { items: Item[] | null; open: boolean; setOpen: (o: boolean) => void; onOpen?: (conv: string) => void }) {
+  const [filter, setFilter] = useState<AgentKey | 'all'>('all');
+  const [n, setN] = useState(10);
+  const list = (items ?? []).filter((e) => filter === 'all' || e.agent === filter);
+  const shown = list.slice(0, n);
+  const filters: [AgentKey | 'all', string][] = [['all', 'All'], ...AGENTS.map((a) => [a.key, a.name] as [AgentKey, string])];
+  return (
+    <section id={ACTIVITY_ID} className={'agl-act' + (open ? ' open' : '')} aria-labelledby="agl-act-h">
+      <h2 className="agl-acth" id="agl-act-h">
+        <button type="button" aria-expanded={open} aria-controls="agl-act-body" onClick={() => setOpen(!open)}>
+          <span>Activity</span>
+          {items && <span className="agl-n">{items.length}</span>}
+          <Ic n="caret" size={16} className="agl-caret" />
+        </button>
+      </h2>
+      <Collapse id="agl-act-body" open={open}>
+        <div className="agl-actbody">
+          <div className="agl-chips" role="group" aria-label="Show activity for">
+            {filters.map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={filter === k}
+                onClick={() => {
+                  setFilter(k);
+                  setN(10);
+                }}
+              >
+                {label}
               </button>
-            </div>
+            ))}
+          </div>
+          {!items ? (
+            <p className="agl-empty">Loading…</p>
+          ) : !list.length ? (
+            <p className="agl-empty">{filter === 'all' ? 'Nothing yet. Replies, summaries and changes show up here.' : `Nothing from the ${agentLabel(filter)} yet.`}</p>
+          ) : (
+            <ul className="agl-evs">
+              {shown.map((e) => (
+                <li key={e.id} className="agl-ev">
+                  <span className={'agl-evic ' + (isAgentKey(e.agent) ? e.agent : e.agent === 'all' ? 'pause' : 'old')} title={agentLabel(e.agent)} aria-hidden="true">
+                    <Ic n={agentIcon(e.agent)} size={14} />
+                  </span>
+                  <span className="agl-evt" title={e.action}>
+                    <span className="sr-only">{agentLabel(e.agent)}: </span>
+                    {e.action}
+                    {e.sources > 0 && <span className="agl-src"> · {e.sources} source{e.sources === 1 ? '' : 's'}</span>}
+                  </span>
+                  <time dateTime={e.at.toISOString()} title={e.at.toLocaleString('en-GB')}>
+                    {relTime(e.at)}
+                  </time>
+                  {e.conv && onOpen && (
+                    <button type="button" className="agl-link" onClick={() => onOpen(e.conv!)}>
+                      Open
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
-        </>
-      )}
+          {list.length > shown.length && (
+            <button type="button" className="agl-link agl-more" onClick={() => setN(n + 10)}>
+              Show more
+            </button>
+          )}
+        </div>
+      </Collapse>
     </section>
+  );
+}
+
+/** The page header: one title, Pause all AI on the right, and a slim notice while paused. */
+function AgentsHeader({ paused, admin, loaded, onPause }: { paused: boolean; admin: boolean; loaded: boolean; onPause: () => void }) {
+  return (
+    <MainHeader
+      title="AI agents"
+      sub="Two helpers that work alongside your team"
+      right={
+        <label className={'agl-pause' + (paused ? ' on' : '')} title={admin ? undefined : 'Only admins can pause AI'}>
+          <span className="agl-pausel">Pause all AI</span>
+          <Ic n="pause" size={16} className="agl-pausei" />
+          <Switch on={paused} disabled={!admin || !loaded} label={'Pause all AI' + (admin ? '' : ' (admins only)')} onClick={onPause} />
+        </label>
+      }
+      below={
+        paused ? (
+          <div className="agl-paused" role="status">
+            <Ic n="pause" size={16} />
+            <span>All AI is paused. Agents won’t reply or summarise.</span>
+            {admin && (
+              <button type="button" className="agl-link" onClick={onPause}>
+                Resume
+              </button>
+            )}
+          </div>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -345,8 +330,6 @@ type BoardProps = {
   admin: boolean;
   paused: boolean;
   state: (k: AgentKey) => AgentState | null;
-  note: (k: AgentKey) => string;
-  onPause: () => void;
   onToggle: (k: AgentKey) => void;
   onLevel: (k: AgentKey, l: Level) => void;
   log: Item[] | null;
@@ -356,68 +339,97 @@ type BoardProps = {
 };
 
 /** The agents page body, shared by the live and demo pages. */
-function AgentsBoard({ loaded, admin, paused, state, note, onPause, onToggle, onLevel, log, onOpen, ws }: BoardProps) {
-  const [filter, setFilter] = useState<AgentKey | 'all'>('all');
-  // arriving from the sidebar on another page (/agents#agent-…): show that agent or the activity
+function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onOpen, ws }: BoardProps) {
+  const [open, setOpen] = useState<Partial<Record<AgentKey, boolean>>>({});
+  const [actOpen, setActOpen] = useState(false);
+  const [how, setHow] = useState(false);
+  // arriving with /agents#agent-… or #agent-activity: open that row or the activity
   useEffect(() => {
     if (!loaded) return;
     const id = location.hash.slice(1);
-    if (id) scrollToId(id, false);
+    if (!id) return;
+    const k = id.replace(/^agent-/, '');
+    if (id === ACTIVITY_ID) setActOpen(true);
+    else if (isAgentKey(k)) setOpen({ [k]: true });
+    else return;
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
   }, [loaded]);
-  const showActivity = (k: AgentKey) => {
-    setFilter(k);
-    scrollToId(ACTIVITY_ID);
+
+  const perm = (k: AgentKey) => {
+    const st = loaded ? state(k) : null;
+    if (!st) return null;
+    const id = 'agl-perm-' + k;
+    return (
+      <Sect id={id} label="Permission">
+        <LevelSeg labelId={id} value={st.level} options={levelsFor(k)} disabled={paused || !admin} onPick={(l) => onLevel(k, l)} />
+      </Sect>
+    );
   };
+  const bodies: Record<AgentKey, ReactNode> = {
+    away_assistant: (
+      <>
+        {perm('away_assistant')}
+        <Sect id="agl-clients" label="Clients">
+          <p className="agl-p">
+            Off for clients by default. Turn it on per client in <b>Space settings → AI agents</b>.
+          </p>
+        </Sect>
+        {admin ? (
+          <TeachPanel ws={ws} />
+        ) : (
+          <Sect id="agl-teach" label="Teach">
+            <p className="agl-p">Only workspace admins can teach the assistant.</p>
+          </Sect>
+        )}
+      </>
+    ),
+    summariser: (
+      <>
+        <Sect id="agl-where" label="Where to find it">
+          <ul className="agl-where">
+            <li>
+              The <kbd>Catch up</kbd> button in channels, DMs and client spaces
+            </li>
+            <li>
+              The <kbd>/catchup</kbd> command in any message box
+            </li>
+          </ul>
+        </Sect>
+        {perm('summariser')}
+      </>
+    ),
+  };
+
   return (
-    <div className="pg agx">
-      <section className="agx-head" aria-labelledby="agx-title">
-        <div className="agx-hd">
-          <h2 id="agx-title">AI agents</h2>
-          <p>Two helpers that work alongside your team.</p>
-        </div>
-        <div className={'agx-pause' + (paused ? ' on' : '')} title={admin ? undefined : 'Only admins can pause AI'}>
-          <span className="agx-pauseic" aria-hidden="true">
-            <Ic n="pause" size={16} />
-          </span>
-          <span className="x">
-            <b>{paused ? 'All AI paused' : 'Pause all AI'}</b>
-            <small>{admin ? 'Stops both agents for everyone' : 'Admins only'}</small>
-          </span>
-          <Switch on={paused} disabled={!admin || !loaded} label="Pause all AI" onClick={onPause} />
-        </div>
-      </section>
-      {paused && (
-        <div className="agx-banner" role="status">
-          <Ic n="pause" size={18} />
-          <div>
-            <b>All AI is paused for everyone.</b> <span>Both agents keep their settings and pick up again when an admin resumes them.</span>
-          </div>
-          {admin && (
-            <button type="button" className="btn sm" onClick={onPause}>
-              Resume
+    <div className="pg agp">
+      <div className="agl">
+        <section aria-labelledby="agl-h">
+          <div className="agl-lh">
+            <h2 id="agl-h">Agents</h2>
+            <button type="button" className="agl-link" onClick={() => setHow(true)}>
+              <Ic n="info" size={15} /> How agents work
             </button>
-          )}
-        </div>
-      )}
-      <div className="agx-grid">
-        {AGENTS.map((a) => (
-          <AgentCard
-            key={a.key}
-            agent={a.key}
-            state={loaded ? state(a.key) : null}
-            paused={paused}
-            canEdit={admin && loaded}
-            note={note(a.key)}
-            onToggle={() => onToggle(a.key)}
-            onLevel={(l) => onLevel(a.key, l)}
-            onActivity={() => showActivity(a.key)}
-          >
-            {a.key === 'away_assistant' && <TeachSection ws={ws} canTeach={admin} />}
-          </AgentCard>
-        ))}
+          </div>
+          <ul className="agl-list">
+            {AGENTS.map((a) => (
+              <AgentRow
+                key={a.key}
+                agent={a.key}
+                state={loaded ? state(a.key) : null}
+                paused={paused}
+                canEdit={admin && loaded}
+                open={!!open[a.key]}
+                setOpen={(o) => setOpen((p) => ({ ...p, [a.key]: o }))}
+                onToggle={() => onToggle(a.key)}
+              >
+                {bodies[a.key]}
+              </AgentRow>
+            ))}
+          </ul>
+        </section>
+        <Activity items={log} open={actOpen} setOpen={setActOpen} onOpen={onOpen} />
       </div>
-      <Activity items={log} filter={filter} setFilter={setFilter} onOpen={onOpen} />
-      <RuleBoxes />
+      {how && <HowDialog onClose={() => setHow(false)} />}
     </div>
   );
 }
@@ -425,12 +437,6 @@ function AgentsBoard({ loaded, admin, paused, state, note, onPause, onToggle, on
 export function AgentsPage() {
   return backendOn ? <LiveAgentsPage /> : <DemoAgentsPage />;
 }
-
-const activityButton = (
-  <button type="button" className="btn sm" onClick={() => scrollToId(ACTIVITY_ID)}>
-    <Ic n="recent" size={15} /> Activity
-  </button>
-);
 
 /** Backend mode: real settings. Admins switch agents, set levels and pause all AI; everyone sees the activity. */
 function LiveAgentsPage() {
@@ -464,22 +470,21 @@ function LiveAgentsPage() {
     if (!err) await reload();
   };
   const name = (k: AgentKey) => AGENTS.find((a) => a.key === k)!.name;
+  const onPause = async () => {
+    if (!ws) return;
+    const err = await setAiPaused(ws, !pa);
+    toast(err ?? (pa ? 'AI resumed' : 'All AI paused for everyone'));
+    if (!err) await reload();
+  };
 
   return (
     <Shell active="agents" side={<AppsSide active="agents" on={onMap} paused={pa} />}>
-      <MainHeader title="AI agents" sub="Each agent follows the same hard rules, keeps a log, and can be switched off." right={activityButton} />
+      <AgentsHeader paused={pa} admin={admin} loaded={!!data} onPause={() => void onPause()} />
       <AgentsBoard
         loaded={!!data}
         admin={admin}
         paused={pa}
         state={stateOf}
-        note={() => 'Runs on Gemini (free tier, for testing)'}
-        onPause={async () => {
-          if (!ws) return;
-          const err = await setAiPaused(ws, !pa);
-          toast(err ?? (pa ? 'AI resumed' : 'All AI paused for everyone'));
-          if (!err) await reload();
-        }}
         onToggle={(k) => {
           const st = stateOf(k);
           void change(k, { ...st, enabled: !st.enabled }, name(k) + (st.enabled ? ' turned off' : ' turned on'));
@@ -493,36 +498,6 @@ function LiveAgentsPage() {
         ws={ws ?? ''}
       />
     </Shell>
-  );
-}
-
-function RuleBoxes() {
-  return (
-    <div className="rulebox">
-      <div className="card">
-        <div className="ct">
-          <b>Hard rules</b>
-          <span className="tag">Always on</span>
-        </div>
-        <ul>
-          <li>Never reads Team notes when talking to a client</li>
-          <li>Never approves, prices or promises dates</li>
-          <li>Always shows its sources</li>
-          <li>Posts to clients only through What reaches clients</li>
-        </ul>
-      </div>
-      <div className="card">
-        <div className="ct">
-          <b>Permission levels</b>
-        </div>
-        {LEVELS.map(([k, a, b]) => (
-          <div key={k} className="lv">
-            <b>{a}</b>
-            <span>{b}</span>
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -561,22 +536,21 @@ function DemoAgentsPage() {
       fn(a);
     });
   const onMap = Object.fromEntries(AGENTS.map((a) => [a.key, stateOf(a.key).enabled])) as Record<AgentKey, boolean>;
+  const onPause = () => {
+    update((d) => {
+      d.pauseAll = !d.pauseAll;
+    });
+    toast(pa ? 'AI resumed' : 'All AI paused');
+  };
 
   return (
     <Shell active="agents" side={<AppsSide active="agents" on={onMap} paused={pa} />}>
-      <MainHeader title="AI agents" sub="Each agent follows the same hard rules, keeps a log, and can be switched off." right={activityButton} />
+      <AgentsHeader paused={pa} admin loaded onPause={onPause} />
       <AgentsBoard
         loaded
         admin
         paused={pa}
         state={stateOf}
-        note={(k) => find(k)?.st || 'Sample data'}
-        onPause={() => {
-          update((d) => {
-            d.pauseAll = !d.pauseAll;
-          });
-          toast(pa ? 'AI resumed' : 'All AI paused');
-        }}
         onToggle={(k) => {
           const on = stateOf(k).enabled;
           edit(k, (a) => {
@@ -784,6 +758,7 @@ export function AppsPage() {
   );
 }
 
+
 /** A starting point for teaching the Away assistant (replaces what is written, after asking). */
 const TEMPLATE = (org: string) => ({
   instructions: [
@@ -808,20 +783,20 @@ const TEMPLATE = (org: string) => ({
   ].join('\n'),
 });
 
-
 const MAX_INS = 4000;
 const MAX_KN = 20000;
 
-/** "1,234 / 4,000", amber near the limit. */
+/** "3,400 / 4,000", shown only once more than 80% is used; amber above 90%. */
 function Counter({ n, max, id }: { n: number; max: number; id: string }) {
+  if (n <= max * 0.8) return null;
   return (
-    <span id={id} className={'agx-count' + (n > max * 0.9 ? ' near' : '')}>
+    <span id={id} className={'agl-count' + (n > max * 0.9 ? ' near' : '')}>
       {n.toLocaleString()} / {max.toLocaleString()}
     </span>
   );
 }
 
-/** Teach the assistant (how to reply, what it knows) and try it, inside its card. Admins only (the database checks). */
+/** Teach the Away assistant (how to reply, what it knows) and try it. Admins only (the database checks). */
 function TeachPanel({ ws }: { ws: string }) {
   const { s, toast } = useSeek();
   const [ask, confirmDialog] = useConfirm();
@@ -850,7 +825,7 @@ function TeachPanel({ ws }: { ws: string }) {
     setAnswer({ q: question, ...r });
     setQ('');
   };
-  const useTemplate = async () => {
+  const applyTemplate = async () => {
     if (!v) return;
     if ((v.instructions.trim() || v.knowledge.trim()) && !(await ask({ title: 'Use the template?', body: 'It replaces what is written now.', confirm: 'Replace' }))) return;
     setV(TEMPLATE(s.ws.name));
@@ -867,110 +842,111 @@ function TeachPanel({ ws }: { ws: string }) {
       setSaved(next);
     }
   };
-  if (!v) return <p className="agx-help agx-pad">Loading what it knows…</p>;
+  if (!v)
+    return (
+      <Sect id="agl-teach" label="Teach">
+        <p className="agl-p">Loading…</p>
+      </Sect>
+    );
   return (
     <>
-      <div className="agx-tptop">
-        <p>It also knows who is in the channel, their working hours and when they were last active, so it can say when you’ll be back.</p>
-        <button type="button" className="btn sm" onClick={() => void useTemplate()}>
-          <Ic n="compose" size={14} /> Start from a template
-        </button>
-      </div>
-      <div className="fld">
-        <div className="agx-flbl">
-          <label htmlFor="agx-ins">How it should reply</label>
-          <Counter n={v.instructions.length} max={MAX_INS} id="agx-ins-n" />
+      <Sect
+        id="agl-teach"
+        label="Teach"
+        aside={
+          <button type="button" className="agl-link" onClick={() => void applyTemplate()}>
+            Start from a template
+          </button>
+        }
+      >
+        <div className="agl-fld">
+          <div className="agl-flbl">
+            <label htmlFor="agl-ins">How it should reply</label>
+            <Counter n={v.instructions.length} max={MAX_INS} id="agl-ins-n" />
+          </div>
+          <textarea
+            id="agl-ins"
+            className="inp"
+            rows={4}
+            maxLength={MAX_INS}
+            aria-describedby="agl-ins-n"
+            placeholder={'Tone, working hours, what to say when something is urgent. e.g. Be friendly and brief. Our hours are Mon–Fri 9:00–18:00.'}
+            value={v.instructions}
+            onChange={(e) => setV({ ...v, instructions: e.target.value })}
+          />
         </div>
-        <p id="agx-ins-help" className="agx-help">
-          Tone, your working hours, and what to say when something is urgent.
-        </p>
-        <textarea
-          id="agx-ins"
-          className="inp"
-          rows={4}
-          maxLength={MAX_INS}
-          aria-describedby="agx-ins-help agx-ins-n"
-          placeholder={'e.g. Be friendly and brief. Our hours are Mon–Fri 9:00–18:00 (Lahore). For urgent issues tell people to email support@yourcompany.com.'}
-          value={v.instructions}
-          onChange={(e) => setV({ ...v, instructions: e.target.value })}
-        />
-      </div>
-      <div className="fld">
-        <div className="agx-flbl">
-          <label htmlFor="agx-kn">What it knows</label>
-          <Counter n={v.knowledge.length} max={MAX_KN} id="agx-kn-n" />
+        <div className="agl-fld">
+          <div className="agl-flbl">
+            <label htmlFor="agl-kn">What it knows</label>
+            <Counter n={v.knowledge.length} max={MAX_KN} id="agl-kn-n" />
+          </div>
+          <textarea
+            id="agl-kn"
+            className="inp"
+            rows={6}
+            maxLength={MAX_KN}
+            aria-describedby="agl-kn-n"
+            placeholder={'Facts and FAQs. It only answers from these, e.g.\n- Revisions: 2 rounds are included\n- Invoices are sent on the 1st of each month'}
+            value={v.knowledge}
+            onChange={(e) => setV({ ...v, knowledge: e.target.value })}
+          />
         </div>
-        <p id="agx-kn-help" className="agx-help">
-          Facts and FAQs. It only answers from this; for anything else it says the team will get back to them.
-        </p>
-        <textarea
-          id="agx-kn"
-          className="inp"
-          rows={8}
-          maxLength={MAX_KN}
-          aria-describedby="agx-kn-help agx-kn-n"
-          placeholder={'Facts and answers it can give, e.g.\n- Homepage launch: Friday 11:00\n- Revisions: 2 rounds are included\n- Invoices are sent on the 1st of each month'}
-          value={v.knowledge}
-          onChange={(e) => setV({ ...v, knowledge: e.target.value })}
-        />
-      </div>
-      <div className="agx-tpact">
-        <span className="agx-saved" aria-live="polite">
-          {dirty ? 'Unsaved changes' : 'Saved'}
-        </span>
-        <button type="button" className="btn sm" disabled={!dirty || busy} onClick={() => saved && setV(saved)}>
-          Discard
-        </button>
-        <button type="button" className="btn sm pri" disabled={!dirty || busy} onClick={() => void save()}>
-          {busy ? 'Saving…' : 'Save'}
-        </button>
-      </div>
-      <div className="agx-try">
-        <div className="hd">
-          <b>Try it</b>
-          <small>Ask what a client or teammate might ask. It uses what’s written above, even before you save. Nothing is posted.</small>
+        <div className="agl-save">
+          <span className="agl-state" aria-live="polite">
+            {busy ? 'Saving…' : dirty ? 'Unsaved changes' : 'All changes saved'}
+          </span>
+          {dirty && (
+            <button type="button" className="btn sm ghost" disabled={busy} onClick={() => saved && setV(saved)}>
+              Discard
+            </button>
+          )}
+          <button type="button" className="btn sm pri" disabled={!dirty || busy} onClick={() => void save()}>
+            Save
+          </button>
         </div>
+      </Sect>
+      <Sect id="agl-try-l" label="Try it">
         <form
-          className="agx-tryrow"
+          className="agl-try"
           onSubmit={(e) => {
             e.preventDefault();
             void tryIt();
           }}
         >
-          <label htmlFor="agx-q" className="sr-only">
-            Question for the assistant
-          </label>
-          <input id="agx-q" className="inp" placeholder="e.g. How many revisions do we get?" value={q} maxLength={1000} onChange={(e) => setQ(e.target.value)} />
+          <input id="agl-q" className="inp" aria-labelledby="agl-try-l" aria-describedby="agl-try-h" placeholder="Ask what a client might ask…" value={q} maxLength={1000} onChange={(e) => setQ(e.target.value)} />
           <button type="submit" className="btn pri" disabled={asking || !q.trim()}>
-            {asking ? 'Thinking…' : 'Ask'}
+            Send
           </button>
         </form>
+        <p className="agl-hint" id="agl-try-h">
+          Uses the text above, even unsaved. Nothing is posted.
+        </p>
         {answer && (
-          <div className="agx-chat" aria-live="polite">
-            <div className="agx-msg me">
-              <div className="agx-bub">{answer.q}</div>
+          <div className="agl-chat" aria-live="polite">
+            <div className="agl-msg me">
+              <div className="agl-bub">{answer.q}</div>
             </div>
-            <div className="agx-msg bot">
-              <Avatar k="AI" size={26} />
+            <div className="agl-msg bot">
+              <Avatar k="AI" size={28} />
               {asking ? (
-                <div className="agx-bub" aria-label="The assistant is writing">
-                  <span className="agx-typing" aria-hidden="true">
+                <div className="agl-bub" aria-label="The assistant is writing">
+                  <span className="agl-typing" aria-hidden="true">
                     <i />
                     <i />
                     <i />
                   </span>
                 </div>
               ) : answer.error ? (
-                <div className="agx-bub err">{answer.error}</div>
+                <div className="agl-bub err">{answer.error}</div>
               ) : (
-                <div className="agx-bub">
+                <div className="agl-bub">
                   <RichText text={answer.text ?? ''} />
                 </div>
               )}
             </div>
           </div>
         )}
-      </div>
+      </Sect>
       {confirmDialog}
     </>
   );
