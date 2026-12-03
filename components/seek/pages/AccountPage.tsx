@@ -18,56 +18,108 @@ import { Avatar, ModeSeg, Switch } from '../ui';
 import { Ic } from '../icons';
 
 /**
- * Account settings: everything about you that isn't in the quick profile panel, in tabs like Slack's preferences.
+ * Account settings: everything about you that isn't in the quick profile panel, laid out like a desktop app's
+ * preferences (a section list on the left, grouped setting rows on the right; a scrolling strip on phones).
  * Most settings are saved to your account (they follow you to other devices); "Messages & media" are per device.
  */
 const TABS = [
-  ['profile', 'Profile', 'Your name, photo and working hours', 'user'],
-  ['notifications', 'Notifications', 'What notifies you, keywords, schedule and sounds', 'bell'],
-  ['messages', 'Messages & media', 'How the message box and pictures behave', 'message'],
-  ['appearance', 'Appearance', 'Light or dark, and your colours', 'palette'],
-  ['region', 'Language & region', 'Your time zone', 'globe'],
-  ['security', 'Account & security', 'Sign-in and devices', 'lock'],
+  ['profile', 'Profile', 'Your name, photo and working hours, as teammates see them.', 'user'],
+  ['notifications', 'Notifications', 'What notifies you, keywords, schedule and sounds.', 'bell'],
+  ['messages', 'Messages & media', 'How the message box and pictures behave on this device.', 'message'],
+  ['appearance', 'Appearance', 'Light or dark, and your colours.', 'palette'],
+  ['region', 'Language & region', 'Your time zone, for your local time and reminders.', 'globe'],
+  ['security', 'Account & security', 'How you sign in, and the devices you are signed in on.', 'lock'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+
+/** A group of settings with an optional heading, in a bordered box. */
+function Group({ title, desc, children, pad }: { title?: string; desc?: React.ReactNode; children: React.ReactNode; pad?: boolean }) {
+  return (
+    <section className="sgrp">
+      {title && (
+        <header>
+          <h3>{title}</h3>
+          {desc && <p>{desc}</p>}
+        </header>
+      )}
+      <div className={'sbox' + (pad ? ' pad' : '')}>{children}</div>
+    </section>
+  );
+}
+
+/** One setting: label and helper on the left, the control on the right (stacked on narrow screens). */
+function Row({ label, hint, htmlFor, children, wide }: { label: React.ReactNode; hint?: React.ReactNode; htmlFor?: string; children?: React.ReactNode; wide?: boolean }) {
+  return (
+    <div className={'srow' + (wide ? ' wide' : '')}>
+      <div className="srow-l">
+        {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <b>{label}</b>}
+        {hint && <small>{hint}</small>}
+      </div>
+      {children && <div className="srow-c">{children}</div>}
+    </div>
+  );
+}
 
 export function AccountPage() {
   const { s, setUI } = useSeek();
   const router = useRouter();
   const q = useSearchParams();
   const tab = (TABS.find((t) => t[0] === q.get('tab'))?.[0] ?? 'profile') as Tab;
+  const cur = TABS.find((t) => t[0] === tab)!;
   const go = (t: Tab) => {
     router.replace(ROUTES.account + '?tab=' + t, { scroll: false });
     setUI({ sideOpen: false });
   };
-  // keep the open tab in view on narrow screens, where the tab bar scrolls sideways
+  // keep the open section in view on narrow screens, where the list becomes a sideways strip
   useEffect(() => {
-    document.querySelector('.acct-tabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    document.querySelector('.set-nav [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    document.querySelector('.setpg')?.scrollTo({ top: 0 });
   }, [tab]);
+  // arrow keys move between sections, as in any tab list
+  const onKey = (e: React.KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = TABS.findIndex((t) => t[0] === tab);
+    const next = TABS[(i + step + TABS.length) % TABS.length][0];
+    go(next);
+    document.getElementById('at-' + next)?.focus();
+  };
   return (
     <Shell active="account" side={null} wide rail={s.session === 'client' ? <ClientRail /> : undefined}>
-      <MainHeader
-        title="Account settings"
-        sub={'Signed in as ' + s.me.email}
-        below={
-          <div className="tabs acct-tabs" role="tablist" aria-label="Account settings">
+      <MainHeader title="Account settings" sub={'Signed in as ' + s.me.email} />
+      <div className="pg setpg">
+        <div className="set">
+          <nav className="set-nav" role="tablist" aria-label="Account settings" aria-orientation="vertical" onKeyDown={onKey}>
             {TABS.map(([k, l, , icon]) => (
-              <button key={k} type="button" role="tab" id={'at-' + k} aria-selected={tab === k} aria-controls="acct-panel" className={'tb' + (tab === k ? ' on' : '')} onClick={() => go(k)}>
-                <Ic n={icon} />
-                {l}
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                id={'at-' + k}
+                aria-selected={tab === k}
+                aria-controls="acct-panel"
+                tabIndex={tab === k ? 0 : -1}
+                className={tab === k ? 'on' : ''}
+                onClick={() => go(k)}
+              >
+                <Ic n={icon} size={16} />
+                <span>{l}</span>
               </button>
             ))}
+          </nav>
+          <div className="set-main acct" role="tabpanel" id="acct-panel" aria-labelledby={'at-' + tab}>
+            <header className="set-hd">
+              <h2>{cur[1]}</h2>
+              <p>{cur[2]}</p>
+            </header>
+            {tab === 'profile' && <ProfileTab />}
+            {tab === 'notifications' && <NotificationsTab />}
+            {tab === 'messages' && <MessagesTab />}
+            {tab === 'appearance' && <AppearanceTab />}
+            {tab === 'region' && <RegionTab />}
+            {tab === 'security' && <SecurityTab />}
           </div>
-        }
-      />
-      <div className="pg">
-        <div className="acct" role="tabpanel" id="acct-panel" aria-labelledby={'at-' + tab}>
-          {tab === 'profile' && <ProfileTab />}
-          {tab === 'notifications' && <NotificationsTab />}
-          {tab === 'messages' && <MessagesTab />}
-          {tab === 'appearance' && <AppearanceTab />}
-          {tab === 'region' && <RegionTab />}
-          {tab === 'security' && <SecurityTab />}
         </div>
       </div>
     </Shell>
@@ -84,6 +136,12 @@ function ProfileTab() {
   const photoIn = useRef<HTMLInputElement>(null);
   const hasPhoto = !!PEOPLE.AH?.photo;
   const changed = name !== s.me.name || title !== s.me.title || pronouns !== (s.me.pronouns ?? '') || hours !== (s.me.workHours ?? '09:00–18:00');
+  const discard = () => {
+    setName(s.me.name);
+    setTitle(s.me.title);
+    setPronouns(s.me.pronouns ?? '');
+    setHours(s.me.workHours ?? '09:00–18:00');
+  };
 
   const photo = async (f: File | undefined) => {
     if (!f) return;
@@ -126,25 +184,24 @@ function ProfileTab() {
 
   return (
     <>
-      <section className="acard">
-        <h3>Photo</h3>
-<div className="abody">
-        <div className="aphoto">
-          <Avatar k="AH" size={72} />
-          {backendOn ? (
-            <div className="acts">
-              <button type="button" className="btn sm" disabled={busy} onClick={() => photoIn.current?.click()}>
-                {hasPhoto ? 'Change photo' : 'Upload a photo'}
-              </button>
+      <Group>
+        <div className="srow sphoto">
+          <Avatar k="AH" size={56} />
+          <div className="srow-l">
+            <b>Profile photo</b>
+            <small>{backendOn ? 'PNG, JPG or WebP, up to 5 MB.' : 'Photos need a signed-in account.'}</small>
+          </div>
+          {backendOn && (
+            <div className="srow-c">
               {hasPhoto && (
                 <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void dropPhoto()}>
                   Remove
                 </button>
               )}
-              <small>PNG, JPG or WebP, up to 5 MB.</small>
+              <button type="button" className="btn sm" disabled={busy} onClick={() => photoIn.current?.click()}>
+                {hasPhoto ? 'Change' : 'Upload'}
+              </button>
             </div>
-          ) : (
-            <small>Photos need a signed-in account.</small>
           )}
           <input
             ref={photoIn}
@@ -157,37 +214,30 @@ function ProfileTab() {
             }}
           />
         </div>
+      </Group>
+      <Group title="About you" desc="Shown on your profile card and next to your messages.">
+        <Row label="Display name" htmlFor="ac-n">
+          <input className="inp" id="ac-n" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        </Row>
+        <Row label="Title" htmlFor="ac-t">
+          <input className="inp" id="ac-t" maxLength={80} placeholder="e.g. Account lead" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </Row>
+        <Row label="Pronouns" htmlFor="ac-p">
+          <input className="inp" id="ac-p" maxLength={30} placeholder="e.g. she/her" value={pronouns} onChange={(e) => setPronouns(e.target.value)} />
+        </Row>
+        <Row label="Working hours" htmlFor="ac-h" hint="Shown to teammates, so they know when you'll reply.">
+          <input className="inp" id="ac-h" maxLength={40} value={hours} onChange={(e) => setHours(e.target.value)} />
+        </Row>
+      </Group>
+      <div className={'set-save' + (changed ? ' dirty' : '')}>
+        <span role="status">{busy ? 'Saving…' : changed ? 'You have unsaved changes' : 'All changes saved'}</span>
+        <button type="button" className="btn ghost" disabled={!changed || busy} onClick={discard}>
+          Discard
+        </button>
+        <button type="button" className="btn pri" disabled={!changed || busy} onClick={() => void save()}>
+          Save changes
+        </button>
       </div>
-</section>
-      <section className="acard">
-        <h3>About you</h3>
-<div className="abody">
-        <div className="grid2">
-          <div className="fld">
-            <label htmlFor="ac-n">Display name</label>
-            <input className="inp" id="ac-n" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="fld">
-            <label htmlFor="ac-t">Title</label>
-            <input className="inp" id="ac-t" maxLength={80} placeholder="e.g. Account lead" value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <div className="fld">
-            <label htmlFor="ac-p">Pronouns</label>
-            <input className="inp" id="ac-p" maxLength={30} placeholder="e.g. she/her" value={pronouns} onChange={(e) => setPronouns(e.target.value)} />
-          </div>
-          <div className="fld">
-            <label htmlFor="ac-h">Working hours</label>
-            <input className="inp" id="ac-h" maxLength={40} value={hours} onChange={(e) => setHours(e.target.value)} />
-            <em>Shown to teammates, so they know when you&apos;ll reply.</em>
-          </div>
-        </div>
-        <div className="aact">
-          <button type="button" className="btn pri" disabled={!changed || busy} onClick={() => void save()}>
-            Save changes
-          </button>
-        </div>
-      </div>
-</section>
     </>
   );
 }
@@ -208,93 +258,65 @@ function NotificationsTab() {
   };
   return (
     <>
-      <section className="acard">
-        <h3>Pause</h3>
-<div className="abody">
-        <PauseSelect id="ac-pause" />
-      </div>
-</section>
-      <section className="acard">
-        <h3>Notify me about</h3>
-<div className="abody">
+      <Group>
+        <PauseSelect id="ac-pause" variant="row" />
+      </Group>
+      <Group title="Notify me about" pad>
         <WhatToNotify />
-      </div>
-</section>
-      <section className="acard">
-        <h3>Also notify me about</h3>
-<div className="abody">
+      </Group>
+      <Group title="Also notify me about">
         <AlsoNotify />
-      </div>
-</section>
-      <section className="acard">
-        <h3>Keywords</h3>
-<div className="abody">
+      </Group>
+      <Group title="Keywords" pad>
         <Keywords />
-      </div>
-</section>
-      <section className="acard">
-        <h3>Notification schedule</h3>
-<div className="abody">
+      </Group>
+      <Group title="Notification schedule">
         <Schedule />
-      </div>
-</section>
+      </Group>
       {backendOn && (
-        <section className="acard">
-          <h3>Phone and desktop</h3>
-          <div className="abody">
-            <DevicePush />
-          </div>
-        </section>
+        <Group title="Phone and desktop">
+          <DevicePush />
+        </Group>
       )}
-      <section className="acard">
-        <h3>Desktop notifications</h3>
-<div className="abody">
+      <Group title="Desktop notifications">
         <DesktopBanners />
-      </div>
-</section>
-      <section className="acard">
-        <h3>Sound</h3>
-<div className="abody">
+      </Group>
+      <Group title="Sound" pad>
         <SoundSettings bare />
-      </div>
-</section>
+      </Group>
       {s.session === 'in' && (
-        <section className="acard">
-          <h3>Channel-specific notifications</h3>
-<div className="abody">
-          <p className="ahint">Exceptions to your default for single channels. You can also change it with the bell in the channel header.</p>
+        <Group title="Channel-specific notifications" desc="Exceptions to your default for single channels. You can also change it with the bell in the channel header." pad>
           <ChannelExceptions />
-        </div>
-</section>
+        </Group>
       )}
-      <section className="acard">
-        <h3>Email</h3>
-<div className="abody">
-        <div className="fld">
-          <label htmlFor="ac-e">Email me about notifications</label>
+      <Group title="Email">
+        <Row
+          label="Email me about notifications"
+          htmlFor="ac-e"
+          hint={<>Sent to {s.me.email}, only for direct messages, mentions, replies and client messages you haven’t read. Several at once come as one email. Paused and outside your schedule: no email.</>}
+        >
           <select id="ac-e" className="inp" value={email} onChange={(e) => void saveEmail(e.target.value as typeof email)}>
             <option value="instant">When I’m away (unread for 10 minutes)</option>
             <option value="daily">Once a day (a summary at 9:00)</option>
             <option value="off">Never</option>
           </select>
-          <em>Emails go to {s.me.email}, only for direct messages, mentions, replies and client messages you haven’t read. Several at once come as one email. Paused and outside your schedule: no email.</em>
-        </div>
+        </Row>
         {backendOn && (
-          <button
-            type="button"
-            className="btn sm"
-            style={{ alignSelf: 'flex-start' }}
-            onClick={async () => {
-              toast('Sending…');
-              const r = await testEmail();
-              toast(r.error ?? 'Test email sent to ' + r.to + '. Check your inbox (and spam)');
-            }}
-          >
-            <Ic n="mail" size={14} /> Send a test email
-          </button>
+          <Row label="Test email" hint="Check that emails reach your inbox.">
+            <button
+              type="button"
+              className="btn sm"
+              onClick={async () => {
+                toast('Sending…');
+                const r = await testEmail();
+                toast(r.error ?? 'Test email sent to ' + r.to + '. Check your inbox (and spam)');
+              }}
+            >
+              <Ic n="mail" size={14} /> Send a test email
+            </button>
+          </Row>
         )}
-      </div>
-</section>
+      </Group>
     </>
   );
 }
@@ -308,11 +330,8 @@ function MessagesTab() {
     setPrev(showPreviews());
   }, []);
   return (
-    <section className="acard">
-      <h3>On this device</h3>
-<div className="abody">
-      <div className="fld">
-        <label htmlFor="ac-enter">When I press Enter in the message box</label>
+    <Group title="On this device">
+      <Row label="When I press Enter" htmlFor="ac-enter" hint="In the message box.">
         <select
           id="ac-enter"
           className="inp"
@@ -327,12 +346,8 @@ function MessagesTab() {
           <option value="send">Send the message (Shift + Enter for a new line)</option>
           <option value="line">Start a new line (Ctrl/⌘ + Enter sends)</option>
         </select>
-      </div>
-      <div className="trow">
-        <div>
-          <b>Show picture previews</b>
-          <small>Off: pictures show as file cards you click to open.</small>
-        </div>
+      </Row>
+      <Row label="Show picture previews" hint="Off: pictures show as file cards you click to open.">
         <Switch
           on={prev}
           label="Show picture previews"
@@ -342,35 +357,24 @@ function MessagesTab() {
             toast(prev ? 'Picture previews off' : 'Picture previews on');
           }}
         />
-      </div>
-    </div>
-</section>
+      </Row>
+    </Group>
   );
 }
 
 function AppearanceTab() {
   const pop = usePopovers();
   return (
-    <>
-      <section className="acard">
-        <h3>Light or dark</h3>
-<div className="abody">
+    <Group>
+      <Row label="Light or dark" hint="System follows your computer's setting.">
         <ModeSeg />
-        <em className="ahint">System follows your computer&apos;s setting.</em>
-      </div>
-</section>
-      <section className="acard">
-        <h3>Theme and branding</h3>
-<div className="abody">
-        <p className="ahint">Sidebar, background and accent colours. Saved to your account, so they follow you to other devices.</p>
-        <div>
-          <button type="button" className="btn" onClick={(e) => pop.toggleTheme(e.currentTarget)}>
-            <Ic n="palette" /> Change colours
-          </button>
-        </div>
-      </div>
-</section>
-    </>
+      </Row>
+      <Row label="Theme and branding" hint="Sidebar, background and accent colours. Saved to your account, so they follow you to other devices.">
+        <button type="button" className="btn sm" onClick={(e) => pop.toggleTheme(e.currentTarget)}>
+          <Ic n="palette" size={14} /> Change colours
+        </button>
+      </Row>
+    </Group>
   );
 }
 
@@ -407,11 +411,8 @@ function RegionTab() {
     }
   })();
   return (
-    <section className="acard">
-      <h3>Time zone</h3>
-<div className="abody">
-      <div className="fld">
-        <label htmlFor="ac-tz">Your time zone</label>
+    <Group>
+      <Row label="Time zone" htmlFor="ac-tz" hint={(time ? 'It’s ' + time + ' for you. ' : '') + 'Teammates see your local time, and reminders and scheduled messages use it.'}>
         {all.length ? (
           <select id="ac-tz" className="inp" value={tz} onChange={(e) => void save(e.target.value)}>
             {all.map((z) => (
@@ -423,19 +424,15 @@ function RegionTab() {
         ) : (
           <input id="ac-tz" className="inp" value={tz} onChange={(e) => setTz(e.target.value)} onBlur={() => void save(tz)} />
         )}
-        <em>
-          {time && 'It’s ' + time + ' for you. '}Teammates see your local time, and reminders and scheduled messages use it.
-        </em>
-      </div>
+      </Row>
       {here && here !== tz && (
-        <div>
+        <Row label="This computer's time zone" hint={here.replace(/_/g, ' ')}>
           <button type="button" className="btn sm" onClick={() => void save(here)}>
-            Use this computer&apos;s time zone ({here.replace(/_/g, ' ')})
+            Use it
           </button>
-        </div>
+        </Row>
       )}
-    </div>
-</section>
+    </Group>
   );
 }
 
@@ -457,41 +454,31 @@ function SecurityTab() {
   };
   return (
     <>
-      <section className="acard">
-        <h3>Sign-in</h3>
-<div className="abody">
-        <div className="kv">
-          <div>
-            <span>Email</span>
-            <b>{s.me.email}</b>
-          </div>
-          <div>
-            <span>Signs in with</span>
-            <b>{backendOn ? (methods ? methods.join(' or ') || 'Email code' : '…') : 'Email code'}</b>
-          </div>
-          <div>
-            <span>Password</span>
-            <b>None. Seek emails you a 6-digit code, so there&apos;s no password to steal.</b>
-          </div>
-        </div>
-      </div>
-</section>
-      <section className="acard">
-        <h3>Devices</h3>
-<div className="abody">
-        <p className="ahint">Lost a laptop or used a shared computer? Sign out everywhere except here.</p>
-        <div className="aact" style={{ justifyContent: 'flex-start' }}>
-          {backendOn && (
-            <button type="button" className="btn" onClick={() => setConfirm('others')}>
+      <Group title="Sign-in">
+        <Row label="Email">
+          <span className="sval">{s.me.email}</span>
+        </Row>
+        <Row label="Signs in with">
+          <span className="sval">{backendOn ? (methods ? methods.join(' or ') || 'Email code' : '…') : 'Email code'}</span>
+        </Row>
+        <Row label="Password" hint="Seek emails you a 6-digit code, so there's no password to steal.">
+          <span className="sval">None</span>
+        </Row>
+      </Group>
+      <Group title="Devices" desc="Lost a laptop or used a shared computer? Sign out everywhere except here.">
+        {backendOn && (
+          <Row label="Other devices" hint="Every other browser and app will need a new email code.">
+            <button type="button" className="btn sm" onClick={() => setConfirm('others')}>
               Sign out of other devices
             </button>
-          )}
-          <button type="button" className="btn danger" onClick={() => void out()}>
+          </Row>
+        )}
+        <Row label="This device" hint="Sign out of Seek here.">
+          <button type="button" className="btn sm danger" onClick={() => void out()}>
             Sign out
           </button>
-        </div>
-      </div>
-</section>
+        </Row>
+      </Group>
       {confirm === 'others' && (
         <ConfirmDialog
           title="Sign out of other devices?"

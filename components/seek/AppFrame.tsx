@@ -419,7 +419,7 @@ function ProfileDrawer() {
   useFocusTrap(drawer, !wsOpen && !confirmReset);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    drawer.current?.querySelector<HTMLElement>('.ph .x')?.focus();
+    drawer.current?.querySelector<HTMLElement>('.pd-x')?.focus();
     return () => {
       if (prev?.isConnected) prev.focus();
     };
@@ -447,25 +447,49 @@ function ProfileDrawer() {
     toast('Photo updated');
   };
 
+  const dirty = name !== s.me.name || title !== s.me.title;
+  const save = () => {
+    const n = name.trim() || s.me.name;
+    const ti = title.trim() || s.me.title;
+    const was = { name: s.me.name, title: s.me.title };
+    // shown and closed at once; saved in the background (put back if the save fails)
+    setMe(n);
+    update((d) => {
+      d.me.name = n;
+      d.me.title = ti;
+    });
+    close();
+    toast('Profile saved');
+    if (backendOn)
+      void saveProfile({ name: n, title: ti, onboarded: s.session === 'in' || s.session === 'client' }).then((err) => {
+        if (!err) return;
+        setMe(was.name);
+        update((d) => {
+          d.me.name = was.name;
+          d.me.title = was.title;
+        });
+        toast(err);
+      });
+  };
+
   return (
     <>
       <div className="scrim" style={{ background: 'rgba(20,10,20,.35)' }} onClick={close}></div>
-      <aside ref={drawer} className="drawer prof" role="dialog" aria-modal="true" aria-label="Profile" tabIndex={-1}>
-        <div className="ph">
-          <b>Profile</b>
-          <button type="button" className="x" onClick={close} aria-label="Close profile">
+      <aside ref={drawer} className="drawer prof pd" role="dialog" aria-modal="true" aria-labelledby="pd-title" tabIndex={-1}>
+        <div className="pd-hd">
+          <b id="pd-title">Profile</b>
+          <button type="button" className="pd-x" onClick={close} aria-label="Close profile">
             <Ic n="close" size={16} />
           </button>
         </div>
-        <div className="pb">
-          <div className="pf-top">
-            <span className="pf-av">
-              <Avatar k="AH" size={84} />
-              <span className={'st ' + s.status.k}></span>
+        <div className="pd-body">
+          <div className="pd-id">
+            <span className={'pd-av' + (uploading ? ' busy' : '')}>
+              <Avatar k="AH" size={60} />
               {backendOn && (
                 <>
-                  <button type="button" className="pf-photo" disabled={uploading} onClick={() => photoIn.current?.click()} aria-label="Change your photo" title="Change your photo">
-                    <Ic n="edit" size={14} />
+                  <button type="button" className="pd-av-ch" disabled={uploading} onClick={() => photoIn.current?.click()} aria-label="Change your photo" title="Change your photo">
+                    {uploading ? '…' : 'Change'}
                   </button>
                   <input
                     ref={photoIn}
@@ -480,24 +504,25 @@ function ProfileDrawer() {
                 </>
               )}
             </span>
-            <div>
-              <b className="pf-n">{s.me.name}</b>
-              <small>{s.me.title}</small>
-              <span className="pf-s">
+            <div className="pd-who">
+              <b>{s.me.name}</b>
+              {s.me.title && <small>{s.me.title}</small>}
+              <small title={s.me.email}>{s.me.email}</small>
+              <span className="pd-pill">
                 <StatusMark k={s.status.k} /> {s.status.t}
               </span>
             </div>
           </div>
-          <div>
-            <div className="lbl" style={{ marginBottom: 8 }}>
-              Set a status
-            </div>
-            <div className="pf-st">
+
+          <section className="pd-sec" aria-labelledby="pd-st-h">
+            <h3 id="pd-st-h">Status</h3>
+            <div className="pd-st" role="radiogroup" aria-labelledby="pd-st-h">
               {STATUSES.map(([k, t]) => (
                 <button
                   key={k}
                   type="button"
-                  aria-pressed={s.status.k === k}
+                  role="radio"
+                  aria-checked={s.status.k === k}
                   className={s.status.k === k ? 'on' : ''}
                   onClick={() => {
                     update((d) => {
@@ -507,75 +532,86 @@ function ProfileDrawer() {
                     toast('Status: ' + t);
                   }}
                 >
-                  <StatusMark k={k} /> {t}
+                  <StatusMark k={k} />
+                  <span>{t}</span>
+                  {s.status.k === k && <Ic n="check" size={16} />}
                 </button>
               ))}
             </div>
-          </div>
-          <div className="fld">
-            <label htmlFor="pfn">Display name</label>
-            <input className="inp" id="pfn" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="fld">
-            <label htmlFor="pft">Title</label>
-            <input className="inp" id="pft" value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <div className="kv">
-            <div>
-              <span>Signed in as</span>
-              <b>{s.me.email}</b>
+          </section>
+
+          <section className="pd-sec">
+            <h3>Profile</h3>
+            <div className="fld">
+              <label htmlFor="pfn">Display name</label>
+              <input className="inp" id="pfn" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
+            <div className="fld">
+              <label htmlFor="pft">Title</label>
+              <input className="inp" id="pft" value={title} onChange={(e) => setTitle(e.target.value)} />
+            </div>
+          </section>
+
+          <section className="pd-sec">
+            <h3>Notifications</h3>
+            <PauseSelect id="pf-pause" variant="compact" />
+          </section>
+
+          <dl className="pd-facts">
             <div>
-              <span>Local time</span>
-              <b>
+              <dt>Local time</dt>
+              <dd>
                 {now()} · {s.me.tz}
-              </b>
+              </dd>
             </div>
             <div>
-              <span>Workspace</span>
-              <b style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                {backendOn && <OrgMark name={s.ws.name} logo={s.ws.logo} size={22} />}
-                {backendOn ? s.ws.name : WORKSPACES[s.wsId].name}
-              </b>
+              <dt>Workspace</dt>
+              <dd>
+                {backendOn && <OrgMark name={s.ws.name} logo={s.ws.logo} size={18} />}
+                <span>{backendOn ? s.ws.name : WORKSPACES[s.wsId].name}</span>
+              </dd>
             </div>
-          </div>
-          <PauseSelect id="pf-pause" />
-          <div className="pf-ac">
-            <button type="button" className="btn" onClick={(e) => pop.toggleTheme(e.currentTarget)}>
-              <Ic n="palette" /> Theme & branding
+          </dl>
+
+          <nav className="pd-links" aria-label="More settings">
+            <button type="button" onClick={(e) => pop.toggleTheme(e.currentTarget)}>
+              <Ic n="palette" size={16} />
+              <span>Theme &amp; branding</span>
+              <Ic n="chevron" size={16} />
             </button>
-            {backendOn ? (
-              org && (
-                <button type="button" className="btn" onClick={() => setWsOpen(true)}>
-                  <Ic n="settings" /> Workspace settings
-                </button>
-              )
-            ) : (
-              <button type="button" className="btn ghost" onClick={() => setConfirmReset(true)}>
-                <Ic n="reset" /> Reset workspace data
+            {backendOn && org && (
+              <button type="button" onClick={() => setWsOpen(true)}>
+                <Ic n="users" size={16} />
+                <span>Workspace settings</span>
+                <Ic n="chevron" size={16} />
               </button>
             )}
-          </div>
-          <button
-            type="button"
-            className="btn pf-acct"
-            onClick={() => {
-              close();
-              router.push(ROUTES.account);
-            }}
-          >
-            <Ic n="settings" size={18} />
-            <span>
-              Account settings
-              <small>Notifications, sounds, messages, time zone, sign-in</small>
-            </span>
-            <Ic n="chevron" />
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                router.push(ROUTES.account);
+              }}
+            >
+              <Ic n="settings" size={16} />
+              <span>
+                Account settings
+                <small>Notifications, sounds, time zone, sign-in</small>
+              </span>
+              <Ic n="chevron" size={16} />
+            </button>
+            {!backendOn && (
+              <button type="button" className="danger" onClick={() => setConfirmReset(true)}>
+                <Ic n="reset" size={16} />
+                <span>Reset workspace data</span>
+              </button>
+            )}
+          </nav>
         </div>
-        <div className="mf" style={{ display: 'flex', gap: 8, padding: '12px 16px', borderTop: '1px solid var(--ln)' }}>
+        <div className="pd-ft">
           <button
             type="button"
-            className="btn danger"
+            className="btn ghost pd-out"
             onClick={async () => {
               if (backendOn) await signOut();
               update((d) => {
@@ -589,35 +625,8 @@ function ProfileDrawer() {
           >
             Sign out
           </button>
-          <span style={{ flex: 1 }}></span>
-          <button
-            type="button"
-            className="btn pri"
-            onClick={() => {
-              const n = name.trim() || s.me.name;
-              const ti = title.trim() || s.me.title;
-              const was = { name: s.me.name, title: s.me.title };
-              // shown and closed at once; saved in the background (put back if the save fails)
-              setMe(n);
-              update((d) => {
-                d.me.name = n;
-                d.me.title = ti;
-              });
-              close();
-              toast('Profile saved');
-              if (backendOn)
-                void saveProfile({ name: n, title: ti, onboarded: s.session === 'in' || s.session === 'client' }).then((err) => {
-                  if (!err) return;
-                  setMe(was.name);
-                  update((d) => {
-                    d.me.name = was.name;
-                    d.me.title = was.title;
-                  });
-                  toast(err);
-                });
-            }}
-          >
-            Save profile
+          <button type="button" className="btn pri pd-save" disabled={!dirty} onClick={save}>
+            Save
           </button>
         </div>
       </aside>

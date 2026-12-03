@@ -1351,7 +1351,7 @@ html.dark .main .mh .btn.sm:not(.pri):not(.hud){background-color:transparent!imp
 .pane .comp{margin:0 14px 14px!important}
 .msg .task{margin-top:9px}
 /* fixes to existing screens */
-.smark.mt{position:static!important;display:inline-block!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:50%!important;z-index:auto}
+.smark.mt{position:static!important;display:inline-block!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:50%!important;z-index:auto;background:#e8912d!important}
 .dz-card{flex-direction:row!important;flex-wrap:nowrap!important}
 .dz-card>.dz-body{flex:1 1 0!important;min-width:0}
 @media (min-width:761px){.main .mh .btn.sm:nth-of-type(2):nth-last-of-type(2):not(.pri){border-color:var(--ln2);color:var(--ink);background:var(--card,#fff)}}
@@ -1556,3 +1556,124 @@ html.dark .wfy-done{color:#7fd3a5}
 .nameprompt .linkbtn{align-self:flex-start}
 @media (max-width:760px){.nameprompt{left:12px;right:12px;width:auto;top:calc(60px + env(safe-area-inset-top))}}
 html.dark .nmenu,html.dark .nameprompt{box-shadow:0 18px 44px rgba(0,0,0,.5)}
+
+/* ===== Account settings: desktop preferences layout (section list left, grouped setting rows right) ===== */
+.app .pg.setpg{padding:0;gap:0;overflow-x:hidden}
+.set{display:grid;grid-template-columns:208px minmax(0,1fr);gap:40px;align-items:start;width:100%;max-width:1000px;padding:24px 32px 0}
+.set-nav{position:sticky;top:24px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.set-nav button{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--mu);font-size:13.5px;font-weight:500;text-align:left;white-space:nowrap;transition:background .12s,color .12s}
+.set-nav button span{overflow:hidden;text-overflow:ellipsis}
+.set-nav button .lic{flex:none;color:var(--sb)}
+.set-nav button:hover{background:var(--soft);color:var(--ink)}
+.set-nav button.on{background:color-mix(in srgb,var(--v) 9%,var(--soft));color:var(--ink);font-weight:600}
+.set-nav button.on .lic{color:var(--v)}
+html.dark .set-nav button.on{background:color-mix(in srgb,var(--vtext) 14%,transparent)}
+html.dark .set-nav button.on .lic{color:var(--vtext)}
+.set-nav button:focus-visible{outline:2px solid var(--v);outline-offset:-2px}
+.set-main{min-width:0;max-width:720px;display:flex;flex-direction:column;gap:28px;padding-bottom:40px}
+.set-hd{display:flex;flex-direction:column;gap:4px}
+.set-hd h2{margin:0;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+.set-hd p{margin:0;font-size:13.5px;color:var(--sb)}
+.sgrp{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sgrp>header h3{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
+.sgrp>header p{margin:2px 0 0;font-size:13px;line-height:1.45;color:var(--sb)}
+.sbox{border:1px solid var(--ln);border-radius:10px;background:var(--card);min-width:0}
+.sbox:not(.pad)>*{padding:14px 16px}
+.sbox:not(.pad)>*+*{border-top:1px solid var(--ln)}
+.sbox.pad{padding:16px}
+.srow{display:flex;align-items:center;gap:24px;min-width:0}
+.srow-l{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.srow-l>label,.srow-l>b{font-size:13.5px;font-weight:500;color:var(--ink);line-height:1.4}
+.srow-l small{font-size:12.5px;line-height:1.45;color:var(--sb)}
+.srow-c{flex:0 1 auto;max-width:60%;min-width:0;display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.srow-c:has(>.inp,>.modeseg){flex:0 0 280px}
+.srow-c>.inp,.srow-c>.modeseg{width:100%}
+.sbox .inp{height:36px;border-radius:8px;font-size:13.5px;padding:0 10px}
+.sbox select.inp{text-overflow:ellipsis}
+.sbox .modeseg{border-radius:9px}.sbox .modeseg button{height:28px;font-size:13px;border-radius:6px}
+.sphoto .srow-c{max-width:none}
+.sval{font-size:13.5px;color:var(--mu);text-align:right;overflow-wrap:anywhere}
+.sbox .trow{align-items:center;gap:24px}
+.sbox .trow b{font-size:13.5px;font-weight:500;line-height:1.4}
+.sbox .trow small{font-size:12.5px;line-height:1.45}
+.sbox .fld>label{font-size:13.5px;font-weight:500}
+.sbox .fld em,.sbox .ahint{margin:0;font-size:12.5px;line-height:1.45;color:var(--sb);font-style:normal}
+.sbox .btn.sm{height:30px;font-size:13px}
+/* save bar: floats at the bottom of the pane while you edit */
+.set-save{position:sticky;bottom:16px;z-index:2;display:flex;align-items:center;gap:8px;margin-top:-8px;padding:8px 8px 8px 16px;border:1px solid var(--ln);border-radius:10px;background:var(--card);box-shadow:0 8px 24px -12px rgba(0,0,0,.25)}
+.set-save span{flex:1;min-width:0;font-size:13px;color:var(--sb)}
+.set-save.dirty span{color:var(--ink);font-weight:500}
+.set-save .btn{height:32px;padding:0 12px;font-size:13.5px;border-radius:7px}
+html.dark .set-save{box-shadow:0 8px 24px -10px rgba(0,0,0,.7)}
+/* a disabled primary looks plainly off and an enabled one plainly on, instead of a dimmed accent */
+:root .set-save .btn.pri:disabled,:root .pd-ft .btn.pri:disabled{opacity:1;background:var(--soft)!important;border-color:var(--ln2)!important;color:var(--sb)!important;cursor:default}
+:root .set-save .btn.ghost,:root .pd-ft .btn.ghost{background:transparent!important;border-color:transparent!important}
+:root .set-save .btn.ghost:hover:not(:disabled){background:var(--soft)!important}
+.set-save .btn.ghost:disabled{opacity:.5}
+@media (max-width:760px){
+  .set{grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+  .set-nav{position:sticky;top:0;z-index:3;flex-direction:row;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--ln)}
+  .set-nav::-webkit-scrollbar{display:none}
+  .set-nav button{flex:none;height:32px;padding:0 10px}
+  .set-main{padding:20px 14px 28px;gap:24px}
+  .set-hd h2{font-size:18px}
+  .srow{flex-wrap:wrap;gap:10px 16px}
+  .srow:has(>.srow-c>.inp,>.srow-c>.modeseg){flex-direction:column;align-items:stretch;gap:8px}
+  .srow-c:has(>.inp,>.modeseg){flex:1 1 auto;max-width:none}
+  .srow-c{max-width:100%}
+  .sbox .inp{height:40px}
+  .set-save{bottom:10px}
+}
+
+/* ===== Profile drawer ===== */
+.drawer.prof.pd{width:380px;max-width:100%;overflow:hidden;background:var(--card)}
+.pd-hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;height:52px;padding:0 10px 0 20px;border-bottom:1px solid var(--ln)}
+.pd-hd b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.pd-x{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:7px;background:none;color:var(--sb)}
+.pd-x:hover{background:var(--soft);color:var(--ink)}
+.pd-body{flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:20px;display:flex;flex-direction:column;gap:24px}
+.pd-id{display:flex;gap:14px;align-items:center;min-width:0}
+.pd-av{position:relative;flex:none;display:inline-flex;border-radius:14px;overflow:hidden}
+.pd-av .av{border-radius:14px!important}
+.pd-av-ch{position:absolute;inset:0;border:0;padding:0;background:rgba(0,0,0,.52);color:#fff;font-size:11.5px;font-weight:600;opacity:0;transition:opacity .15s}
+.pd-av:hover .pd-av-ch,.pd-av-ch:focus-visible,.pd-av.busy .pd-av-ch{opacity:1}
+.pd-av-ch:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+@media (hover:none){.pd-av-ch{opacity:1;inset:auto 0 0 0;height:20px;font-size:10.5px}}
+.pd-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pd-who b{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-who small{font-size:13px;color:var(--sb);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-pill{align-self:flex-start;max-width:100%;display:inline-flex;align-items:center;gap:6px;margin-top:6px;height:22px;padding:0 9px;border:1px solid var(--ln);border-radius:99px;font-size:12px;font-weight:500;color:var(--mu);white-space:nowrap}
+.pd-sec{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pd-sec>h3{margin:0;font-size:13px;font-weight:500;color:var(--sb)}
+.pd-st{display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:9px;overflow:hidden}
+.pd-st button{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border:0;background:none;color:var(--ink);font-size:13.5px;text-align:left}
+.pd-st button+button{border-top:1px solid var(--ln)}
+.pd-st button span:not(.smark){flex:1;min-width:0}
+.pd-st button:hover{background:var(--soft)}
+.pd-st button.on{font-weight:500}
+.pd-st button .lic{flex:none;color:var(--v)}
+html.dark .pd-st button .lic{color:var(--vtext)}
+.pd-st button:focus-visible{outline:2px solid var(--v);outline-offset:-2px}
+.pd .fld{gap:6px;min-width:0}
+.pd .fld>label{font-size:13px;font-weight:500;color:var(--ink)}
+.pd .fld em{font-size:12px;line-height:1.4;color:var(--sb)}
+.pd .inp{height:36px;border-radius:8px;font-size:13.5px;padding:0 10px}
+.pd select.inp{text-overflow:ellipsis}
+.pd-facts{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pd-facts div{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;font-size:13px}
+.pd-facts dt{flex:none;color:var(--sb)}
+.pd-facts dd{margin:0;min-width:0;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.pd-facts dd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-links{display:flex;flex-direction:column;margin:-8px -8px 0;padding-top:8px;border-top:1px solid var(--ln)}
+.pd-links button{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--ink);font-size:13.5px;text-align:left}
+.pd-links button:hover{background:var(--soft)}
+.pd-links button>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.pd-links small{font-size:12px;color:var(--sb)}
+.pd-links .lic{flex:none;color:var(--sb)}
+.pd-links button.danger,.pd-links button.danger .lic{color:var(--red)}
+.pd-links button:focus-visible{outline:2px solid var(--v);outline-offset:-2px}
+.pd-ft{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--ln);background:var(--card)}
+.pd-ft .btn{height:34px;padding:0 14px;font-size:13.5px;border-radius:8px}
+.pd-ft .pd-out{margin-left:-6px;padding:0 8px;color:var(--mu)}
+:root .pd-ft .pd-out:hover{background:var(--reds)!important;color:var(--red)}
+.pd-save{min-width:76px}

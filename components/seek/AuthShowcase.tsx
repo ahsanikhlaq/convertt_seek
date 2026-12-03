@@ -5,17 +5,20 @@ import { Ic } from './icons';
 import { OrgMark } from './ui';
 
 /**
- * The right-hand panel of the sign-in / sign-up screens: one line of copy and a small, real-looking picture of Seek
- * built in HTML (not an image). Purely decorative (aria-hidden). Styles: app/seek-account.css (classes: auth-).
+ * The right-hand panel of the sign-in / sign-up / setup / profile screens: a short headline, three plain features and
+ * a crisp, real-looking picture of Seek built in HTML (not an image), with one floating card on top for depth. Purely
+ * decorative (the panel is aria-hidden). Only made-up sample people and companies, no stats, logos or quotes.
+ * Styles: app/seek-account.css (classes: auth-).
  */
 
-type Tone = 'v' | 'b' | 'g' | 'o' | 'r';
+type Tone = 'v' | 'b' | 'g' | 'o' | 'r' | 't' | 's';
 
 /** A round initials avatar for the preview (not a real person, so not the app's Avatar). */
-function Face({ t, tone = 'v', size = 26 }: { t: string; tone?: Tone; size?: number }) {
+function Face({ t, tone = 'v', size = 28, on }: { t: string; tone?: Tone; size?: number; on?: boolean }) {
   return (
-    <i className={'auth-face ' + tone} style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}>
+    <i className={'auth-face ' + tone} style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}>
       {t}
+      {on && <em className="auth-on" />}
     </i>
   );
 }
@@ -30,15 +33,20 @@ function Pair({ a, c, aColor, size = 16 }: { a: string; c: string; aColor?: stri
   );
 }
 
-/** A small desktop-app window: title bar, workspace rail + sidebar, and the main pane. */
-function Win({ addr, side, children, wide }: { addr: string; side: ReactNode; children: ReactNode; wide?: boolean }) {
+/** A desktop-app window: title bar with traffic lights and address, sidebar, and the main pane. */
+function Win({ addr, side, children }: { addr: string; side: ReactNode; children: ReactNode }) {
   return (
-    <div className={'auth-win' + (wide ? ' wide' : '')}>
+    <div className="auth-win">
       <div className="auth-wbar">
-        <i />
-        <i />
-        <i />
-        <span>{addr}</span>
+        <span className="tl">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="addr">
+          <Ic n="lock" size={10} />
+          {addr}
+        </span>
       </div>
       <div className="auth-wbody">
         <nav className="auth-wside">{side}</nav>
@@ -48,17 +56,53 @@ function Win({ addr, side, children, wide }: { addr: string; side: ReactNode; ch
   );
 }
 
-function Row({ icon, children, on, muted, end }: { icon?: ReactNode; children: ReactNode; on?: boolean; muted?: boolean; end?: ReactNode }) {
+/** The workspace switcher at the top of the sidebar. */
+function Switcher({ mark, name, sub }: { mark: ReactNode; name: string; sub: string }) {
   return (
-    <div className={'auth-row' + (on ? ' on' : '') + (muted ? ' mu' : '')}>
-      {icon ?? <Ic n="hash" size={12} />}
+    <div className="auth-ws">
+      {mark}
+      <span>
+        <b>
+          {name} <Ic n="caret" size={11} />
+        </b>
+        <small>{sub}</small>
+      </span>
+      <span className="new">
+        <Ic n="compose" size={13} />
+      </span>
+    </div>
+  );
+}
+
+function Row({
+  icon,
+  children,
+  on,
+  muted,
+  unread,
+  end,
+}: {
+  icon?: ReactNode;
+  children: ReactNode;
+  on?: boolean;
+  muted?: boolean;
+  unread?: boolean;
+  end?: ReactNode;
+}) {
+  return (
+    <div className={'auth-row' + (on ? ' on' : '') + (muted ? ' mu' : '') + (unread ? ' un' : '')}>
+      {icon ?? <Ic n="hash" size={13} />}
       <span>{children}</span>
       {end}
     </div>
   );
 }
 
-function Msg({ face, name, time, tag, children }: { face: ReactNode; name: string; time: string; tag?: ReactNode; children: ReactNode }) {
+function Badge({ n }: { n: number }) {
+  return <em className="auth-badge">{n}</em>;
+}
+
+function Msg({ face, name, time, tag, children, after }: { face: ReactNode; name: string; time: string; tag?: ReactNode; children: ReactNode; after?: ReactNode }) {
   return (
     <div className="auth-msg">
       {face}
@@ -69,7 +113,26 @@ function Msg({ face, name, time, tag, children }: { face: ReactNode; name: strin
           <small>{time}</small>
         </p>
         <div className="t">{children}</div>
+        {after}
       </div>
+    </div>
+  );
+}
+
+function Composer({ to }: { to: string }) {
+  return (
+    <div className="auth-comp">
+      <span className="ph">Message {to}</span>
+      <span className="tools">
+        <Ic n="plus" size={13} />
+        <Ic n="bold" size={13} />
+        <Ic n="italic" size={13} />
+        <Ic n="link" size={13} />
+        <Ic n="at" size={13} />
+        <i className="send">
+          <Ic n="send" size={12} />
+        </i>
+      </span>
     </div>
   );
 }
@@ -83,67 +146,120 @@ function Copy({ title, sub }: { title: ReactNode; sub: ReactNode }) {
   );
 }
 
-function Facts() {
+/** Three plain features, each one icon and one short line. */
+function Feats({ items }: { items: { icon: Parameters<typeof Ic>[0]['n']; title: string; line: string }[] }) {
   return (
-    <ul className="auth-facts">
-      <li>
-        <Ic n="users" size={14} /> Client channels
-      </li>
-      <li>
-        <Ic n="check" size={14} /> Approvals
-      </li>
-      <li>
-        <Ic n="video" size={14} /> Meetings
-      </li>
+    <ul className="auth-feats">
+      {items.map((f) => (
+        <li key={f.title}>
+          <span className="ic">
+            <Ic n={f.icon} size={15} />
+          </span>
+          <span>
+            <b>{f.title}</b>
+            <span>{f.line}</span>
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }
 
-/** Sign in: an agency's workspace mid-week, with a client channel open. */
+const AGENCY = '#4b154a';
+
+/** Sign in: an agency's workspace mid-week, with a client channel open and a meeting coming up. */
 export function SignInShowcase() {
   return (
     <div className="auth-show-in">
       <Copy title="Your team and your clients, in one place." sub="Internal channels, client channels, approvals and meetings in one desktop app, so nothing gets lost between email and chat." />
+      <Feats
+        items={[
+          { icon: 'users', title: 'Client channels', line: 'A shared space for each client.' },
+          { icon: 'task', title: 'Approvals', line: 'Sign-off right in the thread.' },
+          { icon: 'video', title: 'Meetings', line: 'Calls with notes kept in context.' },
+        ]}
+      />
       <div className="auth-stage">
         <Win
           addr="northwind.seek.app"
           side={
             <>
-              <div className="auth-ws">
-                <OrgMark name="Northwind" size={22} color="#4b154a" />
-                <span>
-                  <b>Northwind Studio</b>
-                  <small>12 people</small>
-                </span>
+              <Switcher mark={<OrgMark name="Northwind" size={24} color={AGENCY} />} name="Northwind Studio" sub="Agency workspace" />
+              <div className="auth-find">
+                <Ic n="search" size={12} />
+                <span>Search</span>
               </div>
               <p className="auth-lbl">Channels</p>
               <Row>general</Row>
-              <Row>website-redesign</Row>
+              <Row unread end={<Badge n={3} />}>
+                website-redesign
+              </Row>
               <Row>brand-refresh</Row>
               <p className="auth-lbl">Clients</p>
-              <Row on icon={<Pair a="N" c="A" aColor="#4b154a" />}>
+              <Row on icon={<Pair a="N" c="A" aColor={AGENCY} />}>
                 acme-website
               </Row>
-              <Row icon={<Pair a="N" c="L" aColor="#4b154a" />} end={<em className="auth-dot" />}>
+              <Row unread icon={<Pair a="N" c="L" aColor={AGENCY} />} end={<Badge n={1} />}>
                 lumen-launch
               </Row>
-              <p className="auth-lbl">Meetings</p>
-              <Row icon={<Ic n="video" size={12} />} muted>
-                Acme review · 3:00 PM
-              </Row>
+              <p className="auth-lbl">Direct messages</p>
+              <Row icon={<Face t="SK" tone="v" size={18} on />}>Sara Kim</Row>
+              <Row icon={<Face t="PN" tone="t" size={18} on />}>Priya Nair</Row>
+              <Row icon={<Face t="MO" tone="s" size={18} />}>Marcus Osei</Row>
             </>
           }
         >
           <header className="auth-wh">
-            <Pair a="N" c="A" aColor="#4b154a" size={18} />
+            <Pair a="N" c="A" aColor={AGENCY} size={18} />
             <b>acme-website</b>
             <small>Shared with Acme Co.</small>
+            <span className="end">
+              <span className="faces">
+                <Face t="SK" tone="v" size={20} />
+                <Face t="DR" tone="o" size={20} />
+                <Face t="PN" tone="t" size={20} />
+              </span>
+              <Ic n="video" size={14} />
+            </span>
           </header>
           <div className="auth-thread">
-            <Msg face={<Face t="SK" tone="v" />} name="Sara Kim" time="2:02 PM">
+            <div className="auth-day">
+              <span>Today</span>
+            </div>
+            <Msg
+              face={<Face t="SK" tone="v" />}
+              name="Sara Kim"
+              time="2:02 PM"
+              after={
+                <div className="auth-file">
+                  <span className="ic">
+                    <Ic n="monitor" size={14} />
+                  </span>
+                  <span>
+                    <b>Homepage v3</b>
+                    <small>Design review · 6 screens</small>
+                  </span>
+                </div>
+              }
+            >
               Homepage v3 is up. Mobile nav reworked from Friday’s notes, hero copy tightened.
             </Msg>
-            <Msg face={<Face t="DR" tone="o" />} name="Daniel Reyes" time="2:14 PM" tag={<span className="auth-tag">Acme Co.</span>}>
+            <Msg
+              face={<Face t="DR" tone="o" />}
+              name="Daniel Reyes"
+              time="2:14 PM"
+              tag={<span className="auth-tag">Acme Co.</span>}
+              after={
+                <div className="auth-reacts">
+                  <span className="auth-react on">
+                    <Ic n="check" size={11} /> 2
+                  </span>
+                  <span className="auth-react add">
+                    <Ic n="react" size={12} />
+                  </span>
+                </div>
+              }
+            >
               Looks great. Approving so dev can start on Monday.
             </Msg>
             <div className="auth-appr">
@@ -152,54 +268,77 @@ export function SignInShowcase() {
               </span>
               <span className="tx">
                 <b>Homepage v3</b>
-                <small>Approved by client · Daniel Reyes, 2:14 PM</small>
+                <small>Approved by Daniel Reyes · 2:14 PM</small>
               </span>
               <span className="st">Approved</span>
             </div>
-            <div className="auth-ai">
-              <span className="ic">
-                <Ic n="summary" size={12} />
-              </span>
-              <span>
-                <b>Summary</b> 2 decisions this week. One open question on footer links.
-              </span>
-            </div>
           </div>
-          <div className="auth-comp">Message #acme-website</div>
+          <div className="auth-typing">
+            <span className="dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            Priya Nair is typing…
+          </div>
+          <Composer to="#acme-website" />
         </Win>
+        <div className="auth-float">
+          <div className="hd">
+            <span className="ic">
+              <Ic n="video" size={14} />
+            </span>
+            <span className="tx">
+              <b>Acme review</b>
+              <small>Today · 3:00 PM · #acme-website</small>
+            </span>
+          </div>
+          <div className="ft">
+            <span className="faces">
+              <Face t="SK" tone="v" size={22} />
+              <Face t="DR" tone="o" size={22} />
+              <Face t="PN" tone="t" size={22} />
+            </span>
+            <span className="join">Join</span>
+          </div>
+        </div>
       </div>
-      <Facts />
     </div>
   );
 }
 
-/** Sign up: a fresh agency workspace, ready for its team and first client. */
+/** Sign up: a fresh agency workspace being set up, ready for its team and first client. */
 export function SignUpShowcase() {
   return (
     <div className="auth-show-in">
-      <Copy title="Set up your agency in about two minutes." sub="Bring your team in, then open a channel for each client. Clients join with just their email, no password." />
+      <Copy title="Set up your agency in a couple of minutes." sub="Bring your team in, then open a channel for each client. Clients join with just their email, no password." />
+      <Feats
+        items={[
+          { icon: 'hash', title: 'Your workspace', line: 'Channels for the whole team.' },
+          { icon: 'mail', title: 'Invite by email', line: 'Teammates join with a code.' },
+          { icon: 'users', title: 'First client', line: 'Open a shared client channel.' },
+        ]}
+      />
       <div className="auth-stage">
         <Win
           addr="your-agency.seek.app"
           side={
             <>
-              <div className="auth-ws">
-                <span className="auth-mark-new">+</span>
-                <span>
-                  <b>Your agency</b>
-                  <small>Setting up…</small>
-                </span>
+              <Switcher mark={<span className="auth-mark-new">+</span>} name="Your agency" sub="Setting up…" />
+              <div className="auth-find">
+                <Ic n="search" size={12} />
+                <span>Search</span>
               </div>
               <p className="auth-lbl">Channels</p>
               <Row on>general</Row>
               <Row muted>design</Row>
               <p className="auth-lbl">Clients</p>
-              <Row muted icon={<Ic n="plus" size={12} />}>
+              <Row muted icon={<Ic n="plus" size={13} />}>
                 Add a client
               </Row>
               <p className="auth-lbl">Teammates</p>
-              <Row icon={<Face t="Y" size={14} />}>You</Row>
-              <Row muted icon={<Ic n="mail" size={12} />}>
+              <Row icon={<Face t="Y" tone="v" size={18} on />}>You</Row>
+              <Row muted icon={<Ic n="mail" size={13} />}>
                 Invite your team
               </Row>
             </>
@@ -211,6 +350,9 @@ export function SignUpShowcase() {
             <small>Everyone at your agency</small>
           </header>
           <div className="auth-thread">
+            <div className="auth-day">
+              <span>Today</span>
+            </div>
             <Msg face={<span className="auth-face seek">S</span>} name="Seek" time="now">
               Welcome to your workspace. This is #general, where the whole team talks.
             </Msg>
@@ -226,10 +368,26 @@ export function SignUpShowcase() {
               <i style={{ width: '44%' }} />
             </div>
           </div>
-          <div className="auth-comp">Message #general</div>
+          <Composer to="#general" />
         </Win>
+        <div className="auth-float steps">
+          <p className="lbl">Getting started</p>
+          <ol>
+            <li className="now">
+              <i />
+              Name your workspace
+            </li>
+            <li>
+              <i />
+              Invite your team
+            </li>
+            <li>
+              <i />
+              Add your first client
+            </li>
+          </ol>
+        </div>
       </div>
-      <Facts />
     </div>
   );
 }
@@ -261,25 +419,19 @@ export function WorkspaceShowcase({
           addr={(slug || 'your-team') + '.seek.app'}
           side={
             <>
-              <div className="auth-ws">
-                <OrgMark name={name} logo={logo} size={22} color={accent} />
-                <span>
-                  <b>{n}</b>
-                  <small>{size ? size + ' people' : 'Team'}</small>
-                </span>
-              </div>
+              <Switcher mark={<OrgMark name={name} logo={logo} size={24} color={accent} />} name={n} sub={size ? size + ' people' : 'Team'} />
               <p className="auth-lbl">Channels</p>
               <Row on>general</Row>
               <p className="auth-lbl">Teammates</p>
-              <Row icon={<Face t={(you || 'Y').charAt(0).toUpperCase()} size={14} />}>You</Row>
+              <Row icon={<Face t={(you || 'Y').charAt(0).toUpperCase()} size={18} on />}>You</Row>
               {invites.slice(0, 4).map((e) => (
-                <Row key={e} icon={<Face t={e.charAt(0).toUpperCase()} tone="b" size={14} />} end={<em className="auth-inv">invited</em>}>
+                <Row key={e} icon={<Face t={e.charAt(0).toUpperCase()} tone="b" size={18} />} end={<em className="auth-inv">invited</em>}>
                   {e.split('@')[0]}
                 </Row>
               ))}
-              {invites.length > 4 && <Row muted icon={<Ic n="users" size={12} />}>+{invites.length - 4} more invited</Row>}
+              {invites.length > 4 && <Row muted icon={<Ic n="users" size={13} />}>+{invites.length - 4} more invited</Row>}
               {invites.length === 0 && (
-                <Row muted icon={<Ic n="mail" size={12} />}>
+                <Row muted icon={<Ic n="mail" size={13} />}>
                   Invites show up here
                 </Row>
               )}
@@ -304,7 +456,7 @@ export function WorkspaceShowcase({
               </div>
             ))}
           </div>
-          <div className="auth-comp">Message #general</div>
+          <Composer to="#general" />
         </Win>
       </div>
     </div>
