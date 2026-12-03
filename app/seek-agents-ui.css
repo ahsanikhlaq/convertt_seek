@@ -17,9 +17,10 @@
 
 /* ---------- page column ---------- */
 .pg.agp{padding:32px 32px 48px;gap:0}
-.agl{width:100%;max-width:720px;display:flex;flex-direction:column;gap:32px}
+.agl{width:100%;min-width:0;max-width:720px;display:flex;flex-direction:column;gap:32px}
 .agl h2,.agl h4{margin:0}
-.agl-lh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.agl-lh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.agl-intro{margin:0 0 16px;max-width:60ch;font-size:14px;line-height:1.5;color:var(--mu);overflow-wrap:anywhere}
 .agl-lh h2{font-size:14px;font-weight:600;color:var(--ink)}
 .agl-lh .agl-link{color:var(--mu)}
 .agl-lh .agl-link:hover{color:var(--ink)}
@@ -46,7 +47,9 @@
 .agl-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .agl-nm{display:flex;align-items:center;gap:8px;min-width:0}
 .agl-nm b{font-size:15px;font-weight:550;line-height:1.35;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.agl-ln{font-size:14px;line-height:1.4;color:var(--mu)}
+.agl-ln{font-size:14px;line-height:1.4;color:var(--mu);overflow-wrap:anywhere}
+/* when it last did some work (from the activity log) */
+.agl-last{margin-top:2px;font-size:12px;line-height:1.4;color:var(--sb);font-variant-numeric:tabular-nums}
 
 .agl-badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;flex:none;font-size:12px;font-weight:500;line-height:1}
 .agl-badge.on{background:var(--oks);color:var(--ok)}
@@ -164,7 +167,8 @@ html.dark .agl-msg.bot .agl-bub{background:var(--soft)}
 
 /* ---------- phones ---------- */
 @media (max-width:760px){
-  .pg.agp{padding:24px 16px 40px}
+  .pg.agp{padding:24px 16px 40px;min-width:0}
+  .agl-lh{flex-wrap:wrap;row-gap:0}
   .agl{gap:24px}
   .agl-paused{padding:8px 16px;flex-wrap:wrap}
   .agl-head{gap:12px;padding-right:16px}

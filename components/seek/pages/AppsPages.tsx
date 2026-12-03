@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { backendOn, currentAccount } from '@/lib/seek/backend';
-import { AGENTS, agentLog, isAgentKey, levelName, LEVELS, loadAgents, loadTraining, previewAssistant, saveTraining, setAgent, setAiPaused, type AgentKey, type AgentState, type Level } from '@/lib/seek/liveAgents';
+import { AGENTS, agentLog, isAgentKey, levelName, LEVELS, loadAgents, LOG_LIMIT, loadTraining, previewAssistant, saveTraining, setAgent, setAiPaused, type AgentKey, type AgentState, type Level } from '@/lib/seek/liveAgents';
 import { openConversation } from '@/lib/seek/liveExtras';
 import { Modal, useConfirm } from '../Dialogs';
 import { ROUTES } from '@/lib/seek/routes';
@@ -148,10 +148,24 @@ type RowProps = {
   open: boolean;
   setOpen: (o: boolean) => void;
   onToggle: () => void;
+  /** when it last did some work: a date, null if never, undefined if not known (still loading, or older than the log) */
+  lastRun?: Date | null;
   children: ReactNode;
 };
 
-function AgentRow({ agent, state, paused, canEdit, open, setOpen, onToggle, children }: RowProps) {
+/** "Last active 2h ago" / "Not used yet", from the activity log. */
+function LastRun({ at }: { at: Date | null | undefined }) {
+  if (at === undefined) return null;
+  if (!at) return <span className="agl-last">Not used yet</span>;
+  const t = relTime(at);
+  return (
+    <span className="agl-last">
+      Last active <time dateTime={at.toISOString()}>{/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t}</time>
+    </span>
+  );
+}
+
+function AgentRow({ agent, state, paused, canEdit, open, setOpen, onToggle, lastRun, children }: RowProps) {
   const a = AGENTS.find((x) => x.key === agent)!;
   const m = META[agent];
   const on = !!state?.enabled;
@@ -177,6 +191,7 @@ function AgentRow({ agent, state, paused, canEdit, open, setOpen, onToggle, chil
               <Badge state={st} />
             </span>
             <span className="agl-ln">{m.line}</span>
+            <LastRun at={lastRun} />
           </span>
         </button>
         {state ? (
@@ -375,6 +390,14 @@ function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onO
       </Sect>
     );
   };
+  // an agent's own work always cites sources; setting changes don't
+  const lastRun = (k: AgentKey): Date | null | undefined => {
+    if (!log) return undefined;
+    const t = log.reduce((m, e) => (e.agent === k && e.sources > 0 && e.at.getTime() > m ? e.at.getTime() : m), 0);
+    if (t) return new Date(t);
+    // a full log may have cut off older work: then it's not known
+    return log.length < LOG_LIMIT ? null : undefined;
+  };
   const bodies: Record<AgentKey, ReactNode> = {
     away_assistant: (
       <>
@@ -420,6 +443,7 @@ function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onO
               <Ic n="info" size={15} /> How agents work
             </button>
           </div>
+          <p className="agl-intro">AI helpers that pick up routine work for your team. Each one follows the permission you give it and logs what it does in Activity.</p>
           <ul className="agl-list">
             {AGENTS.map((a) => (
               <AgentRow
@@ -431,6 +455,7 @@ function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onO
                 open={!!open[a.key]}
                 setOpen={(o) => setOpen((p) => ({ ...p, [a.key]: o }))}
                 onToggle={() => onToggle(a.key)}
+                lastRun={lastRun(a.key)}
               >
                 {bodies[a.key]}
               </AgentRow>

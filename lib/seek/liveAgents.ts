@@ -27,6 +27,8 @@ export const AGENTS: { key: AgentKey; name: string; does: string; level: Level; 
 ];
 
 export type AgentState = { enabled: boolean; level: Level };
+/** How many of the newest activity entries agentLog loads. */
+export const LOG_LIMIT = 100;
 export type LogEntry = { id: number; agent: string; at: string; action: string; conv: string | null; sources: string[] };
 
 export async function loadAgents(ws: string): Promise<{ settings: Map<AgentKey, AgentState>; paused: boolean; pausedBy: string | null } | null> {
@@ -85,7 +87,7 @@ export async function setAiPaused(ws: string, paused: boolean) {
 export async function agentLog(ws: string, agent: AgentKey | 'all' | null): Promise<LogEntry[] | null> {
   let q = sb().from('agent_log').select('id, agent, at, action, conv, sources').eq('workspace_id', ws);
   if (agent && agent !== 'all') q = q.in('agent', [agent, 'all']);
-  const { data, error } = await q.order('at', { ascending: false }).limit(100);
+  const { data, error } = await q.order('at', { ascending: false }).limit(LOG_LIMIT);
   if (error) return null;
   return ((data ?? []) as { id: number; agent: string; at: string; action: string; conv: string | null; sources: unknown }[]).map((r) => ({
     ...r,

@@ -74,7 +74,6 @@ export type LiveClients = {
   reload: () => Promise<void>;
   send: (space: string, lane: Lane, text: string) => Promise<void>;
   tick: (step: string, done: boolean) => Promise<void>;
-  addPerson: (space: string, p: { email: string; name: string; role: ClientRole }) => Promise<string>;
   resend: (space: string, email: string) => Promise<string>;
   setRole: (person: string, role: ClientRole) => Promise<string | null>;
   remove: (person: string) => Promise<string | null>;
@@ -379,14 +378,6 @@ export function useLiveClients(): LiveClients | null {
       const err = await completeStep(step, done);
       if (err) toast(err);
       await load();
-    },
-    addPerson: async (space, p) => {
-      const email = p.email.trim().toLowerCase();
-      const { error } = await sb().from('client_people').insert({ space_id: space, email, name: p.name.trim(), role: p.role, invited_by: me.current });
-      if (error) return error.code === '23505' ? email + ' is already in this space' : 'Couldn’t add them. Try again';
-      const r = await inviteClient(space, email);
-      await load();
-      return r.message;
     },
     resend: async (space, email) => (await inviteClient(space, email)).message,
     setRole: async (person, role) => {

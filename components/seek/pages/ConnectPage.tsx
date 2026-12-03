@@ -360,7 +360,11 @@ export function ConnectPage() {
           <Ic n="link" size={26} />
         </span>
         <H ref={heading}>This invitation link isn’t valid</H>
-        <p className="cp-p">The link may be incomplete. Open the invitation email again and use its Accept invitation button, or ask the person who invited you to send a new one.</p>
+        <p className="cp-p">
+          {isLink
+            ? 'The link may be incomplete. Copy the whole link again, or ask the person who shared it for a new one.'
+            : 'The link may be incomplete. Open the invitation email again and use its Accept invitation button, or ask the person who invited you to send a new one.'}
+        </p>
         <button type="button" className="btn lg pri cp-btn" onClick={() => router.push(ROUTES.signin)}>
           Go to Seek
         </button>
