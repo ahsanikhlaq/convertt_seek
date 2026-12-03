@@ -12,6 +12,7 @@ export function AuthFrame({
   foot,
   wide,
   colRef,
+  showcase,
   children,
 }: {
   /** small muted text at the top right, e.g. "Signed in as …" */
@@ -21,8 +22,46 @@ export function AuthFrame({
   /** a wider column, for forms with two fields side by side */
   wide?: boolean;
   colRef?: Ref<HTMLDivElement>;
+  /**
+   * Sign in / sign up / setup: a two-column page, the form on the left and this product picture on the right
+   * (components/seek/AuthShowcase.tsx; hidden below 1000px). Classes: auth-.
+   */
+  showcase?: ReactNode;
   children: ReactNode;
 }) {
+  if (showcase)
+    return (
+      <main className="acf auth-split">
+        <div className="auth-pane">
+          <header className="acct-bar">
+            <span className="acct-logo">
+              <i aria-hidden="true">S</i>
+              <b>Seek</b>
+            </span>
+            {top && <div className="acct-who">{top}</div>}
+          </header>
+          <div className="auth-mid">
+            <div ref={colRef} className={'acct-col auth-col' + (wide ? ' wide' : '')}>
+              {children}
+            </div>
+          </div>
+          <footer className="auth-foot">
+            {foot ?? (
+              <p>
+                <a href="/terms">Terms</a>
+                <span aria-hidden="true">·</span>
+                <a href="/privacy">Privacy</a>
+                <span aria-hidden="true">·</span>
+                <span>Seek by Convertt</span>
+              </p>
+            )}
+          </footer>
+        </div>
+        <aside className="auth-show" aria-hidden="true">
+          {showcase}
+        </aside>
+      </main>
+    );
   return (
     <main className="acf">
       <header className="acct-bar">

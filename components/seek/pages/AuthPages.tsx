@@ -34,6 +34,7 @@ import { applyAccount, setMakingAnother, setMe, useSeek } from '@/lib/seek/store
 import { CodeInput, codeComplete } from '../CodeInput';
 import { OrgMark } from '../ui';
 import { AuthFrame, GoogleG } from '../AuthFrame';
+import { ProfileShowcase, SignInShowcase, SignUpShowcase, WorkspaceShowcase } from '../AuthShowcase';
 import { THEMES } from '@/lib/seek/data';
 import { usableAccent } from '@/lib/seek/theme';
 import { Ic } from '../icons';
@@ -225,7 +226,7 @@ export function SignupPage() {
   };
 
   return (
-    <AuthFrame colRef={formRef}>
+    <AuthFrame colRef={formRef} showcase={<SignUpShowcase />}>
           {step === 'email' ? (
             <>
               <h1>Set up Seek for your agency</h1>
@@ -373,7 +374,7 @@ export function SignInPage() {
   };
 
   return (
-    <AuthFrame colRef={formRef}>
+    <AuthFrame colRef={formRef} showcase={<SignInShowcase />}>
           {step === 'email' ? (
             <>
               <h1>Sign in to Seek</h1>
@@ -457,7 +458,7 @@ const SIZES = ['1–10', '11–50', '51–200', '200+'];
 /**
  * Workspace setup (build spec 5.4), one screen as in the prototype: logo, workspace name and address (checked on the
  * server), time zone, team size and teammates to invite. Continue creates the workspace, sends the invites and opens
- * #general. The panel on the left previews the workspace.
+ * #general. The panel on the right previews the workspace as it is typed.
  */
 const ACCENTS = THEMES.acc;
 const DEFAULT_ACCENT = ACCENTS[0][1];
@@ -682,7 +683,11 @@ export function SetupPage() {
   };
 
   return (
-    <AuthFrame wide top={s.email ? <>Signed in as {s.email}</> : null}>
+    <AuthFrame
+      wide
+      showcase={<WorkspaceShowcase name={w.name} slug={slug} logo={logo} accent={accent} size={w.size} you={s.me.name || s.email} invites={w.invites} />}
+      top={s.email ? <>Signed in as {s.email}</> : null}
+    >
           <p className="acct-step">Step 3 of 3</p>
           <h1>Set up your workspace</h1>
           <p className="sub">Name it and invite your team. You can change all of this later in Workspace settings.</p>
@@ -1227,7 +1232,12 @@ export function WelcomePage() {
   }
 
   return (
-    <AuthFrame colRef={formRef} wide={phase === 'profile'} top={email && phase === 'profile' ? <>Signed in as {email}</> : null}>
+    <AuthFrame
+      colRef={formRef}
+      wide={phase === 'profile'}
+      top={email && phase === 'profile' ? <>Signed in as {email}</> : null}
+      showcase={phase === 'profile' ? <ProfileShowcase name={name} title={title} tz={tz} workspace={ws} logo={invite?.logo} /> : undefined}
+    >
           {phase === 'loading' && <p className="acct-loading" role="status">Loading…</p>}
 
           {phase === 'join' && (
