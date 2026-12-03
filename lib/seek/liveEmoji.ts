@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { backendOn, sb } from './backend';
 import { useSeek } from './store';
+import { afterFirstPaint } from './firstPaint';
 
 /**
  * Custom emoji (backend mode) belong to the workspace: anyone on the team adds them and everyone in it, clients
@@ -18,7 +19,8 @@ export function useWorkspaceEmoji(me: string | null) {
   const ws = s.session === 'in' ? (s.orgId ?? null) : null;
   useEffect(() => {
     if (!on) return;
-    void reloadEmoji(update, ws);
+    // custom emoji wait until the open conversation is on screen (lib/seek/firstPaint.ts)
+    return afterFirstPaint(() => void reloadEmoji(update, ws));
   }, [on, ws]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 

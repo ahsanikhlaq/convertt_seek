@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { backendOn, sb } from './backend';
 import { PEOPLE } from './data';
+import { afterFirstPaint } from './firstPaint';
 
 /**
  * Who's active. While you have Seek open and on screen, the app tells the server "I'm here" about every 90 seconds
@@ -61,8 +62,11 @@ export function usePresence(me: string | null) {
       refreshed = Date.now();
       void refresh(me);
     };
-    beat();
-    look();
+    // the first "I'm here" and look at everyone wait until the open conversation is on screen (lib/seek/firstPaint.ts)
+    const stopLater = afterFirstPaint(() => {
+      beat();
+      look();
+    });
     const b = setInterval(() => beat(BEAT_MS - 5_000), BEAT_MS);
     const r = setInterval(() => look(55_000), 60_000);
     // back on screen: say you're here and catch up at once
@@ -76,6 +80,7 @@ export function usePresence(me: string | null) {
     window.addEventListener('pointerdown', onActivity, { passive: true });
     window.addEventListener('keydown', onActivity);
     return () => {
+      stopLater();
       clearInterval(b);
       clearInterval(r);
       document.removeEventListener('visibilitychange', onShow);

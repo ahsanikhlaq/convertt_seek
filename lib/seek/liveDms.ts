@@ -7,6 +7,7 @@ import { accountFor, backendOn, DB_SCHEMA, sb } from './backend';
 import type { ChatMessage, FileRef, MessageCard, PersonKey } from './data';
 import { inviteByEmail, keyFor, learnProfiles, timeLabel, toUiId } from './live';
 import { dropEcho, hydrateReactions, keepLocal, markRead, messageSinks, SEND_TIMEOUT_MS, settle, showSending, unreadCounts, workspaceMembers } from './liveSync';
+import { markFirstPaint } from './firstPaint';
 import { useSeek } from './store';
 import { onLiveStatus, useResync } from './resync';
 
@@ -43,6 +44,53 @@ function keepThreads(me: string | null, pairs: [string, string][]) {
   try {
     if (me) localStorage.setItem(THREADS, JSON.stringify({ me, pairs }));
   } catch {}
+}
+
+type DmThread = { thread: string; other: string; last: string };
+// the database doesn't have dm_list yet (it comes with migration 20261203000037): the older queries are used instead
+let noDmList = false;
+
+/**
+ * Your conversations in this workspace, newest first: who each one is with and its latest message. One call to
+ * seek.dm_list; until that exists, your memberships (filtered to you, so the database doesn't check every DM row
+ * there is), the other member of each, and the workspace's latest direct messages.
+ */
+async function dmList(ws: string, me: string): Promise<DmThread[]> {
+  if (!noDmList) {
+    const { data, error } = await sb().rpc('dm_list', { p_ws: ws });
+    if (!error) {
+      const rows = (data ?? []) as { thread_id: string; other_id: string | null; last_body: string | null; last_at: string | null; last_user: string | null }[];
+      // newest message first; conversations with none yet after them
+      const at = (r: (typeof rows)[number]) => (r.last_at ? Date.parse(r.last_at) || 0 : 0);
+      return uniqueOthers(
+        [...rows]
+          .sort((a, b) => at(b) - at(a))
+          .filter((r) => r.other_id && r.other_id !== me)
+          .map((r) => ({ thread: r.thread_id, other: r.other_id!, last: r.last_body ?? '' })),
+      );
+    }
+    // PGRST202: not in PostgREST's schema cache; 42883: no such function
+    if (error.code === 'PGRST202' || error.code === '42883' || /function .* does not exist|could not find the function/i.test(error.message)) noDmList = true;
+  }
+  const [{ data: mine }, { data: recent }] = await Promise.all([
+    sb().from('dm_members').select('thread_id').eq('user_id', me),
+    sb().from('messages').select('dm_id, body, created_at').eq('workspace_id', ws).not('dm_id', 'is', null).is('parent_id', null).order('created_at', { ascending: false }).limit(400),
+  ]);
+  const ids = ((mine ?? []) as { thread_id: string }[]).map((m) => m.thread_id);
+  // the other member of each of your conversations (both members' rows are needed: yours says which threads are yours)
+  const { data: all } = ids.length ? await sb().from('dm_members').select('thread_id, user_id').in('thread_id', ids).neq('user_id', me) : { data: [] };
+  const otherOf = new Map(((all ?? []) as { thread_id: string; user_id: string }[]).map((p) => [p.thread_id, p.user_id]));
+  const lasts = (recent ?? []) as { dm_id: string; body: string }[];
+  const lastOf = new Map<string, string>();
+  for (const r of lasts) if (!lastOf.has(r.dm_id)) lastOf.set(r.dm_id, r.body);
+  // newest conversation first, then the ones with no recent messages
+  const order = [...new Set([...lasts.map((r) => r.dm_id), ...ids])];
+  return uniqueOthers(order.filter((t) => otherOf.has(t)).map((t) => ({ thread: t, other: otherOf.get(t)!, last: lastOf.get(t) ?? '' })));
+}
+/** One conversation per person (the newest, if there were ever two). */
+function uniqueOthers(list: DmThread[]): DmThread[] {
+  const seen = new Set<string>();
+  return list.filter((t) => !seen.has(t.other) && !!seen.add(t.other));
 }
 
 /**
@@ -136,18 +184,16 @@ export function useLiveDmsEngine(viewing: boolean): LiveDms | null {
       me.current = acc.id;
       ws.current = acc.workspace.id;
 
-      // everything in one round trip: teammates, who your conversations are with, their latest messages, unread counts
-      // (the database only returns conversations you're in)
+      // everything in one round trip: teammates, your conversations (who with, newest first, each one's latest
+      // message), unread counts
       // (the member list and unread counts are shared with team chat, which asks for them at the same time)
-      const [members, { data: all }, { data: recent }, counts] = await Promise.all([
+      const [members, list, counts] = await Promise.all([
         workspaceMembers(ws.current).catch(() => []),
-        sb().from('dm_members').select('thread_id, user_id'),
-        sb().from('messages').select('id, dm_id, user_id, parent_id, body, created_at, files, pinned_at, edited_at, card').eq('workspace_id', ws.current).not('dm_id', 'is', null).order('created_at', { ascending: false }).limit(400),
+        dmList(ws.current, acc.id),
         unreadCounts(ws.current).catch(() => new Map<string, number>()),
       ]);
       const team = members.filter((m) => m.role !== 'guest').map((m) => m.user_id);
-      const pairs = ((all ?? []) as { thread_id: string; user_id: string }[]).filter((p) => p.user_id !== me.current);
-      const lasts = (recent ?? []) as Row[];
+      const pairs = list.map((t) => ({ thread_id: t.thread, user_id: t.other }));
       if (!alive) return;
 
       threadOf.current = new Map(pairs.map((p) => [p.user_id, p.thread_id]));
@@ -158,13 +204,10 @@ export function useLiveDmsEngine(viewing: boolean): LiveDms | null {
         // keep the messages already on screen; drop conversations that aren't yours (or the demo's samples)
         const prev = d.dms;
         d.dms = {};
-        // newest conversation first
-        const order = [...new Set(lasts.map((r) => r.dm_id!))].concat(pairs.map((p) => p.thread_id));
-        for (const t of [...new Set(order)]) {
-          const other = otherOf.current.get(t);
-          if (!other) continue;
-          const k = key(other);
-          d.dms[k] = { last: lasts.find((r) => r.dm_id === t)?.body ?? '', unread: counts.get('dm:' + t) ?? 0, msgs: prev[k]?.msgs ?? [] };
+        // newest conversation first (dmList's order)
+        for (const t of list) {
+          const k = key(t.other);
+          d.dms[k] = { last: t.last, unread: counts.get('dm:' + t.thread) ?? 0, msgs: prev[k]?.msgs ?? [] };
         }
         if (!d.dms[d.dm]) d.dm = (Object.keys(d.dms)[0] as PersonKey) ?? '';
       });
@@ -246,6 +289,8 @@ export function useLiveDmsEngine(viewing: boolean): LiveDms | null {
         t.unread = 0;
       });
       done = true;
+      // the open conversation is on screen: the rest of Seek's start-up loads can go (lib/seek/firstPaint.ts)
+      markFirstPaint();
       await hydrateReactions(update, msgs.map((m) => m.id), me.current);
     })();
     return () => {

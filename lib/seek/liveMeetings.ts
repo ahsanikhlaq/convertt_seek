@@ -108,14 +108,19 @@ export async function cancelMeeting(id: number) {
 export type Upcoming = { id: number; title: string; startsAt: string; minutes: number; tool: Tool; link: string; spaceId: string; space: string; code: string; color: string; toClient: boolean };
 
 /** The next meetings across your client spaces (not cancelled, not long over). */
-export async function upcomingMeetings(): Promise<Upcoming[] | null> {
-  const { data, error } = await sb()
+/**
+ * The next meetings you can see (from an hour ago). The team passes its workspace (so the database reads them from
+ * the (workspace_id, starts_at) index instead of checking every meeting); a space narrows it to that client space.
+ */
+export async function upcomingMeetings(opts: { ws?: string | null; space?: string | null } = {}): Promise<Upcoming[] | null> {
+  let q = sb()
     .from('meetings')
     .select('id, title, starts_at, duration_min, tool, link, send_to_client, space_id, client_spaces ( name, code, color )')
     .is('cancelled_at', null)
-    .gte('starts_at', new Date(Date.now() - 60 * 60e3).toISOString())
-    .order('starts_at')
-    .limit(50);
+    .gte('starts_at', new Date(Date.now() - 60 * 60e3).toISOString());
+  if (opts.ws) q = q.eq('workspace_id', opts.ws);
+  if (opts.space) q = q.eq('space_id', opts.space);
+  const { data, error } = await q.order('starts_at').limit(50);
   if (error) return null;
   type R = { id: number; title: string; starts_at: string; duration_min: number; tool: Tool; link: string; send_to_client: boolean; space_id: string; client_spaces: { name: string; code: string; color: string } | null };
   return ((data ?? []) as unknown as R[]).map((r) => ({

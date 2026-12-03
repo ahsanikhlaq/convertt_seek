@@ -15,6 +15,7 @@ import { Ic } from './icons';
 import { HelpDialog } from './HelpDialog';
 import { useResync } from '@/lib/seek/resync';
 import { unreadCounts } from '@/lib/seek/liveSync';
+import { afterFirstPaint } from '@/lib/seek/firstPaint';
 import { usePhone } from './a11y';
 import { Modal } from './Dialogs';
 import { createPortal } from 'react-dom';
@@ -76,12 +77,15 @@ function useOtherOrgUnread(ids: string[]) {
       lastOther = { key, sync, at: Date.now(), counts: new Map(res) };
       if (alive) setCounts(lastOther.counts);
     };
-    // checked less than a minute ago (and no catching up since): use that
-    if (!(lastOther && lastOther.key === key && lastOther.sync === sync && Date.now() - lastOther.at < 60_000)) void check();
+    // checked less than a minute ago (and no catching up since): use that. Otherwise checked once the open
+    // conversation is on screen (lib/seek/firstPaint.ts): the badges on other organisations can wait a moment
+    const fresh = lastOther && lastOther.key === key && lastOther.sync === sync && Date.now() - lastOther.at < 60_000;
+    const stopLater = fresh ? () => {} : afterFirstPaint(() => void check());
     // only while Seek is on screen; coming back after a while catches up at once (sync)
     const t = setInterval(() => document.visibilityState === 'visible' && void check(), 60_000);
     return () => {
       alive = false;
+      stopLater();
       clearInterval(t);
     };
   }, [key, sync]); // eslint-disable-line react-hooks/exhaustive-deps

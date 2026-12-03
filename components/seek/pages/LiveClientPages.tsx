@@ -244,7 +244,7 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
   useEffect(() => {
     if (!sp) return;
     let alive = true;
-    void upcomingMeetings().then((l) => alive && setNextMeeting((l ?? []).find((m) => m.spaceId === sp.id) ?? null));
+    void upcomingMeetings({ ws: live.orgId, space: sp.id }).then((l) => alive && setNextMeeting((l ?? []).find((m) => m.spaceId === sp.id) ?? null));
     return () => {
       alive = false;
     };
@@ -814,7 +814,7 @@ function LiveMeetings({ live }: { live: LiveClients }) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    void upcomingMeetings().then((l) => alive && setList(l ?? []));
+    void upcomingMeetings({ ws: live.side === 'team' ? live.orgId : null }).then((l) => alive && setList(l ?? []));
     return () => {
       alive = false;
     };
@@ -1276,7 +1276,7 @@ function UpcomingCalls({ space }: { space: string }) {
   const msgs = s.lc?.[laneKey(space, 'client')]?.length ?? 0;
   useEffect(() => {
     let alive = true;
-    void upcomingMeetings().then((l) => alive && setList((l ?? []).filter((m) => m.spaceId === space)));
+    void upcomingMeetings({ space }).then((l) => alive && setList((l ?? []).filter((m) => m.spaceId === space)));
     return () => {
       alive = false;
     };

@@ -20,6 +20,10 @@ import { flashMessage } from '@/lib/seek/liveDecisions';
 import { toUiId } from '@/lib/seek/live';
 import { installCommands } from '@/lib/seek/commands';
 import { notifyOut, registerWorker } from '@/lib/seek/push';
+import { afterFirstPaint } from '@/lib/seek/firstPaint';
+
+// how often an open, visible Seek asks seek-notify to deliver what's waiting (push and email)
+const FLUSH_MS = 5 * 60_000;
 import { useOpenFile } from './Files';
 import { ConfirmDialog, Modal } from './Dialogs';
 import dynamic from 'next/dynamic';
@@ -143,14 +147,30 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   // "/" commands in every message box, and folding sidebar sections
   useEffect(() => installCommands(), []);
 
-  // notifications outside Seek: the service worker, and a delivery round now and every 5 minutes
+  // notifications outside Seek: the service worker, and a delivery round once the open conversation is on screen,
+  // then every 5 minutes while Seek is on screen (a hidden tab skips them, and does one when shown again if one is
+  // due). Sending a message also starts a round (notifyOut in the senders).
   const signedIn = backendOn && (s.session === 'in' || s.session === 'client');
   useEffect(() => {
     if (!signedIn) return;
-    void registerWorker();
-    notifyOut();
-    const t = setInterval(notifyOut, 5 * 60_000);
-    return () => clearInterval(t);
+    let last = 0;
+    const round = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < FLUSH_MS - 5_000) return;
+      last = Date.now();
+      notifyOut();
+    };
+    let t: ReturnType<typeof setInterval> | undefined;
+    const stopLater = afterFirstPaint(() => {
+      void registerWorker();
+      round();
+      t = setInterval(round, FLUSH_MS);
+      document.addEventListener('visibilitychange', round);
+    });
+    return () => {
+      stopLater();
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', round);
+    };
   }, [signedIn]);
 
   // the desktop app's menu (and the / commands) navigate by dispatching this event

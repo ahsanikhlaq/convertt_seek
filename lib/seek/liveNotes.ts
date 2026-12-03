@@ -7,6 +7,7 @@ import { PEOPLE, type Note, type PersonKey, type State } from './data';
 import { keyFor, learnProfiles } from './live';
 import { ROUTES } from './routes';
 import { useSeek } from './store';
+import { afterFirstPaint } from './firstPaint';
 import { playSound, type SoundKey } from './sounds';
 
 /**
@@ -73,15 +74,19 @@ export function useLiveNotes(me: string | null) {
   useEffect(() => {
     if (!on) return;
     let alive = true;
-    void (async () => {
-      const { data } = await sb().from('notifications').select(COLS).order('created_at', { ascending: false }).limit(50);
-      const rows = (data ?? []) as Row[];
-      await learnProfiles(rows.map((r) => r.actor_id).filter((x): x is string => !!x), me);
-      if (alive)
-        update((d) => {
-          d.notes = rows.map(toNote);
-        });
-    })();
+    // the list (for the bell) waits until the open conversation is on screen; new ones arrive live meanwhile
+    const stopLater = afterFirstPaint(
+      () =>
+        void (async () => {
+          const { data } = await sb().from('notifications').select(COLS).order('created_at', { ascending: false }).limit(50);
+          const rows = (data ?? []) as Row[];
+          await learnProfiles(rows.map((r) => r.actor_id).filter((x): x is string => !!x), me);
+          if (alive)
+            update((d) => {
+              d.notes = rows.map(toNote);
+            });
+        })(),
+    );
     const ch = sb()
       .channel('seek-notes:' + me)
       .on('postgres_changes', { event: 'INSERT', schema: DB_SCHEMA, table: 'notifications', filter: `user_id=eq.${me}` }, async (p) => {
@@ -110,6 +115,7 @@ export function useLiveNotes(me: string | null) {
       .subscribe();
     return () => {
       alive = false;
+      stopLater();
       sb().removeChannel(ch);
     };
   }, [on, me, pauseEnd, focusOnly, snd.key, snd.volume, snd.play, snd.alertSecs, npKey, tz]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -10,6 +10,7 @@ import type { FileTarget } from './liveFiles';
 import { keyFor, toDbId } from './live';
 import { ROUTES } from './routes';
 import { useSeek } from './store';
+import { afterFirstPaint } from './firstPaint';
 
 /**
  * Pins, saved messages, tasks, reminders and channel canvases (backend mode). The database decides who can do
@@ -109,15 +110,24 @@ export function useLiveSaved(me: string | null) {
   const on = backendOn && !!me && (s.session === 'in' || s.session === 'client');
   useEffect(() => {
     if (!on) return;
-    void sb()
-      .from('saved')
-      .select('message_id')
-      .then(({ data }) => {
-        if (data)
-          update((d) => {
-            d.lsaved = (data as { message_id: number }[]).map((r) => r.message_id);
-          });
-      });
+    let alive = true;
+    // waits until the open conversation is on screen (lib/seek/firstPaint.ts)
+    const stopLater = afterFirstPaint(
+      () =>
+        void sb()
+          .from('saved')
+          .select('message_id')
+          .then(({ data }) => {
+            if (data && alive)
+              update((d) => {
+                d.lsaved = (data as { message_id: number }[]).map((r) => r.message_id);
+              });
+          }),
+    );
+    return () => {
+      alive = false;
+      stopLater();
+    };
   }, [on, me]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
@@ -195,7 +205,8 @@ export function useLiveTasks(me: string | null) {
           d.ltasks = list;
         });
     };
-    void reload();
+    // the list waits until the open conversation is on screen (lib/seek/firstPaint.ts); changes arrive live meanwhile
+    const stopLater = afterFirstPaint(() => void reload());
     const ch = sb()
       .channel('seek-tasks:' + ws)
       .on('postgres_changes', { event: '*', schema: DB_SCHEMA, table: 'tasks', filter: `workspace_id=eq.${ws}` }, () => {
@@ -205,6 +216,7 @@ export function useLiveTasks(me: string | null) {
       .subscribe();
     return () => {
       alive = false;
+      stopLater();
       clearTimeout(timer.current);
       sb().removeChannel(ch);
     };
@@ -280,10 +292,15 @@ export function useReminders(me: string | null) {
       writeLease({ tab: tabId, at: now, fired: due ? now : prev, hidden });
       if (due) fire();
     };
-    round();
-    const id = setInterval(round, 60e3);
-    document.addEventListener('visibilitychange', round);
+    // the rounds start once the open conversation is on screen (lib/seek/firstPaint.ts)
+    let id: ReturnType<typeof setInterval> | undefined;
+    const stopLater = afterFirstPaint(() => {
+      round();
+      id = setInterval(round, 60e3);
+      document.addEventListener('visibilitychange', round);
+    });
     return () => {
+      stopLater();
       clearInterval(id);
       document.removeEventListener('visibilitychange', round);
     };

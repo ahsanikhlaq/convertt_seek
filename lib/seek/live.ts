@@ -6,7 +6,9 @@ import { notifyOut } from './push';
 import { accountFor, backendOn, DB_SCHEMA, sb, sendInvite } from './backend';
 import { PEOPLE, type ChatMessage, type FeedItem, type FileRef, type MessageCard, type PersonKey } from './data';
 import { initialsOf, channelId as toChannelName, isEmail } from './format';
-import { debounced, dropEcho, hydrateReactions, keepLocal, markRead, messageSinks, SEND_TIMEOUT_MS, settle, showSending, spaceUnreadCounts, unreadCounts, viewingSpace, workspaceMembers } from './liveSync';
+import { dropEcho, hydrateReactions, keepLocal, markRead, messageSinks, SEND_TIMEOUT_MS, settle, showSending, spaceUnreadCounts, throttled, unreadCounts, viewingSpace, workspaceMembers } from './liveSync';
+import { afterFirstPaint, markFirstPaint } from './firstPaint';
+import { ROUTES } from './routes';
 import { mentionIds } from './liveNotes';
 import { useSeek } from './store';
 import { onLiveStatus, useResync } from './resync';
@@ -24,6 +26,8 @@ const COLS = 'id, channel_id, user_id, agent, parent_id, body, created_at, files
 const OVERLAP_MS = 30_000;
 // the team changes rarely (and new members arrive live), so catching up asks for it at most this often
 const PEOPLE_EVERY_MS = 10 * 60_000;
+// live changes to channels reload the channel list (5 requests) at most this often
+const CHANNELS_GAP_MS = 4_000;
 
 /** Database ids are offset so they never collide with ids the app hands out locally (decision cards, etc.). */
 const OFFSET = 1_000_000_000;
@@ -81,11 +85,14 @@ if (typeof window !== 'undefined')
   for (const [id, p] of Object.entries(knownPeople()))
     if (!PEOPLE[id]) PEOPLE[id] = { name: p.name, color: colorFor(id), role: p.email, initials: initialsOf(p.name), photo: p.photo };
 
-/** Makes sure these people have a name, colour and initials before their messages render (shared by every screen). */
-export async function learnProfiles(ids: string[], me: string | null) {
-  const missing = [...new Set(ids)].filter((id) => id && !learned.has(id));
-  if (!missing.length) return;
-  const { data } = await sb().from('profiles').select('id, name, email, avatar_url').in('id', missing);
+// Profiles being fetched (id → the request that brings them). Team chat, DMs, notifications, presence and Clients all
+// ask for names when they start, often for the same people at the same moment; an id that is already on its way is
+// waited for instead of asked for again, and ids asked for in the same tick go in one request.
+const learning = new Map<string, Promise<void>>();
+const batches = new Map<string, { ids: Set<string>; p: Promise<void> }>(); // by `me`, filled during this tick
+
+async function fetchProfiles(ids: string[], me: string | null) {
+  const { data } = await sb().from('profiles').select('id, name, email, avatar_url').in('id', ids);
   const known = knownPeople();
   for (const p of (data ?? []) as { id: string; name: string; email: string; avatar_url: string | null }[]) {
     const name = displayName(p.name, p.email);
@@ -97,6 +104,43 @@ export async function learnProfiles(ids: string[], me: string | null) {
   try {
     localStorage.setItem(PEOPLE_KEY, JSON.stringify(known));
   } catch {}
+}
+
+/** Makes sure these people have a name, colour and initials before their messages render (shared by every screen). */
+export function learnProfiles(ids: string[], me: string | null): Promise<void> {
+  const missing = [...new Set(ids)].filter((id) => id && !learned.has(id));
+  if (!missing.length) return Promise.resolve();
+  const waits: Promise<void>[] = [];
+  const fresh = missing.filter((id) => {
+    const p = learning.get(id);
+    if (p) waits.push(p);
+    return !p;
+  });
+  if (fresh.length) {
+    const bk = me ?? '';
+    let b = batches.get(bk);
+    if (!b) {
+      const ids = new Set<string>();
+      // sent once this tick is over, with every id asked for in it; a failed request is asked again next time
+      const p = new Promise<void>((resolve) => setTimeout(resolve, 0))
+        .then(() => {
+          batches.delete(bk);
+          return fetchProfiles([...ids], me);
+        })
+        .catch(() => {})
+        .finally(() => {
+          for (const id of ids) if (learning.get(id) === p) learning.delete(id);
+        });
+      b = { ids, p };
+      batches.set(bk, b);
+    }
+    for (const id of fresh) {
+      b.ids.add(id);
+      learning.set(id, b.p);
+    }
+    waits.push(b.p);
+  }
+  return Promise.all(waits).then(() => {});
 }
 
 /** Saves an invite and emails the person a "Join" link (see sendInvite). Returns a message to show. */
@@ -302,8 +346,19 @@ export function useLiveChatEngine(viewing: boolean): LiveChat | null {
     if (!enabled) return;
     let live: RealtimeChannel | null = null;
     let alive = true;
-    // a burst of channel changes (someone adds several people, a channel and its members) reloads the list once
-    const channelsSoon = debounced(() => void loadChannels(), 400);
+    // a burst of channel changes (someone adds several people, a channel and its members) reloads the list once, and
+    // the list (5 requests) is never reloaded by live changes more than once every few seconds
+    const channelsSoon = throttled(() => void loadChannels(), 400, CHANNELS_GAP_MS);
+    // a delete only says which row went (channel id, and the user for a membership), from any organisation: only ones
+    // about a channel you can see (or your own membership) reload the list
+    const mineGone = (p: { old: Record<string, unknown> }) => {
+      const cid = p.old?.channel_id ?? p.old?.id;
+      const uid = p.old?.user_id;
+      if (typeof cid !== 'string') return channelsSoon(); // not saying which: reload to be safe
+      if (uid !== undefined && uid !== meRef.current) return; // someone else left or was removed: your list is the same
+      if (uid === meRef.current || [...allChans.current.values()].includes(cid)) channelsSoon();
+    };
+    let stopLater = () => {};
     setReady(false);
     (async () => {
       // the workspace that is open (when you switch, everything here starts again for the new one)
@@ -320,10 +375,12 @@ export function useLiveChatEngine(viewing: boolean): LiveChat | null {
         d.ws.logo = acc.workspace!.logo ?? undefined;
       });
 
-      // the team (names fill in as they load) and client-space unread counts don't hold up the channels
+      // the team (names fill in as they load) and client-space unread counts don't hold up the channels; the unread
+      // counts wait until the open conversation is on screen, unless Seek opened on Clients (where they show)
       peopleAt.current = Date.now();
       void loadPeople(ws);
-      void loadSpaceUnread();
+      if (location.pathname.startsWith(ROUTES.clients)) void loadSpaceUnread();
+      else stopLater = afterFirstPaint(() => void loadSpaceUnread());
       await loadChannels();
       if (!alive) return;
       setReady(true);
@@ -356,10 +413,16 @@ export function useLiveChatEngine(viewing: boolean): LiveChat | null {
         // new channels you can see, and private channels you're added to or removed from
         .on('postgres_changes', { event: 'INSERT', schema: DB_SCHEMA, table: 'channels', filter: `workspace_id=eq.${ws}` }, channelsSoon)
         .on('postgres_changes', { event: '*', schema: DB_SCHEMA, table: 'channel_members', filter: `user_id=eq.${acc.id}` }, channelsSoon)
-        // a channel deleted, or someone removed from one (deletes can't be filtered, so any of them reloads the list)
-        .on('postgres_changes', { event: 'DELETE', schema: DB_SCHEMA, table: 'channels' }, channelsSoon)
-        .on('postgres_changes', { event: '*', schema: DB_SCHEMA, table: 'channel_agents' }, channelsSoon)
-        .on('postgres_changes', { event: 'DELETE', schema: DB_SCHEMA, table: 'channel_members' }, channelsSoon)
+        // a channel deleted, or you removed from one (deletes can't be filtered on the server, so they arrive from
+        // every organisation; mineGone keeps the ones about your channels). These stay: without them a deleted
+        // channel, or one you were removed from, would stay in your sidebar until the next catch-up.
+        .on('postgres_changes', { event: 'DELETE', schema: DB_SCHEMA, table: 'channels' }, mineGone)
+        .on('postgres_changes', { event: 'DELETE', schema: DB_SCHEMA, table: 'channel_members' }, mineGone)
+        // the AI assistant added to or removed from a channel (channel_agents has no workspace column to filter on)
+        .on('postgres_changes', { event: '*', schema: DB_SCHEMA, table: 'channel_agents' }, (p) => {
+          const cid = ((p.new as { channel_id?: string } | null)?.channel_id ?? (p.old as { channel_id?: string } | null)?.channel_id) || null;
+          if (!cid || [...allChans.current.values()].includes(cid)) channelsSoon();
+        })
         .on('postgres_changes', { event: 'INSERT', schema: DB_SCHEMA, table: 'workspace_members', filter: `workspace_id=eq.${ws}` }, async (p) => {
           const m = p.new as { user_id: string; role: string };
           if (m.role === 'guest') return;
@@ -371,6 +434,7 @@ export function useLiveChatEngine(viewing: boolean): LiveChat | null {
     return () => {
       alive = false;
       channelsSoon.cancel();
+      stopLater();
       if (live) sb().removeChannel(live);
     };
   }, [enabled, orgKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -418,6 +482,8 @@ export function useLiveChatEngine(viewing: boolean): LiveChat | null {
         if (c) c.unread = 0;
       });
       done = true;
+      // the open channel is on screen: the rest of Seek's start-up loads can go (lib/seek/firstPaint.ts)
+      markFirstPaint();
       // names and reactions load together, after the messages are on screen
       await Promise.all([learnPeople(rows.map((r) => r.user_id).filter((x): x is string => !!x)), hydrateReactions(update, feed.map((m) => m.id), meRef.current)]);
       if (alive) update(() => {});

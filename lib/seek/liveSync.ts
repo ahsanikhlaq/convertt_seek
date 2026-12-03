@@ -5,6 +5,7 @@ import { backendOn, DB_SCHEMA, sb } from './backend';
 import type { ChatMessage, FeedItem, State , MessageCard } from './data';
 import { toDbId, toUiId } from './live';
 import { useSeek } from './store';
+import { guestFilter, useGuestSpaces } from './guestSpaces';
 
 /**
  * What every live conversation shares (channels, DMs and client spaces): saved reactions, deleting your own
@@ -103,6 +104,28 @@ export function debounced(fn: () => void, ms: number) {
       t = null;
       fn();
     }, ms);
+  };
+  call.cancel = () => {
+    if (t) clearTimeout(t);
+    t = null;
+  };
+  return call;
+}
+
+/**
+ * Runs fn ms after a call, and never more than once every `gap` ms: calls while one is waiting are folded into it,
+ * and a call within `gap` of the last run waits until the gap is over. cancel() drops a pending one.
+ */
+export function throttled(fn: () => void, ms: number, gap: number) {
+  let t: ReturnType<typeof setTimeout> | null = null;
+  let last = 0;
+  const call = () => {
+    if (t) return;
+    t = setTimeout(() => {
+      t = null;
+      last = Date.now();
+      fn();
+    }, Math.max(ms, gap - (Date.now() - last)));
   };
   call.cancel = () => {
     if (t) clearTimeout(t);
@@ -243,12 +266,15 @@ export function unreadCounts(orgId: string): Promise<Map<string, number>> {
 export const viewingSpace: { key: string | null } = { key: null };
 
 /** Unread messages per client space conversation for the team ("<space>:<lane>" → count); empty if unavailable. */
-export async function spaceUnreadCounts(orgId: string): Promise<Record<string, number>> {
-  const { data, error } = await sb().rpc('space_unread_counts', { p_ws: orgId });
-  if (error) return {};
-  const out: Record<string, number> = {};
-  for (const r of (data ?? []) as { space_id: string; lane: string; n: number }[]) if (r.n > 0) out[r.space_id + ':' + r.lane] = r.n;
-  return out;
+// (shared: team chat and the Clients screen both ask for them when Seek starts on Clients)
+export function spaceUnreadCounts(orgId: string): Promise<Record<string, number>> {
+  return shared('spUnread:' + orgId, async () => {
+    const { data, error } = await sb().rpc('space_unread_counts', { p_ws: orgId });
+    if (error) return {};
+    const out: Record<string, number> = {};
+    for (const r of (data ?? []) as { space_id: string; lane: string; n: number }[]) if (r.n > 0) out[r.space_id + ':' + r.lane] = r.n;
+    return out;
+  }, 2000).then((out) => ({ ...out })); // each caller gets its own copy (they edit it)
 }
 
 /** The workspace's members (user id and role), shared by team chat and DMs. */
@@ -271,8 +297,14 @@ export const messageSinks: { dm: ((row: Record<string, unknown>) => void) | null
 export function useLiveSync(me: string | null) {
   const { s, update } = useSeek();
   const on = backendOn && !!me && (s.session === 'in' || s.session === 'client');
-  // the team only needs edits in the open organisation (a client's spaces can be in any agency's, so theirs stay unfiltered)
+  // the team only needs edits in the open organisation; a client's spaces can be in any agency's, so theirs are
+  // narrowed to their spaces once the Clients screen knows them (unfiltered until then, as before)
   const ws = s.session === 'in' ? (s.orgId ?? null) : null;
+  const guest = useGuestSpaces();
+  const guestKey = s.session === 'client' ? guest : null;
+  const edits = ws ? `workspace_id=eq.${ws}` : guestFilter(guestKey);
+  // a client in no space has no messages to see edited
+  const noEdits = s.session === 'client' && guestKey === '';
   useEffect(() => {
     if (!on) return;
     // back online: send whatever didn't go through
@@ -280,7 +312,9 @@ export function useLiveSync(me: string | null) {
       for (const id of [...retries.keys()]) void retryUnsent(update, id);
     };
     addEventListener('online', onOnline);
-    const ch = sb()
+    // reactions and deletions can't be narrowed on the server (no workspace on a reaction; a delete only carries its
+    // id), but they cost no request here: one for a message that isn't on screen changes nothing
+    let ch = sb()
       .channel('seek-sync:' + me)
       .on('postgres_changes', { event: 'INSERT', schema: DB_SCHEMA, table: 'reactions' }, (p) => {
         const r = p.new as { message_id: number; user_id: string; emoji: string };
@@ -304,7 +338,15 @@ export function useLiveSync(me: string | null) {
           }),
         );
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: DB_SCHEMA, table: 'messages', ...(ws ? { filter: `workspace_id=eq.${ws}` } : {}) }, (p) => {
+      .on('postgres_changes', { event: 'DELETE', schema: DB_SCHEMA, table: 'messages' }, (p) => {
+        const id = (p.old as { id?: number }).id;
+        if (!id) return;
+        update((d) => removeEverywhere(d, id));
+      });
+    // edits, pins and changed cards (e.g. a cancelled meeting), client spaces included (the Clients screen leaves
+    // them to this one subscription)
+    if (!noEdits)
+      ch = ch.on('postgres_changes', { event: 'UPDATE', schema: DB_SCHEMA, table: 'messages', ...(edits ? { filter: edits } : {}) }, (p) => {
         const r = p.new as { id: number; body: string; edited_at: string | null; pinned_at: string | null; card: MessageCard | null };
         if (!r.id) return;
         update((d) =>
@@ -315,18 +357,13 @@ export function useLiveSync(me: string | null) {
             if (r.card) m.card = r.card;
           }),
         );
-      })
-      .on('postgres_changes', { event: 'DELETE', schema: DB_SCHEMA, table: 'messages' }, (p) => {
-        const id = (p.old as { id?: number }).id;
-        if (!id) return;
-        update((d) => removeEverywhere(d, id));
-      })
-      .subscribe();
+      });
+    ch.subscribe();
     return () => {
       removeEventListener('online', onOnline);
       sb().removeChannel(ch);
     };
-  }, [on, me, ws]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on, me, edits, noEdits]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Removes a deleted message (or thread reply) from every feed. */

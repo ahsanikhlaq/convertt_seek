@@ -6,6 +6,8 @@ import type { LiveDecision, PersonKey, State } from './data';
 import { keyFor, toDbId, toUiId } from './live';
 import { ROUTES } from './routes';
 import { useSeek } from './store';
+import { afterFirstPaint } from './firstPaint';
+import { guestFilter, useGuestSpaces } from './guestSpaces';
 
 /**
  * The decision log (backend mode). Anything agreed can be logged from its message; the database keeps who, when,
@@ -153,34 +155,52 @@ export function useLiveDecisions(me: string | null) {
   const team = s.session === 'in';
   const on = backendOn && !!me && (team || s.session === 'client');
   const ws = team ? (s.orgId ?? null) : null;
+  // a client's decisions are only in their spaces (which can be in any agency's workspace): their subscription is
+  // narrowed to those spaces once the Clients screen knows them (unfiltered until then, as before)
+  const guest = useGuestSpaces();
+  const guestKey = team ? null : guest;
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const gen = useRef(0); // which start the loaded log belongs to (a newer one wins)
 
+  const reload = async (n: number) => {
+    const list = await loadDecisions(ws);
+    if (gen.current === n && list)
+      update((d) => {
+        d.ldecs = list;
+      });
+  };
+
+  // the log, once the open conversation is on screen (lib/seek/firstPaint.ts)
   useEffect(() => {
     if (!on || (team && !ws)) return;
-    let alive = true;
-    const reload = async () => {
-      const list = await loadDecisions(ws);
-      if (alive && list)
-        update((d) => {
-          d.ldecs = list;
-        });
+    const n = ++gen.current;
+    const stopLater = afterFirstPaint(() => void reload(n));
+    return () => {
+      stopLater();
+      if (gen.current === n) gen.current++;
     };
-    void reload();
-    // any change (logged, edited, undone) reloads the log, a moment later so bursts load once
+  }, [on, team, ws, me]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // any change (logged, edited, undone) reloads the log, a moment later so bursts load once. Its own effect, so a
+  // client's narrowed subscription replacing the wide one doesn't load the log again.
+  useEffect(() => {
+    if (!on || (team && !ws)) return;
+    // a client in no space has no decisions to hear about
+    if (!team && guestKey === '') return;
+    const filter = ws ? `workspace_id=eq.${ws}` : guestFilter(guestKey);
     const later = () => {
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => void reload(), 300);
+      timer.current = setTimeout(() => void reload(gen.current), 300);
     };
     const ch = sb()
       .channel('seek-decisions:' + (ws ?? me))
-      .on('postgres_changes', { event: '*', schema: DB_SCHEMA, table: 'decisions', ...(ws ? { filter: `workspace_id=eq.${ws}` } : {}) }, later)
+      .on('postgres_changes', { event: '*', schema: DB_SCHEMA, table: 'decisions', ...(filter ? { filter } : {}) }, later)
       .subscribe();
     return () => {
-      alive = false;
       clearTimeout(timer.current);
       sb().removeChannel(ch);
     };
-  }, [on, team, ws, me]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on, team, ws, me, guestKey]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** A decision as a CSV row for export. */

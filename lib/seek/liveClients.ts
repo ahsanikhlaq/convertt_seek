@@ -4,8 +4,10 @@ import { notifyOut } from './push';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { backendOn, currentAccount, DB_SCHEMA, inviteClient, completeStep, sb, type ClientRole } from './backend';
-import type { ChatMessage, FileRef, MessageCard } from './data';
-import { agentWho, keyFor, learnProfiles, timeLabel, toUiId } from './live';
+import type { ChatMessage, FeedItem, FileRef, MessageCard } from './data';
+import { agentWho, keyFor, learnProfiles, timeLabel, toDbId, toUiId } from './live';
+import { markFirstPaint } from './firstPaint';
+import { guestFilter, setGuestSpaces, useGuestSpaces } from './guestSpaces';
 import { debounced, dropEcho, hydrateReactions, keepLocal, messageSinks, SEND_TIMEOUT_MS, settle, showSending } from './liveSync';
 import { mentionIds } from './liveNotes';
 import { askAwayAssistant, checkScope, setSenderSide } from './liveScope';
@@ -109,6 +111,17 @@ export function spacesOnDevice(meId: string | null | undefined, orgId: string | 
   if (!meId || !orgId) return [];
   return cachedSpaces(meId + ':' + orgId) ?? [];
 }
+// conversations loaded from the server in this session ("<me>|<space>:<lane>"). Their messages stay in app state, so
+// going back to one only asks for newer messages (new ones arrive live only while Clients is open).
+const loadedLanes = new Set<string>();
+// a catch-up asks from a little before the newest message on screen, in case one was saved slowly
+const OVERLAP_MS = 30_000;
+/** When the newest saved message in this feed was written (ms), or null when there is none. */
+function newestAt(list: FeedItem[] | undefined): number | null {
+  let t = 0;
+  for (const m of list ?? []) if (m.kind === 'msg' && toDbId(m.id) != null && m.at) t = Math.max(t, Date.parse(m.at) || 0);
+  return t || null;
+}
 const clientIdsOf = (list: Space[]) => new Set(list.flatMap((x) => x.people.map((p) => p.userId).filter((v): v is string => !!v)));
 
 export function useLiveClients(): LiveClients | null {
@@ -205,47 +218,44 @@ export function useLiveClients(): LiveClients | null {
     void learnProfiles(ids, me.current).then(() => update(() => {}));
   }, [side]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ---- start, and listen for changes (new messages, ticked steps, people joining)
+  /** A new message in a client space (live): added to its conversation, once. */
+  const sink = async (row: Record<string, unknown>) => {
+    const r = row as unknown as Row;
+    if (!r.space_id || !r.lane || r.parent_id != null) return;
+    await learnProfiles(people([r.user_id]), me.current);
+    update((d) => {
+      const k = laneKey(r.space_id!, r.lane!);
+      const list = ((d.lc ||= {})[k] ||= []);
+      if (list.some((m) => m.id === toUiId(r.id))) return;
+      // your own message: its "Sending…" (or "Not sent") copy goes
+      if (r.user_id === me.current) dropEcho(list, r.body);
+      list.push(toMsg(r, r.user_id === me.current));
+    });
+  };
+
+  // a client's spaces, for their narrowed subscriptions (lib/seek/guestSpaces.ts): known once the list is
+  useEffect(() => {
+    if (enabled && side === 'client' && ready) setGuestSpaces(spaces.map((x) => x.id));
+  }, [enabled, side, ready, spaces]);
+
+  // ---- start, and listen for changes (ticked steps, people joining). Edits to messages, a meeting card changing when
+  // the meeting is cancelled included, come through the app-wide subscription in lib/seek/liveSync.ts.
   useEffect(() => {
     if (!enabled) return;
     let live: RealtimeChannel | null = null;
     let alive = true;
     // a burst of changes (several steps ticked, people added) reloads the spaces once
     const reloadSoon = debounced(() => void load(), 500);
-    const sink = async (row: Record<string, unknown>) => {
-      const r = row as unknown as Row;
-      if (!r.space_id || !r.lane || r.parent_id != null) return;
-      await learnProfiles(people([r.user_id]), me.current);
-      update((d) => {
-        const k = laneKey(r.space_id!, r.lane!);
-        const list = ((d.lc ||= {})[k] ||= []);
-        if (list.some((m) => m.id === toUiId(r.id))) return;
-        // your own message: its "Sending…" (or "Not sent") copy goes
-        if (r.user_id === me.current) dropEcho(list, r.body);
-        list.push(toMsg(r, r.user_id === me.current));
-      });
-    };
     const spaceSink = (r: Record<string, unknown>) => void sink(r);
     (async () => {
       await load();
       if (!alive) return;
       const filter = side === 'team' && org.current ? `workspace_id=eq.${org.current}` : undefined;
       // the team already gets every new message in the workspace (team chat's subscription, lib/seek/live.ts), which
-      // hands client space ones over here; a client (guest) has no team chat, so listens itself
-      const viaTeamChat = side === 'team';
-      if (viaTeamChat) messageSinks.space = spaceSink;
-      let ch = sb().channel('seek-clients:' + (org.current ?? me.current));
-      if (!viaTeamChat) ch = ch.on('postgres_changes', { event: 'INSERT', schema: DB_SCHEMA, table: 'messages', ...(filter ? { filter } : {}) }, (p) => void sink(p.new as Record<string, unknown>));
-      live = ch
-        // a meeting card changes when the meeting is cancelled
-        .on('postgres_changes', { event: 'UPDATE', schema: DB_SCHEMA, table: 'messages', ...(filter ? { filter } : {}) }, (p) => {
-          const r = p.new as Row;
-          if (!r.space_id || !r.lane || !r.card) return;
-          update((d) => {
-            const m = (d.lc?.[laneKey(r.space_id!, r.lane!)] ?? []).find((x) => x.kind === 'msg' && x.id === toUiId(r.id));
-            if (m && m.kind === 'msg') m.card = r.card ?? undefined;
-          });
-        })
+      // hands client space ones over here; a client (guest) has no team chat, so listens itself (below)
+      if (side === 'team') messageSinks.space = spaceSink;
+      live = sb()
+        .channel('seek-clients:' + (org.current ?? me.current))
         .on('postgres_changes', { event: '*', schema: DB_SCHEMA, table: 'client_steps' }, reloadSoon)
         .on('postgres_changes', { event: '*', schema: DB_SCHEMA, table: 'client_people' }, reloadSoon)
         // (steps and people have only a space id, so those two stay unfiltered)
@@ -260,28 +270,69 @@ export function useLiveClients(): LiveClients | null {
     };
   }, [enabled, side]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---- a client's new messages: only those in their own spaces (space_id=in.(…)), subscribed again when their list
+  // of spaces changes (not before it is known; the open conversation loads meanwhile)
+  const guestKey = useGuestSpaces();
+  useEffect(() => {
+    if (!enabled || side !== 'client' || !guestKey) return;
+    const filter = guestFilter(guestKey);
+    const ch = sb()
+      .channel('seek-clients-new:' + me.current)
+      .on('postgres_changes', { event: 'INSERT', schema: DB_SCHEMA, table: 'messages', ...(filter ? { filter } : {}) }, (p) => void sink(p.new as Record<string, unknown>))
+      .subscribe();
+    return () => {
+      sb().removeChannel(ch);
+    };
+  }, [enabled, side, guestKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- the open conversation's messages (latest 300, oldest first). The space you had open is remembered, so its
-  // messages load alongside the list of spaces, not after it.
+  // messages load alongside the list of spaces, not after it. One already loaded in this session (messages stay in
+  // app state, s.lc, when you switch spaces or leave Clients) shows at once and asks only for newer messages.
   const known = !!me.current;
   useEffect(() => {
     if (!enabled || !open || (!known && !ready)) return;
     let alive = true;
+    const k = laneKey(open, lane);
+    const loadedKey = me.current + '|' + k;
+    const newest = loadedLanes.has(loadedKey) ? newestAt(s.lc?.[k]) : null;
+    // already on screen: the rest of Seek's start-up loads can go (lib/seek/firstPaint.ts)
+    if (newest != null) markFirstPaint();
     (async () => {
-      const { data, error } = await sb().from('messages').select(COLS).eq('space_id', open).eq('lane', lane).is('parent_id', null).order('created_at', { ascending: false }).limit(300);
+      let q = sb().from('messages').select(COLS).eq('space_id', open).eq('lane', lane).is('parent_id', null);
+      // catching up: from a little before the newest one on screen, in case one was saved slowly
+      if (newest != null) q = q.gt('created_at', new Date(newest - OVERLAP_MS).toISOString());
+      const { data, error } = await q.order('created_at', { ascending: false }).limit(300);
       if (!alive) return;
       if (error) {
-        toast('Couldn’t load messages. Check your connection');
+        if (newest == null) toast('Couldn’t load messages. Check your connection');
         return;
       }
       const rows = ((data ?? []) as Row[]).reverse();
       const msgs = rows.map((r) => toMsg(r));
+      let fresh = msgs;
       update((d) => {
         const lc = (d.lc ||= {});
-        // your messages still sending (or not sent) stay
-        lc[laneKey(open, lane)] = keepLocal(lc[laneKey(open, lane)], msgs);
+        const list = lc[k];
+        // a full load (or a catch-up as long as one): your messages still sending (or not sent) stay
+        if (newest == null || !list || rows.length >= 300) {
+          lc[k] = keepLocal(list, msgs);
+          return;
+        }
+        // catching up: the ones not on screen yet, in time order, each once
+        const have = new Set(list.map((m) => m.id));
+        fresh = msgs.filter((m) => !have.has(m.id));
+        for (const m of fresh) {
+          if (m.who === 'AH') dropEcho(list, m.text);
+          const at = Date.parse(m.at!);
+          const i = list.findIndex((x) => x.kind === 'msg' && toDbId(x.id) != null && !!x.at && Date.parse(x.at) > at);
+          list.splice(i < 0 ? list.length : i, 0, m);
+        }
       });
+      loadedLanes.add(loadedKey);
+      markFirstPaint();
+      if (!fresh.length) return;
       // names and reactions fill in after the messages are on screen
-      await Promise.all([learnProfiles(people(rows.map((r) => r.user_id)), me.current), hydrateReactions(update, msgs.map((m) => m.id), me.current)]);
+      await Promise.all([learnProfiles(people(rows.map((r) => r.user_id)), me.current), hydrateReactions(update, fresh.map((m) => m.id), me.current)]);
       if (alive) update(() => {});
     })();
     return () => {
