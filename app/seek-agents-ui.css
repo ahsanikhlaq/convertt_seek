@@ -170,6 +170,9 @@ html.dark .agl-msg.bot .agl-bub{background:var(--soft)}
   .agl-head{gap:12px;padding-right:16px}
   .agl-main{gap:12px;padding:16px 0 16px 16px}
   .agl-chev{display:none}
+  /* the agent's name never gets cut off: it wraps, and the badge drops under it when there's no room */
+  .agl-nm{flex-wrap:wrap;row-gap:4px}
+  .agl-nm b{white-space:normal;overflow:visible}
   .agl-inner{padding:4px 16px 24px}
   .agl-link{min-height:44px}
   .agl-sl .agl-link{height:auto;min-height:44px;margin:-12px -4px}
@@ -183,6 +186,13 @@ html.dark .agl-msg.bot .agl-bub{background:var(--soft)}
   .agl-ev time{margin-left:36px}
   .agl-ev .agl-link{margin-left:auto}
   .agl-how dl>div{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+
+/* small phones: a smaller icon tile and tighter edges leave the text a readable width */
+@media (max-width:420px){
+  .agl-ic{width:32px;height:32px;border-radius:8px}
+  .agl-main{gap:10px;padding:14px 0 14px 12px}
+  .agl-head{gap:10px;padding-right:12px}
 }
 
 @media (prefers-reduced-motion:reduce){
