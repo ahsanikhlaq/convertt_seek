@@ -8,6 +8,7 @@ import './seek.css';
 import './seek-a11y.css';
 import './seek-chat.css';
 import './seek-agents.css';
+import './seek-agents-ui.css';
 import './seek-connect.css';
 import './seek-connect-team.css';
 

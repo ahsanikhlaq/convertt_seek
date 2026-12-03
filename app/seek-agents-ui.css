@@ -1,0 +1,182 @@
+/* ===== Apps → AI agents: the two agents (Away assistant, Summariser), teach & test, activity =====
+   Loaded after seek-agents.css (app/layout.tsx). Built on the theme tokens, so light, dark and custom
+   themes all follow: --card, --soft, --ln, --ink, --mu, --sb, --v/--vs/--vtext, --ai/--ais, --ok/--oks, --gold/--golds. */
+
+.pg.agx{gap:18px}
+
+/* ---------- header: title, one line, Pause all AI ---------- */
+.agx-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.agx-hd{flex:1;min-width:220px}
+.agx-hd h2{margin:0;font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.25}
+.agx-hd p{margin:3px 0 0;color:var(--mu);font-size:15px}
+.agx-pause{display:flex;align-items:center;gap:11px;padding:9px 12px 9px 10px;border:1px solid var(--ln);border-radius:12px;background:var(--card);transition:background .2s,border-color .2s}
+.agx-pause .x{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.agx-pause b{font-size:14.5px}
+.agx-pause small{font-size:12.5px;color:var(--sb)}
+.agx-pauseic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--soft);color:var(--mu);flex:none;transition:background .2s,color .2s}
+.agx-pause.on{background:var(--golds);border-color:var(--goldl)}
+.agx-pause.on .agx-pauseic{background:var(--goldl);color:var(--gold)}
+.agx-pause.on b{color:var(--gold)}
+.agx-pause .sw.on{background:var(--gold)}
+
+/* the calm "paused" banner */
+.agx-banner{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--golds);border:1px solid var(--goldl);color:var(--ink)}
+.agx-banner>svg{color:var(--gold);flex:none}
+.agx-banner>div{flex:1;min-width:0;font-size:14.5px;line-height:1.45}
+.agx-banner b{color:var(--gold)}
+.agx-banner span{color:var(--mu)}
+.agx-banner .btn{flex:none}
+
+/* ---------- the two cards ---------- */
+.agx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.agx-card{--tone:var(--ai);--tones:var(--ais);position:relative;display:flex;flex-direction:column;gap:14px;min-width:0;padding:20px;border:1px solid var(--ln);border-radius:16px;background:var(--card);box-shadow:0 1px 2px rgba(38,19,37,.04),0 8px 24px -14px rgba(38,19,37,.2);overflow:hidden;scroll-margin:90px;transition:border-color .3s,box-shadow .3s}
+.agx-card.sum{--tone:var(--vtext);--tones:var(--vs)}
+.agx-card:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--tone);opacity:.85}
+.agx-card.dim:before{background:var(--ln2)}
+.agx-card.flash{animation:agflash 1.6s ease}
+
+.agx-top{display:flex;align-items:flex-start;gap:14px}
+.agx-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--tones);color:var(--tone);transition:filter .2s,opacity .2s}
+.agx-card.dim .agx-ic{filter:grayscale(1);opacity:.7}
+.agx-id{flex:1;min-width:0}
+.agx-id h3{margin:1px 0 6px;font-size:17.5px;font-weight:650;letter-spacing:-.01em;line-height:1.25}
+.agx-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.agx-scope{font-size:12.5px;color:var(--sb)}
+.agx-top .sw{margin-top:4px}
+
+.agx-pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px 0 8px;border-radius:11px;font-size:12px;font-weight:650;background:var(--soft);color:var(--mu)}
+.agx-pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.agx-pill.on{background:var(--oks);color:var(--ok)}
+.agx-pill.on i{box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+.agx-pill.paused{background:var(--golds);color:var(--gold)}
+
+.agx-desc{margin:0;font-size:15px;line-height:1.5;color:var(--ink)}
+.agx-facts{list-style:none;margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:9px;border-radius:12px;background:var(--soft)}
+.agx-facts li{display:flex;gap:10px;font-size:14px;line-height:1.45;color:var(--mu)}
+.agx-facts li>svg{flex:none;margin-top:2px;color:var(--tone)}
+.agx-facts b{color:var(--ink);font-weight:600}
+
+/* permission level: a segmented control */
+.agx-level{display:flex;flex-direction:column;gap:7px}
+.agx-lbl{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--sb)}
+.agx-seg{display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--soft);border:1px solid var(--ln)}
+.agx-seg button{flex:1;min-width:0;height:32px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--mu);font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s,box-shadow .15s}
+.agx-seg button:hover:not(:disabled){color:var(--ink)}
+.agx-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(38,19,37,.16)}
+.agx-seg button:disabled{cursor:default}
+.agx-seg button:disabled:not(.on){opacity:.65}
+.agx-level small{font-size:13px;line-height:1.4;color:var(--sb)}
+.agx-level small b{color:var(--mu);font-weight:600}
+
+/* footer: what it runs on, jump to its activity */
+.agx-foot{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--ln)}
+.agx-foot>span{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sb)}
+.agx-foot>span svg{flex:none;color:var(--tone)}
+
+/* ---------- Teach and test (Away assistant) ---------- */
+.agx-teach{border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:var(--card)}
+.agx-teachbtn{width:100%;display:flex;align-items:center;gap:12px;padding:11px 12px;border:0;background:transparent;text-align:left;color:var(--ink)}
+.agx-teachbtn:hover{background:var(--soft)}
+.agx-teachbtn:focus-visible{outline-offset:-2px}
+.agx-teachic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--tones);color:var(--tone);flex:none}
+.agx-teachbtn .x{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.agx-teachbtn b{font-size:14.5px}
+.agx-teachbtn small{font-size:13px;color:var(--sb)}
+.agx-caret{color:var(--sb);flex:none;transition:transform .2s}
+.agx-teach.open .agx-caret{transform:rotate(180deg)}
+.agx-teachbody{padding:0 14px 16px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:16px}
+.agx-tptop{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding-top:14px}
+.agx-tptop p{margin:0;font-size:13.5px;line-height:1.5;color:var(--mu)}
+.agx-tptop .btn{flex:none}
+.agx-flbl{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.agx-flbl label{font-weight:600;font-size:14.5px}
+.agx-count{font-size:12px;color:var(--sb);font-variant-numeric:tabular-nums;white-space:nowrap}
+.agx-count.near{color:var(--gold);font-weight:650}
+.agx-help{margin:0;font-size:13px;line-height:1.45;color:var(--sb)}
+.agx-pad{padding:14px 0 0}
+.agx-teachbody .fld{gap:5px}
+.agx-teachbody textarea.inp{font-size:14.5px;line-height:1.5}
+.agx-tpact{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.agx-saved{margin-right:auto;font-size:13px;color:var(--sb)}
+
+.agx-try{border-radius:12px;padding:14px;background:var(--soft);display:flex;flex-direction:column;gap:10px}
+.agx-try .hd b{display:block;font-size:14.5px}
+.agx-try .hd small{display:block;font-size:13px;line-height:1.45;color:var(--sb)}
+.agx-tryrow{display:flex;gap:8px}
+.agx-tryrow .inp{flex:1;min-width:0;height:40px}
+.agx-tryrow .btn{height:40px;flex:none}
+.agx-chat{display:flex;flex-direction:column;gap:10px;padding-top:2px}
+.agx-msg{display:flex;gap:8px;align-items:flex-end;min-width:0}
+.agx-msg.me{justify-content:flex-end}
+.agx-bub{min-width:0;max-width:min(100%,520px);padding:9px 13px;border-radius:16px;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}
+.agx-msg.me .agx-bub{background:var(--v);color:#fff;border-bottom-right-radius:5px;max-width:85%}
+.agx-msg.bot .agx-bub{background:var(--card);border:1px solid var(--ln);border-bottom-left-radius:5px}
+.agx-msg.bot .agx-bub.err{background:var(--reds);color:var(--red);border-color:transparent}
+.agx-bub p:first-child{margin-top:0}.agx-bub p:last-child{margin-bottom:0}
+.agx-typing{display:inline-flex;gap:4px;padding:5px 0}
+.agx-typing i{width:6px;height:6px;border-radius:50%;background:var(--sb);animation:agxdot 1s infinite ease-in-out}
+.agx-typing i:nth-child(2){animation-delay:.15s}
+.agx-typing i:nth-child(3){animation-delay:.3s}
+@keyframes agxdot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+
+/* ---------- activity timeline ---------- */
+.agx-act{border:1px solid var(--ln);border-radius:16px;background:var(--card);padding:18px 20px 8px;scroll-margin:80px;min-width:0}
+.agx-acthd{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.agx-acthd .x{flex:1;min-width:220px}
+.agx-acthd h3{margin:0;font-size:17px;font-weight:650}
+.agx-acthd p{margin:2px 0 0;font-size:13.5px;line-height:1.45;color:var(--sb)}
+.agx-filter{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--soft);border:1px solid var(--ln);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.agx-filter button{height:28px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--mu);font-weight:600;font-size:13px;white-space:nowrap}
+.agx-filter button:hover{color:var(--ink)}
+.agx-filter button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(38,19,37,.16)}
+.agx-day{margin:14px 0 6px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--sb)}
+.agx-tl{list-style:none;margin:0;padding:0}
+.agx-ev{position:relative;display:flex;gap:12px;padding:4px 0 14px}
+.agx-ev:before{content:"";position:absolute;left:15px;top:40px;bottom:0;width:2px;border-radius:1px;background:var(--ln)}
+.agx-ev:last-child:before{display:none}
+.agx-evic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--mu)}
+.agx-ev.away .agx-evic{background:var(--ais);color:var(--ai)}
+.agx-ev.sum .agx-evic{background:var(--vs);color:var(--vtext)}
+.agx-ev.pause .agx-evic{background:var(--golds);color:var(--gold)}
+.agx-evx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding-top:1px}
+.agx-evx .t{display:flex;align-items:baseline;gap:6px 8px;flex-wrap:wrap;font-size:13px;color:var(--sb)}
+.agx-evx .t b{font-size:13.5px;font-weight:650;color:var(--ink)}
+.agx-ev.old .agx-evx .t b{color:var(--mu);font-weight:600}
+.agx-evx p{margin:0;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
+.agx-open{align-self:flex-start;margin-top:3px;padding:2px 0;border:0;background:none;color:var(--vtext);font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:3px}
+.agx-open:hover{text-decoration:underline}
+.agx-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 16px 30px;color:var(--sb)}
+.agx-empty>span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--soft);color:var(--mu);margin-bottom:4px}
+.agx-empty b{color:var(--ink);font-size:15px}
+.agx-empty p{margin:0;font-size:13.5px;line-height:1.45;max-width:44ch}
+.agx-more{display:flex;justify-content:center;padding:2px 0 12px}
+
+/* ---------- dark mode ---------- */
+html.dark .agx-card{box-shadow:none}
+html.dark .agx-seg button.on,html.dark .agx-filter button[aria-pressed=true]{box-shadow:0 0 0 1px var(--ln2)}
+html.dark .agx-pause .sw.on{background:var(--gold)}
+html.dark .agx-msg.bot .agx-bub.err{border-color:transparent}
+
+/* ---------- phones ---------- */
+@media (max-width:760px){
+  .pg.agx{gap:14px}
+  .agx-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .agx-head{align-items:stretch;gap:12px}
+  .agx-hd h2{font-size:20px}
+  .agx-pause{width:100%}
+  .agx-pause .x{flex:1}
+  .agx-card{padding:16px;gap:12px;border-radius:14px}
+  .agx-top{gap:12px}
+  .agx-ic{width:42px;height:42px;border-radius:12px}
+  .agx-facts{padding:11px 12px}
+  .agx-seg button{padding:0 4px;font-size:13px}
+  .agx-tptop{flex-direction:column}
+  .agx-teachbody{padding:0 12px 14px}
+  .agx-act{padding:16px 14px 6px;border-radius:14px}
+  .agx-banner{flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){
+  .agx-typing i{animation:none;opacity:.7}
+  .agx-caret,.agx-card,.agx-ic{transition:none}
+  .agx-card.flash{animation:none}
+}

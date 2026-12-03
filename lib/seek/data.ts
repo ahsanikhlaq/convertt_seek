@@ -142,7 +142,7 @@ export type Mode = 'light' | 'dark' | 'system';
 export type StatusKey = 'on' | 'mt' | 'fc' | 'aw';
 export type CustomEmoji = { n: string; src: string; /** backend mode: who added it */ by?: string };
 export type WorkspaceId = 'C' | 'K';
-export type ClientTab = 'Client chat' | 'Team notes' | 'Status' | 'Scope & hours' | 'Approvals' | 'Files' | 'Pins' | 'People';
+export type ClientTab = 'Client chat' | 'Team notes' | 'Status' | 'Approvals' | 'Files' | 'Pins' | 'People';
 
 export type Workspace = { ch: string; channels: Channel[]; msgs: Record<string, FeedItem[]> };
 
@@ -348,7 +348,7 @@ export function initialState(): State {
       ],
       'Team notes': [
         m({ id: 91, who: 'SY', time: 'Fri 09:20', text: "Chris picked B. I'll do the mobile pass today." }),
-        m({ id: 92, who: 'AH', time: 'Fri 09:31', text: 'Watch scope: mobile hero animation was not in the SOW. Scope guard flagged it.' }),
+        m({ id: 92, who: 'AH', time: 'Fri 09:31', text: 'Watch scope: mobile hero animation was not in the SOW. Let’s flag it before we start.' }),
       ],
     },
     sched: { title: 'Mobile review', slot: 0, tool: 'Google Meet', send: true, rec: true, agenda: 'Walk through hero option B on mobile, confirm Wednesday launch.' },
@@ -361,12 +361,8 @@ export function initialState(): State {
     ],
     pauseAll: false,
     agents: [
-      { n: 'Summariser', d: 'Catch-up on Home and /summarize, with links to every source.', lv: 'Suggest only', sc: 'Team side', on: true, st: 'Ran 14 times today' },
-      { n: 'Task suggester', d: 'Proposes tasks from messages. You accept or dismiss.', lv: 'Suggest only', sc: 'Team side', on: true, st: '3 suggestions today' },
-      { n: 'Away assistant', d: 'Answers clients outside hours from client-visible content only.', lv: 'Asks before acting', sc: 'Client-visible only', on: true, st: 'Answered 4 overnight' },
-      { n: 'Scope guard', d: 'Flags requests outside the accepted scope and drafts a change request.', lv: 'Suggest only', sc: 'Team side', on: true, st: '1 flag this week' },
-      { n: 'Retainer watch', d: 'Warns in Team notes at 80% and 100% of a retainer.', lv: 'Suggest only', sc: 'Team side', on: true, st: 'Northline at 82%' },
-      { n: 'Status drafter', d: 'Drafts the weekly client update for review.', lv: 'Asks before acting', sc: 'Client-visible only', on: false, st: 'Off' },
+      { n: 'Away assistant', d: 'Replies in channels when nobody on the team is around, from what you teach it, or says when you’ll be back.', lv: 'Asks before acting', sc: 'Client-visible only', on: true, st: 'Answered 4 overnight' },
+      { n: 'Summariser', d: 'Catch up on any channel, DM or client space with a short summary, only for you.', lv: 'Suggest only', sc: 'Team side', on: true, st: 'Ran 14 times today' },
     ],
     app: 'GH',
     apps: [

@@ -2,36 +2,42 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { backendOn, currentAccount } from '@/lib/seek/backend';
-import { AGENTS, agentLog, levelName, LEVELS, loadAgents, loadTraining, previewAssistant, RUNNING, saveTraining, setAgent, setAiPaused, type AgentKey, type AgentState, type Level, type LogEntry } from '@/lib/seek/liveAgents';
-import { Modal, useConfirm } from '../Dialogs';
+import { AGENTS, agentLog, isAgentKey, levelName, LEVELS, loadAgents, loadTraining, previewAssistant, saveTraining, setAgent, setAiPaused, type AgentKey, type AgentState, type Level } from '@/lib/seek/liveAgents';
+import { openConversation } from '@/lib/seek/liveExtras';
+import { useConfirm } from '../Dialogs';
 import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
 import { MainHeader, Pane, Shell, Sidebar } from '../Shell';
 import { Avatar, RichText, Switch } from '../ui';
-import { Ic } from '../icons';
+import { Ic, type IconKey } from '../icons';
 import { LiveApps } from '../LiveApps';
 
-/** Apps and AI: the two pages, every agent with whether it's on (click to jump to it), and the log. */
-function AppsSide({ active, on, paused, onLog }: { active: 'apps' | 'agents'; on?: Partial<Record<AgentKey, boolean>>; paused?: boolean; onLog?: () => void }) {
+const ACTIVITY_ID = 'agent-activity';
+
+/** Scrolls to an agent's card (and flashes it) or to the activity timeline. */
+function scrollToId(id: string, smooth = true) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: id === ACTIVITY_ID ? 'start' : 'center' });
+  if (id === ACTIVITY_ID) return;
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+/** Apps and AI: the two pages, both agents with whether they're on (click to jump to one), and the activity. */
+function AppsSide({ active, on, paused }: { active: 'apps' | 'agents'; on?: Partial<Record<AgentKey, boolean>>; paused?: boolean }) {
   const { setUI } = useSeek();
   const router = useRouter();
   const close = () => setUI({ sideOpen: false });
   const isOn = (k: AgentKey) => !paused && (on?.[k] ?? AGENTS.find((a) => a.key === k)!.on);
   const count = AGENTS.filter((a) => isOn(a.key)).length;
-  const jump = (k: AgentKey) => {
+  const jump = (id: string) => {
     close();
-    if (active !== 'agents') {
-      router.push(ROUTES.agents + '#agent-' + k);
-      return;
-    }
-    const el = document.getElementById('agent-' + k);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.classList.remove('flash');
-    void el.offsetWidth;
-    el.classList.add('flash');
+    if (active !== 'agents') router.push(ROUTES.agents + '#' + id);
+    else scrollToId(id);
   };
   return (
     <Sidebar title="Apps" sub="Tools and AI for your team">
@@ -47,237 +53,445 @@ function AppsSide({ active, on, paused, onLog }: { active: 'apps' | 'agents'; on
       </Link>
       <div className="sg lbl">Agents</div>
       {AGENTS.map((a) => (
-        <button key={a.key} type="button" className="si apsi agsi" onClick={() => jump(a.key)} title={a.does}>
+        <button key={a.key} type="button" className="si apsi agsi" onClick={() => jump('agent-' + a.key)} title={a.does}>
           <span className={'agdot' + (isOn(a.key) ? ' on' : '')} aria-hidden="true" />
           <span className="x"><b>{a.name}</b></span>
-          {RUNNING.includes(a.key) && isOn(a.key) && <span className="live">Live</span>}
+          {isOn(a.key) && <span className="live">Live</span>}
         </button>
       ))}
       <div className="sg lbl">Activity</div>
-      <button
-        type="button"
-        className="si apsi"
-        onClick={() => {
-          close();
-          if (onLog) onLog();
-          else router.push(ROUTES.agents);
-        }}
-      >
+      <button type="button" className="si apsi" onClick={() => jump(ACTIVITY_ID)}>
         <span className="h"><Ic n="recent" size={15} /></span>
-        <span className="x"><b>Agent log</b></span>
+        <span className="x"><b>Agent activity</b></span>
       </button>
     </Sidebar>
   );
 }
 
-const LOG: [string, string, string][] = [
-  ['09:30', 'Posted Monday standup in #launch-squad', 'Sources: 9 messages'],
-  ['09:12', 'Suggested task "Safari menu bug" → accepted by Ahsan', "From Syed's message"],
-  ['Yesterday 22:40', 'Answered Chris overnight (client-visible content only)', 'Source: launch plan'],
-  ['Yesterday 17:05', 'Flagged mobile hero animation as out of scope', 'Source: SOW v2'],
-];
+/* ---------------------------------------------------------------- the agents page */
+
+/** How each agent is shown: its glyph, colour, a plain sentence, and where people meet it. */
+const META: Record<AgentKey, { icon: IconKey; tone: 'away' | 'sum'; blurb: string; facts: [IconKey, ReactNode][] }> = {
+  away_assistant: {
+    icon: 'moon',
+    tone: 'away',
+    blurb: 'Replies when nobody on the team is around, from what you teach it, or tells people when you’ll be back.',
+    facts: [
+      ['message', <>In channels you add it to, it answers while everyone is away, or when someone writes <b>@assistant</b>.</>],
+      ['users', <>It can also answer clients, turned on per client in <b>Space settings → AI agents</b> (off by default). It never promises dates, prices or scope.</>],
+    ],
+  },
+  summariser: {
+    icon: 'summary',
+    tone: 'sum',
+    blurb: 'Turns a busy conversation into a short summary of what you missed.',
+    facts: [
+      ['summary', <>Press <b>Catch up</b> at the top of any channel, DM or client space, or type <b>/catchup</b> in a message box.</>],
+      ['lock', <>Only you see your summary, and it only reads messages you can already see.</>],
+    ],
+  },
+};
+
+const SHORT: Record<Level, string> = { suggest: 'Suggest', ask: 'Ask first', act: 'Act' };
+
+/** One entry in the activity timeline. */
+type Item = { id: string | number; agent: string; at: Date; action: string; conv: string | null; sources: number };
+
+const agentLabel = (k: string) => (isAgentKey(k) ? AGENTS.find((a) => a.key === k)!.name : k === 'all' ? 'All AI' : 'Earlier agent');
+const agentTone = (k: string) => (k === 'away_assistant' ? 'away' : k === 'summariser' ? 'sum' : k === 'all' ? 'pause' : 'old');
+const agentIcon = (k: string): IconKey => (isAgentKey(k) ? META[k].icon : k === 'all' ? 'pause' : 'bot');
+
+function StatusPill({ state }: { state: 'on' | 'off' | 'paused' | 'loading' }) {
+  return (
+    <span className={'agx-pill ' + state}>
+      <i aria-hidden="true" />
+      {state === 'on' ? 'On' : state === 'off' ? 'Off' : state === 'paused' ? 'Paused' : 'Loading…'}
+    </span>
+  );
+}
+
+/** The permission level as a segmented control (a radio group: arrow keys move between levels). */
+function LevelSeg({ agent, value, options, disabled, onPick }: { agent: AgentKey; value: Level; options: Level[]; disabled: boolean; onPick: (l: Level) => void }) {
+  const id = 'agx-lv-' + agent;
+  const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d || disabled) return;
+    e.preventDefault();
+    const i = Math.max(0, options.indexOf(value));
+    const next = options[(i + d + options.length) % options.length];
+    onPick(next);
+    const btn = e.currentTarget.querySelector<HTMLButtonElement>(`[data-l="${next}"]`);
+    btn?.focus();
+  };
+  return (
+    <div className="agx-level">
+      <span className="agx-lbl" id={id}>
+        Permission level
+      </span>
+      <div className="agx-seg" role="radiogroup" aria-labelledby={id} onKeyDown={keys}>
+        {options.map((l) => (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            data-l={l}
+            aria-checked={value === l}
+            tabIndex={value === l ? 0 : -1}
+            className={value === l ? 'on' : undefined}
+            disabled={disabled}
+            title={levelName(l)}
+            onClick={() => value !== l && onPick(l)}
+          >
+            {SHORT[l]}
+          </button>
+        ))}
+      </div>
+      <small>
+        <b>{levelName(value)}.</b> {LEVELS.find((x) => x[0] === value)?.[2]}
+      </small>
+    </div>
+  );
+}
+
+type CardProps = {
+  agent: AgentKey;
+  /** null while loading */
+  state: AgentState | null;
+  paused: boolean;
+  /** may change the switch and level (admins) */
+  canEdit: boolean;
+  /** the small line at the bottom, e.g. what it runs on */
+  note: string;
+  onToggle: () => void;
+  onLevel: (l: Level) => void;
+  onActivity: () => void;
+  children?: ReactNode;
+};
+
+function AgentCard({ agent, state, paused, canEdit, note, onToggle, onLevel, onActivity, children }: CardProps) {
+  const a = AGENTS.find((x) => x.key === agent)!;
+  const m = META[agent];
+  const on = !!state?.enabled;
+  const pill = !state ? 'loading' : paused ? 'paused' : on ? 'on' : 'off';
+  const hid = 'agx-h-' + agent;
+  return (
+    <article id={'agent-' + agent} className={'agx-card ' + m.tone + (pill === 'on' || pill === 'loading' ? '' : ' dim')} aria-labelledby={hid}>
+      <div className="agx-top">
+        <span className="agx-ic" aria-hidden="true">
+          <Ic n={m.icon} size={22} />
+        </span>
+        <div className="agx-id">
+          <h3 id={hid}>{a.name}</h3>
+          <div className="agx-meta">
+            <StatusPill state={pill} />
+            <span className="agx-scope">{a.client ? 'Can reply to clients' : 'Team only'}</span>
+          </div>
+        </div>
+        <Switch
+          on={on && !paused}
+          disabled={paused || !canEdit || !state}
+          label={(on ? 'Turn off ' : 'Turn on ') + a.name + (canEdit ? '' : ' (admins only)')}
+          onClick={onToggle}
+        />
+      </div>
+      <p className="agx-desc">{m.blurb}</p>
+      <ul className="agx-facts">
+        {m.facts.map(([i, t], k) => (
+          <li key={k}>
+            <Ic n={i} size={15} />
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
+      {state && (
+        <LevelSeg
+          agent={agent}
+          value={state.level}
+          options={LEVELS.map(([l]) => l).filter((l) => !(a.client && l === 'act'))}
+          disabled={paused || !canEdit}
+          onPick={onLevel}
+        />
+      )}
+      {children}
+      <div className="agx-foot">
+        <span>
+          <Ic n="ai" size={13} /> {note}
+        </span>
+        <button type="button" className="btn sm ghost" onClick={onActivity}>
+          <Ic n="recent" size={14} /> Activity
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/** The Away assistant's "Teach and test": opens inside its card. */
+function TeachSection({ ws, canTeach }: { ws: string; canTeach: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={'agx-teach' + (open ? ' open' : '')}>
+      <button type="button" className="agx-teachbtn" aria-expanded={open} aria-controls="agx-teach-body" onClick={() => setOpen(!open)}>
+        <span className="agx-teachic" aria-hidden="true">
+          <Ic n="edit" size={15} />
+        </span>
+        <span className="x">
+          <b>Teach and test</b>
+          <small>What it says, what it knows, and a safe place to try it</small>
+        </span>
+        <Ic n="caret" size={16} className="agx-caret" />
+      </button>
+      {open && (
+        <div id="agx-teach-body" className="agx-teachbody">
+          {canTeach ? <TeachPanel ws={ws} /> : <p className="agx-help agx-pad">Only workspace admins can teach the assistant. Ask an admin to add your team’s hours, FAQs and tone here.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const fmtTime = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+function dayLabel(d: Date) {
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((start(new Date()) - start(d)) / 86400000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+}
+
+/** Everything the agents did (and every change to them), newest first, grouped by day. */
+function Activity({ items, filter, setFilter, onOpen }: { items: Item[] | null; filter: AgentKey | 'all'; setFilter: (f: AgentKey | 'all') => void; onOpen?: (conv: string) => void }) {
+  const [all, setAll] = useState(false);
+  const list = (items ?? []).filter((e) => filter === 'all' || e.agent === filter);
+  const shown = all ? list : list.slice(0, 20);
+  const groups: { day: string; items: Item[] }[] = [];
+  for (const e of shown) {
+    const day = dayLabel(e.at);
+    const g = groups[groups.length - 1];
+    if (g && g.day === day) g.items.push(e);
+    else groups.push({ day, items: [e] });
+  }
+  const filters: [AgentKey | 'all', string][] = [['all', 'Everything'], ...AGENTS.map((a) => [a.key, a.name] as [AgentKey, string])];
+  return (
+    <section id={ACTIVITY_ID} className="agx-act" aria-labelledby="agx-act-h">
+      <div className="agx-acthd">
+        <div className="x">
+          <h3 id="agx-act-h">Activity</h3>
+          <p>Everything the agents do, and every change to them. Each one only sees what the person using it can see.</p>
+        </div>
+        <div className="agx-filter" role="group" aria-label="Show activity for">
+          {filters.map(([k, n]) => (
+            <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!items ? (
+        <p className="agx-help agx-pad">Loading activity…</p>
+      ) : !list.length ? (
+        <div className="agx-empty">
+          <span aria-hidden="true">
+            <Ic n="recent" size={20} />
+          </span>
+          <b>Nothing yet</b>
+          <p>{filter === 'all' ? 'When an agent replies, summarises or is changed, it shows up here with a link to the conversation.' : `Nothing from the ${agentLabel(filter)} yet.`}</p>
+        </div>
+      ) : (
+        <>
+          {groups.map((g) => (
+            <div key={g.day}>
+              <div className="agx-day">{g.day}</div>
+              <ol className="agx-tl">
+                {g.items.map((e) => (
+                  <li key={e.id} className={'agx-ev ' + agentTone(e.agent)}>
+                    <span className="agx-evic" aria-hidden="true">
+                      <Ic n={agentIcon(e.agent)} size={15} />
+                    </span>
+                    <div className="agx-evx">
+                      <div className="t">
+                        <b>{agentLabel(e.agent)}</b>
+                        <time dateTime={e.at.toISOString()}>{fmtTime(e.at)}</time>
+                        {e.sources > 0 && <span>· {e.sources} source{e.sources === 1 ? '' : 's'}</span>}
+                      </div>
+                      <p>{e.action}</p>
+                      {e.conv && onOpen && (
+                        <button type="button" className="agx-open" onClick={() => onOpen(e.conv!)}>
+                          Open conversation <Ic n="chevron" size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+          {list.length > shown.length && (
+            <div className="agx-more">
+              <button type="button" className="btn sm" onClick={() => setAll(true)}>
+                Show {list.length - shown.length} more
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+type BoardProps = {
+  /** settings have loaded */
+  loaded: boolean;
+  /** may change agents (workspace admins; the database checks too) */
+  admin: boolean;
+  paused: boolean;
+  state: (k: AgentKey) => AgentState | null;
+  note: (k: AgentKey) => string;
+  onPause: () => void;
+  onToggle: (k: AgentKey) => void;
+  onLevel: (k: AgentKey, l: Level) => void;
+  log: Item[] | null;
+  onOpen?: (conv: string) => void;
+  /** the workspace, for teaching the assistant ('demo' in the prototype) */
+  ws: string;
+};
+
+/** The agents page body, shared by the live and demo pages. */
+function AgentsBoard({ loaded, admin, paused, state, note, onPause, onToggle, onLevel, log, onOpen, ws }: BoardProps) {
+  const [filter, setFilter] = useState<AgentKey | 'all'>('all');
+  // arriving from the sidebar on another page (/agents#agent-…): show that agent or the activity
+  useEffect(() => {
+    if (!loaded) return;
+    const id = location.hash.slice(1);
+    if (id) scrollToId(id, false);
+  }, [loaded]);
+  const showActivity = (k: AgentKey) => {
+    setFilter(k);
+    scrollToId(ACTIVITY_ID);
+  };
+  return (
+    <div className="pg agx">
+      <section className="agx-head" aria-labelledby="agx-title">
+        <div className="agx-hd">
+          <h2 id="agx-title">AI agents</h2>
+          <p>Two helpers that work alongside your team.</p>
+        </div>
+        <div className={'agx-pause' + (paused ? ' on' : '')} title={admin ? undefined : 'Only admins can pause AI'}>
+          <span className="agx-pauseic" aria-hidden="true">
+            <Ic n="pause" size={16} />
+          </span>
+          <span className="x">
+            <b>{paused ? 'All AI paused' : 'Pause all AI'}</b>
+            <small>{admin ? 'Stops both agents for everyone' : 'Admins only'}</small>
+          </span>
+          <Switch on={paused} disabled={!admin || !loaded} label="Pause all AI" onClick={onPause} />
+        </div>
+      </section>
+      {paused && (
+        <div className="agx-banner" role="status">
+          <Ic n="pause" size={18} />
+          <div>
+            <b>All AI is paused for everyone.</b> <span>Both agents keep their settings and pick up again when an admin resumes them.</span>
+          </div>
+          {admin && (
+            <button type="button" className="btn sm" onClick={onPause}>
+              Resume
+            </button>
+          )}
+        </div>
+      )}
+      <div className="agx-grid">
+        {AGENTS.map((a) => (
+          <AgentCard
+            key={a.key}
+            agent={a.key}
+            state={loaded ? state(a.key) : null}
+            paused={paused}
+            canEdit={admin && loaded}
+            note={note(a.key)}
+            onToggle={() => onToggle(a.key)}
+            onLevel={(l) => onLevel(a.key, l)}
+            onActivity={() => showActivity(a.key)}
+          >
+            {a.key === 'away_assistant' && <TeachSection ws={ws} canTeach={admin} />}
+          </AgentCard>
+        ))}
+      </div>
+      <Activity items={log} filter={filter} setFilter={setFilter} onOpen={onOpen} />
+      <RuleBoxes />
+    </div>
+  );
+}
 
 export function AgentsPage() {
   return backendOn ? <LiveAgentsPage /> : <DemoAgentsPage />;
 }
 
-/** Backend mode: real settings. Admins switch agents, set levels and pause all AI; everyone sees the log. */
+const activityButton = (
+  <button type="button" className="btn sm" onClick={() => scrollToId(ACTIVITY_ID)}>
+    <Ic n="recent" size={15} /> Activity
+  </button>
+);
+
+/** Backend mode: real settings. Admins switch agents, set levels and pause all AI; everyone sees the activity. */
 function LiveAgentsPage() {
-  const { s, toast } = useSeek();
+  const { s, toast, update } = useSeek();
+  const router = useRouter();
   const ws = s.orgId ?? null;
   const [admin, setAdmin] = useState(false);
   const [data, setData] = useState<{ settings: Map<AgentKey, AgentState>; paused: boolean } | null>(null);
-  const [logOf, setLogOf] = useState<AgentKey | 'all' | null>(null);
-  const [log, setLog] = useState<LogEntry[] | null>(null);
-  const [teaching, setTeaching] = useState<AgentKey | null>(null);
+  const [log, setLog] = useState<Item[] | null>(null);
   const reload = async () => {
     if (!ws) return;
-    const d = await loadAgents(ws);
+    const [d, l] = await Promise.all([loadAgents(ws), agentLog(ws, 'all')]);
     if (d) setData(d);
+    setLog((l ?? []).map((e) => ({ id: e.id, agent: e.agent, at: new Date(e.at), action: e.action, conv: e.conv, sources: e.sources.length })));
   };
   useEffect(() => {
     void currentAccount().then((a) => setAdmin(!!a?.workspace && ['owner', 'admin'].includes(a.workspace.role)));
     void reload();
   }, [ws]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!logOf || !ws) return;
-    setLog(null);
-    void agentLog(ws, logOf).then((l) => setLog(l ?? []));
-  }, [logOf, ws]);
 
   const pa = !!data?.paused;
-  const running = data ? AGENTS.filter((a) => data.settings.get(a.key)?.enabled).length : 0;
-  const onMap = Object.fromEntries(AGENTS.map((a) => [a.key, data?.settings.get(a.key)?.enabled ?? a.on])) as Record<AgentKey, boolean>;
-  // arriving from the sidebar on another page (/agents#agent-…): show that agent
-  useEffect(() => {
-    if (!data) return;
-    const id = location.hash.slice(1);
-    if (!id) return;
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ block: 'center' });
-      el.classList.add('flash');
-    }
-  }, [!!data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stateOf = (k: AgentKey): AgentState => {
+    const d = AGENTS.find((a) => a.key === k)!;
+    return data?.settings.get(k) ?? { enabled: d.on, level: d.level };
+  };
+  const onMap = Object.fromEntries(AGENTS.map((a) => [a.key, stateOf(a.key).enabled])) as Record<AgentKey, boolean>;
   const change = async (key: AgentKey, next: AgentState, msg: string) => {
     if (!ws) return;
     const err = await setAgent(ws, key, next.enabled, next.level);
     toast(err ?? msg);
     if (!err) await reload();
   };
+  const name = (k: AgentKey) => AGENTS.find((a) => a.key === k)!.name;
 
   return (
-    <Shell active="agents" side={<AppsSide active="agents" on={onMap} paused={pa} onLog={() => setLogOf('all')} />}>
-      <MainHeader
-        title="AI agents"
-        sub="Each agent follows the same hard rules, keeps a log, and can be switched off."
-        right={
-          <button type="button" className="btn sm" onClick={() => setLogOf('all')}>
-            <Ic n="recent" size={15} /> Agent log
-          </button>
-        }
+    <Shell active="agents" side={<AppsSide active="agents" on={onMap} paused={pa} />}>
+      <MainHeader title="AI agents" sub="Each agent follows the same hard rules, keeps a log, and can be switched off." right={activityButton} />
+      <AgentsBoard
+        loaded={!!data}
+        admin={admin}
+        paused={pa}
+        state={stateOf}
+        note={() => 'Runs on Gemini (free tier, for testing)'}
+        onPause={async () => {
+          if (!ws) return;
+          const err = await setAiPaused(ws, !pa);
+          toast(err ?? (pa ? 'AI resumed' : 'All AI paused for everyone'));
+          if (!err) await reload();
+        }}
+        onToggle={(k) => {
+          const st = stateOf(k);
+          void change(k, { ...st, enabled: !st.enabled }, name(k) + (st.enabled ? ' turned off' : ' turned on'));
+        }}
+        onLevel={(k, l) => void change(k, { ...stateOf(k), level: l }, name(k) + ': ' + levelName(l))}
+        log={log}
+        onOpen={async (conv) => {
+          const route = await openConversation(conv, update, s.meId ?? null);
+          router.push(route);
+        }}
+        ws={ws ?? ''}
       />
-      <div className="pg">
-        <div className="intro">
-          <div>
-            <h2>Your agents</h2>
-            <p>{data ? `${pa ? 0 : running} of ${AGENTS.length} switched on${pa ? ' · all paused' : ''}` : 'Loading…'}</p>
-          </div>
-          <div className={'pause' + (pa ? ' on' : '')} title={admin ? undefined : 'Only admins can change agents'}>
-            <div>
-              <b>{pa ? 'All AI paused' : 'Pause all AI'}</b>
-              <small>admins only</small>
-            </div>
-            <Switch
-              on={pa}
-              danger
-              disabled={!admin || !data}
-              label="Pause all AI"
-              onClick={async () => {
-                if (!ws) return;
-                const err = await setAiPaused(ws, !pa);
-                toast(err ?? (pa ? 'AI resumed' : 'All AI paused for everyone'));
-                if (!err) await reload();
-              }}
-            />
-          </div>
-        </div>
-        <div className="banner v" style={{ margin: 0 }}>
-          <Ic n="ai" size={14} />{' '}
-          <span>
-            The Summariser, Task suggester and Away assistant are live, running on Google Gemini’s free tier while you test. Each one
-            only sees what the person using it can see, and everything it does is in the log.
-          </span>
-        </div>
-        {pa && (
-          <div className="banner gold" style={{ margin: 0 }}>
-            <Ic n="pause" /> <span>All AI is paused for everyone. Agents keep their settings and resume when you turn this off.</span>
-          </div>
-        )}
-        <div className="ag">
-          {AGENTS.map((a) => {
-            const st = data?.settings.get(a.key) ?? { enabled: a.on, level: a.level };
-            return (
-              <div key={a.key} id={'agent-' + a.key} className={'agc' + (!st.enabled || pa ? ' off' : '')}>
-                <div className="ct">
-                  <span className="ic"><Ic n="ai" size={18} /></span>
-                  <div>
-                    <b>{a.name}</b>
-                    <small>{a.does}</small>
-                    {a.key === 'away_assistant' && (
-                      <small>
-                        For a client: open the client, then Space settings → AI agents. With clients it never promises dates, prices or scope. This switch turns it off everywhere.
-                      </small>
-                    )}
-                  </div>
-                  <Switch
-                    on={st.enabled && !pa}
-                    disabled={pa || !admin || !data}
-                    label={'Turn ' + a.name + (st.enabled ? ' off' : ' on')}
-                    onClick={() => void change(a.key, { ...st, enabled: !st.enabled }, a.name + (st.enabled ? ' turned off' : ' turned on'))}
-                  />
-                </div>
-                <div className="tg">
-                  {admin ? (
-                    <select
-                      className="inp"
-                      style={{ width: 'auto', height: 28, fontSize: 14, padding: '0 8px' }}
-                      aria-label={'Permission level for ' + a.name}
-                      value={st.level}
-                      disabled={pa || !data}
-                      onChange={(e) => void change(a.key, { ...st, level: e.target.value as Level }, a.name + ': ' + levelName(e.target.value as Level))}
-                    >
-                      {LEVELS.filter(([l]) => !(a.client && l === 'act')).map(([l, n]) => (
-                        <option key={l} value={l}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span className="tag ai">{levelName(st.level)}</span>
-                  )}
-                  <span className={'tag' + (a.client ? ' gold' : '')}>{a.client ? 'Client-visible only' : 'Team side'}</span>
-                </div>
-                <div className="rules">
-                  <span>Never reads Team notes</span>
-                  <span>Never approves</span>
-                  <span>Shows sources</span>
-                  <span>Posts via What reaches clients</span>
-                </div>
-                <div className="ft">
-                  <span>{pa ? 'Paused' : !st.enabled ? 'Off' : RUNNING.includes(a.key) ? (a.key === 'retainer_watch' ? 'Running · watches logged hours (no AI)' : 'Running on Gemini (free, for testing)') : a.needs ? 'Needs ' + a.needs : 'Coming soon'}</span>
-                  {a.key === 'away_assistant' && admin && (
-                    <button type="button" className="btn sm" onClick={() => setTeaching(a.key)}>
-                      <Ic n="edit" size={14} /> Teach
-                    </button>
-                  )}
-                  <button type="button" className="btn sm" onClick={() => setLogOf(a.key)}>
-                    Log
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <RuleBoxes />
-      </div>
-      {teaching && ws && <TeachDialog ws={ws} agent={teaching} onClose={() => setTeaching(null)} />}
-      {logOf && (
-        <>
-          <div className="scrim" style={{ background: 'rgba(28,14,28,.3)' }} onClick={() => setLogOf(null)}></div>
-          <aside className="drawer" role="dialog" aria-label="Agent log">
-            <div className="ph">
-              <div style={{ flex: 1 }}>
-                <b>{logOf === 'all' ? 'All agents' : AGENTS.find((a) => a.key === logOf)?.name} · log</b>
-                <small>Every action and change, with sources</small>
-              </div>
-              <button type="button" className="x" onClick={() => setLogOf(null)} aria-label="Close log">
-                <Ic n="close" size={16} />
-              </button>
-            </div>
-            <div className="pb">
-              {!log ? (
-                <p className="sub">Loading…</p>
-              ) : !log.length ? (
-                <div className="empty">Nothing yet. Changes to agents, and everything they do once running, are logged here.</div>
-              ) : (
-                <div className="log">
-                  {log.map((e) => (
-                    <div key={e.id}>
-                      <small>
-                        {new Date(e.at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                        {logOf === 'all' ? ' · ' + (e.agent === 'all' ? 'All AI' : (AGENTS.find((a) => a.key === e.agent)?.name ?? e.agent)) : ''}
-                      </small>
-                      <b style={{ fontWeight: 600 }}>{e.action}</b>
-                      {e.sources.length > 0 && <small>Sources: {e.sources.join(', ')}</small>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </aside>
-        </>
-      )}
     </Shell>
   );
 }
@@ -312,178 +526,73 @@ function RuleBoxes() {
   );
 }
 
+/** The prototype's sample activity (minutes ago, so it always reads as recent). */
+const DEMO_LOG: [AgentKey | 'all', number, string, number][] = [
+  ['summariser', 35, 'Summarised #launch-squad for Ahsan', 9],
+  ['away_assistant', 11 * 60, 'Replied to Chris in Hollow & Bright · Client chat while the team was away', 1],
+  ['summariser', 26 * 60, 'Summarised Hollow & Bright · Team notes for Syed', 14],
+  ['away_assistant', 27 * 60, 'Replied in #general to Priya (asked directly)', 1],
+  ['all', 3 * 24 * 60, 'All AI resumed by Ahsan', 0],
+];
+
+/** Prototype mode (no backend): the same page on sample data, saved in this browser. */
 function DemoAgentsPage() {
-  const { s, ui, update, setUI, toast } = useSeek();
+  const { s, update, toast } = useSeek();
   const pa = s.pauseAll;
-  const [teaching, setTeaching] = useState(false);
+  const [log, setLog] = useState<Item[] | null>(null);
+  // built after mount so the server render and the browser agree on the times
+  useEffect(() => {
+    const now = Date.now();
+    setLog(DEMO_LOG.map(([agent, ago, action, sources], i) => ({ id: i, agent, at: new Date(now - ago * 60000), action, conv: null, sources })));
+  }, []);
+  const def = (k: AgentKey) => AGENTS.find((a) => a.key === k)!;
+  const find = (k: AgentKey) => s.agents.find((a) => a.n === def(k).name);
+  const stateOf = (k: AgentKey): AgentState => {
+    const a = find(k);
+    return a ? { enabled: a.on, level: LEVELS.find((l) => l[1] === a.lv)?.[0] ?? def(k).level } : { enabled: def(k).on, level: def(k).level };
+  };
+  const edit = (k: AgentKey, fn: (a: { on: boolean; lv: string }) => void) =>
+    update((d) => {
+      let a = d.agents.find((x) => x.n === def(k).name);
+      if (!a) {
+        a = { n: def(k).name, d: def(k).does, lv: levelName(def(k).level), sc: def(k).client ? 'Client-visible only' : 'Team side', on: def(k).on, st: '' };
+        d.agents.push(a);
+      }
+      fn(a);
+    });
+  const onMap = Object.fromEntries(AGENTS.map((a) => [a.key, stateOf(a.key).enabled])) as Record<AgentKey, boolean>;
 
   return (
-    <Shell active="agents" side={<AppsSide active="agents" />}>
-      <MainHeader
-        title="AI agents"
-        sub="Each agent follows the same hard rules, keeps a log, and can be switched off."
-        right={
-          backendOn ? undefined : (
-            <button type="button" className="btn sm" onClick={() => setUI({ logOf: 'All agents' })}>
-              Agent log
-            </button>
-          )
-        }
+    <Shell active="agents" side={<AppsSide active="agents" on={onMap} paused={pa} />}>
+      <MainHeader title="AI agents" sub="Each agent follows the same hard rules, keeps a log, and can be switched off." right={activityButton} />
+      <AgentsBoard
+        loaded
+        admin
+        paused={pa}
+        state={stateOf}
+        note={(k) => find(k)?.st || 'Sample data'}
+        onPause={() => {
+          update((d) => {
+            d.pauseAll = !d.pauseAll;
+          });
+          toast(pa ? 'AI resumed' : 'All AI paused');
+        }}
+        onToggle={(k) => {
+          const on = stateOf(k).enabled;
+          edit(k, (a) => {
+            a.on = !on;
+          });
+          toast(def(k).name + (on ? ' turned off' : ' turned on'));
+        }}
+        onLevel={(k, l) => {
+          edit(k, (a) => {
+            a.lv = levelName(l);
+          });
+          toast(def(k).name + ': ' + levelName(l));
+        }}
+        log={log}
+        ws="demo"
       />
-      <div className="pg">
-        {backendOn ? (
-          <>
-            <div className="intro">
-              <div>
-                <h2>Your agents</h2>
-                <p>Adding AI agents arrives in a later update.</p>
-              </div>
-              <span className="tag">Coming soon</span>
-            </div>
-            <div className="empty">No AI agents yet. Agents you add will show here, each with its own log and an off switch.</div>
-          </>
-        ) : (
-        <>
-        <div className="intro">
-          <div>
-            <h2>Your agents</h2>
-            <p>
-              {s.agents.filter((a) => a.on && !pa).length} of {s.agents.length} running
-            </p>
-          </div>
-          <div className={'pause' + (pa ? ' on' : '')}>
-            <div>
-              <b>{pa ? 'All AI paused' : 'Pause all AI'}</b>
-              <small>admins only</small>
-            </div>
-            <Switch
-              on={pa}
-              danger
-              label="Pause all AI"
-              onClick={() => {
-                update((d) => {
-                  d.pauseAll = !d.pauseAll;
-                });
-                toast(pa ? 'AI resumed' : 'All AI paused');
-              }}
-            />
-          </div>
-        </div>
-        {pa && (
-          <div className="banner gold" style={{ margin: 0 }}>
-            <Ic n="pause" /> <span>All AI is paused for everyone. Agents keep their settings and resume when you turn this off.</span>
-          </div>
-        )}
-        <div className="ag">
-          {s.agents.map((a, i) => (
-            <div key={a.n} className={'agc' + (!a.on || pa ? ' off' : '')}>
-              <div className="ct">
-                <span className="ic"><Ic n="ai" size={18} /></span>
-                <div>
-                  <b>{a.n}</b>
-                  <small>{a.d}</small>
-                </div>
-                <Switch
-                  on={a.on && !pa}
-                  disabled={pa}
-                  label={'Turn ' + a.n + (a.on ? ' off' : ' on')}
-                  onClick={() => {
-                    update((d) => {
-                      d.agents[i].on = !d.agents[i].on;
-                    });
-                    toast(a.n + (a.on ? ' turned off' : ' turned on'));
-                  }}
-                />
-              </div>
-              <div className="tg">
-                <span className="tag ai">{a.lv}</span>
-                <span className={'tag' + (a.sc.startsWith('Client') ? ' gold' : '')}>{a.sc}</span>
-              </div>
-              <div className="rules">
-                <span>Never reads Team notes</span>
-                <span>Never approves</span>
-                <span>Shows sources</span>
-                <span>Posts via What reaches clients</span>
-              </div>
-              <div className="ft">
-                <span>{pa ? 'Paused' : a.on ? a.st : 'Off'}</span>
-                {a.n === 'Away assistant' && (
-                  <button type="button" className="btn sm" onClick={() => setTeaching(true)}>
-                    <Ic n="edit" size={14} /> Teach
-                  </button>
-                )}
-                <button type="button" className="btn sm" onClick={() => setUI({ logOf: a.n })}>
-                  Log
-                </button>
-              </div>
-            </div>
-          ))}
-          <div className="agc later">
-            <span className="tag">Later</span>
-            <b style={{ fontSize: 15.5, color: 'var(--ink)' }}>Build your own agent</b>
-            <small>Type, instructions, data, permissions, dry test.</small>
-          </div>
-        </div>
-        </>
-        )}
-        <div className="rulebox">
-          <div className="card">
-            <div className="ct">
-              <b>Hard rules</b>
-              <span className="tag">Always on</span>
-            </div>
-            <ul>
-              <li>Never reads Team notes when talking to a client</li>
-              <li>Never approves, prices or promises dates</li>
-              <li>Always shows its sources</li>
-              <li>Posts to clients only through What reaches clients</li>
-            </ul>
-          </div>
-          <div className="card">
-            <div className="ct">
-              <b>Permission levels</b>
-            </div>
-            {[
-              ['Suggest only', 'Shows a suggestion; a person acts.'],
-              ['Asks before acting', 'Prepares the action; a person approves.'],
-              ['Acts', 'Acts on its own inside the rules, and logs it.'],
-            ].map(([a, b]) => (
-              <div key={a} className="lv">
-                <b>{a}</b>
-                <span>{b}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      {ui.logOf && !backendOn && (
-        <>
-          <div className="scrim" style={{ background: 'rgba(28,14,28,.3)' }} onClick={() => setUI({ logOf: null })}></div>
-          <aside className="drawer" role="dialog" aria-label={ui.logOf + ' log'}>
-            <div className="ph">
-              <div style={{ flex: 1 }}>
-                <b>{ui.logOf} · log</b>
-                <small>Every action, with sources</small>
-              </div>
-              <button type="button" className="x" onClick={() => setUI({ logOf: null })} aria-label="Close log">
-                <Ic n="close" size={16} />
-              </button>
-            </div>
-            <div className="pb">
-              <div className="log">
-                {LOG.map(([t, a, b]) => (
-                  <div key={t}>
-                    <small>{t}</small>
-                    <b style={{ fontWeight: 600 }}>{a}</b>
-                    <small>{b}</small>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </aside>
-        </>
-      )}
-      {teaching && <TeachDialog ws="demo" agent="away_assistant" onClose={() => setTeaching(false)} />}
     </Shell>
   );
 }
@@ -675,7 +784,7 @@ export function AppsPage() {
   );
 }
 
-/** Teach the assistant: how to reply (instructions) and what it can answer from (knowledge). Admins only. */
+/** A starting point for teaching the Away assistant (replaces what is written, after asking). */
 const TEMPLATE = (org: string) => ({
   instructions: [
     `You represent ${org || 'our agency'}. Reply like our account manager: friendly, confident and brief.`,
@@ -699,136 +808,170 @@ const TEMPLATE = (org: string) => ({
   ].join('\n'),
 });
 
-function TeachDialog({ ws, agent, onClose }: { ws: string; agent: AgentKey; onClose: () => void }) {
+
+const MAX_INS = 4000;
+const MAX_KN = 20000;
+
+/** "1,234 / 4,000", amber near the limit. */
+function Counter({ n, max, id }: { n: number; max: number; id: string }) {
+  return (
+    <span id={id} className={'agx-count' + (n > max * 0.9 ? ' near' : '')}>
+      {n.toLocaleString()} / {max.toLocaleString()}
+    </span>
+  );
+}
+
+/** Teach the assistant (how to reply, what it knows) and try it, inside its card. Admins only (the database checks). */
+function TeachPanel({ ws }: { ws: string }) {
   const { s, toast } = useSeek();
   const [ask, confirmDialog] = useConfirm();
   const [v, setV] = useState<{ instructions: string; knowledge: string } | null>(null);
+  const [saved, setSaved] = useState<{ instructions: string; knowledge: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [asking, setAsking] = useState(false);
   const [answer, setAnswer] = useState<{ q: string; text?: string; error?: string } | null>(null);
+  useEffect(() => {
+    void loadTraining(ws, 'away_assistant')
+      .catch(() => ({ instructions: '', knowledge: '' }))
+      .then((t) => {
+        setV(t);
+        setSaved(t);
+      });
+  }, [ws]);
+  const dirty = !!v && !!saved && (v.instructions !== saved.instructions || v.knowledge !== saved.knowledge);
   const tryIt = async () => {
-    if (!v || !q.trim()) return;
+    if (!v || !q.trim() || asking) return;
+    const question = q.trim();
     setAsking(true);
-    const r = await previewAssistant(ws, q.trim(), v.instructions, v.knowledge).catch(() => ({ error: 'In the demo the assistant can’t answer. It does in the live app.' }));
+    setAnswer({ q: question });
+    const r = await previewAssistant(ws, question, v.instructions, v.knowledge).catch(() => ({ error: 'In the demo the assistant can’t answer. It does in the live app.' }));
     setAsking(false);
-    setAnswer({ q: q.trim(), ...r });
+    setAnswer({ q: question, ...r });
+    setQ('');
   };
   const useTemplate = async () => {
     if (!v) return;
-    const t = TEMPLATE(s.ws.name);
     if ((v.instructions.trim() || v.knowledge.trim()) && !(await ask({ title: 'Use the template?', body: 'It replaces what is written now.', confirm: 'Replace' }))) return;
-    setV(t);
+    setV(TEMPLATE(s.ws.name));
   };
-  useEffect(() => {
-    void loadTraining(ws, agent)
-      .catch(() => ({ instructions: '', knowledge: '' }))
-      .then(setV);
-  }, [ws, agent]);
   const save = async () => {
     if (!v) return;
+    const next = { instructions: v.instructions.trim(), knowledge: v.knowledge.trim() };
     setBusy(true);
-    const err = await saveTraining(ws, agent, v.instructions.trim(), v.knowledge.trim()).catch(() => null);
+    const err = await saveTraining(ws, 'away_assistant', next.instructions, next.knowledge).catch(() => null);
     setBusy(false);
     toast(err ?? 'Saved. The assistant uses this from its next reply');
-    if (!err) onClose();
+    if (!err) {
+      setV(next);
+      setSaved(next);
+    }
   };
+  if (!v) return <p className="agx-help agx-pad">Loading what it knows…</p>;
   return (
-    <Modal
-      title="Teach the assistant"
-      icon={<Ic n="ai" />}
-      onClose={onClose}
-      width={760}
-      footer={
-        <>
-          <button type="button" className="btn" onClick={onClose}>
-            Cancel
+    <>
+      <div className="agx-tptop">
+        <p>It also knows who is in the channel, their working hours and when they were last active, so it can say when you’ll be back.</p>
+        <button type="button" className="btn sm" onClick={() => void useTemplate()}>
+          <Ic n="compose" size={14} /> Start from a template
+        </button>
+      </div>
+      <div className="fld">
+        <div className="agx-flbl">
+          <label htmlFor="agx-ins">How it should reply</label>
+          <Counter n={v.instructions.length} max={MAX_INS} id="agx-ins-n" />
+        </div>
+        <p id="agx-ins-help" className="agx-help">
+          Tone, your working hours, and what to say when something is urgent.
+        </p>
+        <textarea
+          id="agx-ins"
+          className="inp"
+          rows={4}
+          maxLength={MAX_INS}
+          aria-describedby="agx-ins-help agx-ins-n"
+          placeholder={'e.g. Be friendly and brief. Our hours are Mon–Fri 9:00–18:00 (Lahore). For urgent issues tell people to email support@yourcompany.com.'}
+          value={v.instructions}
+          onChange={(e) => setV({ ...v, instructions: e.target.value })}
+        />
+      </div>
+      <div className="fld">
+        <div className="agx-flbl">
+          <label htmlFor="agx-kn">What it knows</label>
+          <Counter n={v.knowledge.length} max={MAX_KN} id="agx-kn-n" />
+        </div>
+        <p id="agx-kn-help" className="agx-help">
+          Facts and FAQs. It only answers from this; for anything else it says the team will get back to them.
+        </p>
+        <textarea
+          id="agx-kn"
+          className="inp"
+          rows={8}
+          maxLength={MAX_KN}
+          aria-describedby="agx-kn-help agx-kn-n"
+          placeholder={'Facts and answers it can give, e.g.\n- Homepage launch: Friday 11:00\n- Revisions: 2 rounds are included\n- Invoices are sent on the 1st of each month'}
+          value={v.knowledge}
+          onChange={(e) => setV({ ...v, knowledge: e.target.value })}
+        />
+      </div>
+      <div className="agx-tpact">
+        <span className="agx-saved" aria-live="polite">
+          {dirty ? 'Unsaved changes' : 'Saved'}
+        </span>
+        <button type="button" className="btn sm" disabled={!dirty || busy} onClick={() => saved && setV(saved)}>
+          Discard
+        </button>
+        <button type="button" className="btn sm pri" disabled={!dirty || busy} onClick={() => void save()}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+      <div className="agx-try">
+        <div className="hd">
+          <b>Try it</b>
+          <small>Ask what a client or teammate might ask. It uses what’s written above, even before you save. Nothing is posted.</small>
+        </div>
+        <form
+          className="agx-tryrow"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void tryIt();
+          }}
+        >
+          <label htmlFor="agx-q" className="sr-only">
+            Question for the assistant
+          </label>
+          <input id="agx-q" className="inp" placeholder="e.g. How many revisions do we get?" value={q} maxLength={1000} onChange={(e) => setQ(e.target.value)} />
+          <button type="submit" className="btn pri" disabled={asking || !q.trim()}>
+            {asking ? 'Thinking…' : 'Ask'}
           </button>
-          <button type="button" className="btn pri" disabled={!v || busy} onClick={() => void save()}>
-            {busy ? 'Saving…' : 'Save'}
-          </button>
-        </>
-      }
-    >
-      <div className="mb">
-        {!v ? (
-          <p className="sub">Loading…</p>
-        ) : (
-          <>
-            <div className="teachtop">
-              <p>
-                The assistant replies in channels you add it to when nobody on the team is around, or when someone writes <b>@assistant</b>. It
-                also knows who is in the channel, their working hours and when they were last active, so it can say when you’ll be back.
-              </p>
-              <button type="button" className="btn sm" onClick={useTemplate}>
-                <Ic n="edit" size={14} /> Start from a template
-              </button>
+        </form>
+        {answer && (
+          <div className="agx-chat" aria-live="polite">
+            <div className="agx-msg me">
+              <div className="agx-bub">{answer.q}</div>
             </div>
-            <div className="fld">
-              <label htmlFor="t-ins">How it should reply</label>
-              <textarea
-                id="t-ins"
-                className="inp"
-                rows={4}
-                maxLength={4000}
-                placeholder={'e.g. Be friendly and brief. Our hours are Mon–Fri 9:00–18:00 (Lahore). For urgent issues tell people to email support@yourcompany.com.'}
-                value={v.instructions}
-                onChange={(e) => setV({ ...v, instructions: e.target.value })}
-              />
-            </div>
-            <div className="fld">
-              <label htmlFor="t-kn">What it knows</label>
-              <textarea
-                id="t-kn"
-                className="inp"
-                rows={9}
-                maxLength={20000}
-                placeholder={'Facts and answers it can give, e.g.\n- Homepage launch: Friday 11:00\n- Revisions: 2 rounds are included\n- Invoices are sent on the 1st of each month'}
-                value={v.knowledge}
-                onChange={(e) => setV({ ...v, knowledge: e.target.value })}
-              />
-              <em>{v.knowledge.length.toLocaleString()} / 20,000 characters. It only answers from this; anything else, it says the team will get back to them.</em>
-            </div>
-            <div className="tryit">
-              <div className="tryhd">
-                <b>Try it</b>
-                <small>Ask what a client or teammate might ask. It uses what’s written above, even before you save. Nothing is posted.</small>
-              </div>
-              <div className="tryrow">
-                <input
-                  className="inp"
-                  placeholder="e.g. When will the team be back? or How many revisions do we get?"
-                  value={q}
-                  maxLength={1000}
-                  onChange={(e) => setQ(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void tryIt();
-                    }
-                  }}
-                />
-                <button type="button" className="btn pri" disabled={asking || !q.trim()} onClick={() => void tryIt()}>
-                  {asking ? 'Thinking…' : 'Ask'}
-                </button>
-              </div>
-              {answer && (
-                <div className="tryans">
-                  <div className="tryq">
-                    <Avatar k="AH" size={26} />
-                    <span>{answer.q}</span>
-                  </div>
-                  <div className="trya">
-                    <Avatar k="AI" size={26} />
-                    {answer.error ? <span className="err">{answer.error}</span> : <div><RichText text={answer.text ?? ''} /></div>}
-                  </div>
+            <div className="agx-msg bot">
+              <Avatar k="AI" size={26} />
+              {asking ? (
+                <div className="agx-bub" aria-label="The assistant is writing">
+                  <span className="agx-typing" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </div>
+              ) : answer.error ? (
+                <div className="agx-bub err">{answer.error}</div>
+              ) : (
+                <div className="agx-bub">
+                  <RichText text={answer.text ?? ''} />
                 </div>
               )}
             </div>
-          </>
+          </div>
         )}
       </div>
       {confirmDialog}
-    </Modal>
+    </>
   );
 }

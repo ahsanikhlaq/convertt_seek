@@ -8,7 +8,7 @@ import { Ic } from './icons';
  * How a client space's tabs fit on wider screens: 1 always shows, 2 moves under More when the column is narrow,
  * 3 lives under More (the open tab always shows). Phones show them all in a strip that scrolls.
  */
-const TAB_TIER: Record<string, 1 | 2 | 3> = { 'Client chat': 1, 'Team notes': 1, Approvals: 1, Status: 2, Files: 2, 'Scope & hours': 3, Pins: 3, People: 3 };
+const TAB_TIER: Record<string, 1 | 2 | 3> = { 'Client chat': 1, 'Team notes': 1, Approvals: 1, Status: 2, Files: 2, Pins: 3, People: 3 };
 const tierOf = (t: string) => TAB_TIER[t] ?? 2;
 
 /** A client space's tabs: the main ones in a row, the rest under "More". */

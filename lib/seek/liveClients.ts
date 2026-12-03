@@ -10,7 +10,7 @@ import { markFirstPaint } from './firstPaint';
 import { guestFilter, setGuestSpaces, useGuestSpaces } from './guestSpaces';
 import { debounced, dropEcho, hydrateReactions, keepLocal, messageSinks, SEND_TIMEOUT_MS, settle, showSending } from './liveSync';
 import { mentionIds } from './liveNotes';
-import { askAwayAssistant, checkScope, setSenderSide } from './liveScope';
+import { askAwayAssistant, setSenderSide } from './liveScope';
 import { useSeek } from './store';
 
 /**
@@ -47,13 +47,9 @@ export type Space = {
   people: ClientPerson[];
   team: TeamMember[];
   steps: Step[];
-  /** team view only: the agreed scope (Scope guard checks client requests against it) */
-  scope?: string;
-  /** team view only: retainer hours per calendar month (null: no retainer) */
-  retainerHours?: number | null;
 };
 
-// user_id is null (and agent set) for a message written by an agent, e.g. Scope guard in Team notes
+// user_id is null (and agent set) for a message written by an agent, e.g. the Away assistant
 type Row = { id: number; space_id: string | null; lane: Lane | null; user_id: string | null; agent?: string | null; parent_id: number | null; body: string; created_at: string; files?: FileRef[]; card?: MessageCard | null; pinned_at?: string | null; edited_at?: string | null };
 const COLS = 'id, space_id, lane, user_id, agent, parent_id, body, created_at, files, card, pinned_at, edited_at';
 const people = (ids: (string | null)[]) => ids.filter((v): v is string => !!v);
@@ -172,22 +168,18 @@ export function useLiveClients(): LiveClients | null {
       if (side === 'team' && ws) q = q.eq('workspace_id', ws);
       return q;
     };
-    // the team also gets the agreed scope and retainer (Scope & hours); without them if the database is older
-    let { data, error } = await query(side === 'team' ? cols + ', scope, retainer_hours' : cols);
-    if (error && side === 'team') ({ data, error } = await query(cols));
+    const { data, error } = await query(cols);
     if (error) {
       toast('Couldn’t load clients. Check your connection');
       return;
     }
     type R = {
       id: string; name: string; project: string; code: string; color: string; status: Space['status']; reply_target: string; tone: string; never_mention: string[]; created_at: string;
-      scope?: string | null; retainer_hours?: number | string | null;
       client_people: { id: string; email: string; name: string; role: ClientRole; user_id: string | null; joined_at: string | null; invited_at: string; removed_at: string | null; can_invite?: boolean | null }[];
       client_team: { user_id: string; is_lead: boolean }[];
       client_steps: { id: string; kind: string; title: string; detail: string; side: 'client' | 'team'; position: number; done_at: string | null }[];
     };
     const list: Space[] = ((data ?? []) as unknown as R[]).map((r) => ({
-      ...(side === 'team' ? { scope: r.scope ?? '', retainerHours: r.retainer_hours == null ? null : Number(r.retainer_hours) } : {}),
       id: r.id,
       name: r.name,
       project: r.project,
@@ -371,13 +363,9 @@ export function useLiveClients(): LiveClients | null {
       }
       notifyOut();
       const r = data as Row;
-      // a client's request in Client chat: Scope guard checks it against the agreed scope (notes go to Team notes only),
-      // and the Away assistant may answer if it's on for this space and nobody on the team is available (both in the
-      // background; neither slows the send)
-      if (side === 'client' && ln === 'client') {
-        checkScope(r.id);
-        askAwayAssistant(r.id);
-      }
+      // a client's request in Client chat: the Away assistant may answer if it's on for this space and nobody on the
+      // team is available (in the background; it doesn't slow the send)
+      if (side === 'client' && ln === 'client') askAwayAssistant(r.id);
       update((d) => {
         const list = ((d.lc ||= {})[laneKey(space, ln)] ||= []);
         if (!list.some((m) => m.id === toUiId(r.id))) {

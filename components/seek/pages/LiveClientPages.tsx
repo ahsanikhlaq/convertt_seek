@@ -25,7 +25,6 @@ import { useApprovals } from '@/lib/seek/liveApprovals';
 import { spaceFiles, type SharedFile } from '@/lib/seek/liveFiles';
 import { Ic } from '../icons';
 import { SpaceHint, SpaceTabs } from '../SpaceChat';
-import { DraftUpdateDialog, ScopeHoursTab } from '../ScopeHours';
 import { useConfirm } from '../Dialogs';
 import { markRead, spaceUnreadCounts, viewingSpace } from '@/lib/seek/liveSync';
 import { flashMessage } from '@/lib/seek/liveDecisions';
@@ -70,7 +69,7 @@ export function LiveClientsPage({ scheduling, inviting }: { scheduling?: boolean
   return <TeamClients live={live} inviting={inviting} />;
 }
 
-const TABS: ClientTab[] = ['Client chat', 'Team notes', 'Status', 'Scope & hours', 'Approvals', 'Files', 'Pins', 'People'];
+const TABS: ClientTab[] = ['Client chat', 'Team notes', 'Status', 'Approvals', 'Files', 'Pins', 'People'];
 const ROLES: [ClientRole, string][] = [
   ['approver', 'Approver'],
   ['contributor', 'Contributor'],
@@ -170,7 +169,6 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
 
   const appr = useApprovals(sp?.id ?? null);
   const [scheduling, setScheduling] = useState(false);
-  const [drafting, setDrafting] = useState(false);
   const [newClient, setNewClient] = useState(!!inviting);
   const [settings, setSettings] = useState<SpaceSettingsTab | null>(null);
   // Add people (Slack Connect): the dialog, and the open channel's invitations (reloaded when people join)
@@ -423,8 +421,6 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
         <Checklist live={live} sp={sp} onEdit={() => setSettings('Checklist')} />
       </>
     );
-  } else if (tab === 'Scope & hours') {
-    body = <ScopeHoursTab key={sp.id} live={live} sp={sp} onDraft={() => setDrafting(true)} />;
   } else if (tab === 'Approvals') {
     body = (
       <ApprovalsTab
@@ -554,9 +550,6 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
             {/* AI for this client: catch up on the open lane, and the agents on this space (opens Space settings → AI agents) */}
             <SpaceCatchUp space={sp.id} lane={lane} name={sp.name} />
             <SpaceAgentsButton space={sp.id} ws={live.orgId} onOpen={() => setSettings('AI agents')} compact />
-            <button type="button" className="btn sm" onClick={() => setDrafting(true)} title="Draft weekly update (Status drafter)" aria-label="Draft update">
-              <Ic n="ai" /> <span className="hide-m hide-n">Draft update</span>
-            </button>
             <button type="button" className="btn sm" onClick={() => setScheduling(true)} title="Schedule a call" aria-label="Schedule a call">
               <Ic n="calendar" /> <span className="hide-m hide-n">Schedule</span>
             </button>
@@ -585,18 +578,6 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
           me={live.me}
           onClose={() => setScheduling(false)}
           onScheduled={(toClient) => setTab(toClient ? 'Client chat' : 'Team notes')}
-        />
-      )}
-      {drafting && (
-        <DraftUpdateDialog
-          live={live}
-          sp={sp}
-          readers={readers}
-          onClose={() => setDrafting(false)}
-          onSent={() => {
-            setDrafting(false);
-            setTab('Client chat');
-          }}
         />
       )}
       {newDialog}

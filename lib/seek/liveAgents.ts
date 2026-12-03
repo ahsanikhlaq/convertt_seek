@@ -4,11 +4,13 @@ import { sb } from './backend';
 
 /**
  * AI agent settings (backend mode): each agent's on/off and permission level, Pause all AI, and the agent log.
- * Only admins change them (the database checks). The agents run on the server (seek-ai, on the Gemini API) and,
- * for Retainer watch, in the database.
+ * Only admins change them (the database checks). The agents run on the server (seek-ai, on the Gemini API).
+ * Seek has two agents: the Away assistant and the Summariser ("Catch up"). Rows the database may still hold for
+ * agents that were removed are ignored.
  */
 
-export type AgentKey = 'summariser' | 'task_suggester' | 'away_assistant' | 'scope_guard' | 'retainer_watch' | 'status_drafter';
+export type AgentKey = 'away_assistant' | 'summariser';
+export const isAgentKey = (k: string): k is AgentKey => k === 'away_assistant' || k === 'summariser';
 export type Level = 'suggest' | 'ask' | 'act';
 
 export const LEVELS: [Level, string, string][] = [
@@ -18,14 +20,10 @@ export const LEVELS: [Level, string, string][] = [
 ];
 export const levelName = (l: Level) => LEVELS.find((x) => x[0] === l)?.[1] ?? l;
 
-/** The six agents from the spec, with their defaults. Client-visible ones never act on their own. */
-export const AGENTS: { key: AgentKey; name: string; does: string; level: Level; client: boolean; on: boolean; needs?: string }[] = [
-  { key: 'summariser', name: 'Summariser', does: 'Catch-up on a channel or /summarize, with links to every source.', level: 'suggest', client: false, on: true },
-  { key: 'task_suggester', name: 'Task suggester', does: 'Proposes tasks from messages. You accept or dismiss.', level: 'suggest', client: false, on: true },
-  { key: 'away_assistant', name: 'Away assistant', does: 'A channel member that replies when nobody on the team is around: answers from what you teach it, or says you’ll get back to them. It can also answer clients in Client chat, turned on per client in Space settings → AI agents (off by default).', level: 'ask', client: true, on: true },
-  { key: 'scope_guard', name: 'Scope guard', does: 'Checks client requests against each client’s agreed scope (Clients → Scope & hours) and, when one looks outside it, posts a note with a draft change request in Team notes. Never writes to the client.', level: 'suggest', client: false, on: true },
-  { key: 'retainer_watch', name: 'Retainer watch', does: 'Warns in Team notes when time logged on a client reaches 80% and 100% of its monthly retainer (Clients → Scope & hours).', level: 'suggest', client: false, on: true },
-  { key: 'status_drafter', name: 'Status drafter', does: 'Drafts the weekly client update from the last 7 days of Client chat (never Team notes). You edit it and send it yourself.', level: 'ask', client: true, on: false },
+/** The two agents, with their defaults. Client-visible ones never act on their own. */
+export const AGENTS: { key: AgentKey; name: string; does: string; level: Level; client: boolean; on: boolean }[] = [
+  { key: 'away_assistant', name: 'Away assistant', does: 'Replies in channels when nobody on the team is around, from what you teach it, or says when you’ll be back.', level: 'ask', client: true, on: true },
+  { key: 'summariser', name: 'Summariser', does: 'Catch up on any channel, DM or client space with a short summary, only for you.', level: 'suggest', client: false, on: true },
 ];
 
 export type AgentState = { enabled: boolean; level: Level };
@@ -39,7 +37,8 @@ export async function loadAgents(ws: string): Promise<{ settings: Map<AgentKey, 
   if (error) return null;
   const settings = new Map<AgentKey, AgentState>();
   for (const a of AGENTS) settings.set(a.key, { enabled: a.on, level: a.level });
-  for (const r of (rows ?? []) as { agent: AgentKey; enabled: boolean; level: Level }[]) settings.set(r.agent, { enabled: r.enabled, level: r.level });
+  // old rows for removed agents are skipped
+  for (const r of (rows ?? []) as { agent: string; enabled: boolean; level: Level }[]) if (isAgentKey(r.agent)) settings.set(r.agent, { enabled: r.enabled, level: r.level });
   const ww = w as { ai_paused: boolean; ai_paused_by: string | null } | null;
   return { settings, paused: !!ww?.ai_paused, pausedBy: ww?.ai_paused_by ?? null };
 }
@@ -61,8 +60,8 @@ export async function saveTraining(ws: string, agent: AgentKey, instructions: st
   return error ? (/admins/.test(error.message) ? 'Only admins can teach agents' : 'Couldn’t save. Check your connection') : null;
 }
 
-/** Agents that are running now (the others are switched on but not built yet). */
-export const RUNNING: AgentKey[] = ['summariser', 'task_suggester', 'away_assistant', 'scope_guard', 'retainer_watch', 'status_drafter'];
+/** Agents that are running now. */
+export const RUNNING: AgentKey[] = ['away_assistant', 'summariser'];
 
 /** Try the assistant with (unsaved) instructions and knowledge: the reply comes back here; nothing is posted. Admins. */
 export async function previewAssistant(ws: string, question: string, instructions: string, knowledge: string): Promise<{ text?: string; error?: string }> {

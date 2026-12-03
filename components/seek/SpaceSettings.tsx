@@ -255,14 +255,7 @@ function TeamTab({ live, sp, ask }: { live: LiveClients; sp: Space; ask: Ask }) 
   );
 }
 
-/** The workspace-level agents that also work on each client (turned on/off and taught in Apps → AI agents). */
-const WORKSPACE_AGENTS: { key: AgentKey; name: string; line: string }[] = [
-  { key: 'scope_guard', name: 'Scope guard', line: 'Checks the client’s requests against the agreed scope (Scope & hours) and warns your team in Team notes. Never writes to the client.' },
-  { key: 'status_drafter', name: 'Status drafter', line: 'Drafts the weekly update from Client chat for you to edit and send yourself. Nothing is posted on its own.' },
-  { key: 'retainer_watch', name: 'Retainer watch', line: 'Warns in Team notes when logged time reaches 80% and 100% of the monthly retainer.' },
-  { key: 'summariser', name: 'Summariser', line: 'Catch up on Client chat or Team notes with a short summary, only for you.' },
-];
-
+/** The client space's AI: the Away assistant (switched per client) and the Summariser (Catch up, set workspace-wide). */
 function AgentsTab({ live, sp }: { live: LiveClients; sp: Space }) {
   const { toast } = useSeek();
   const { agents, settings, paused } = useSpaceAgents(sp.id, live.orgId);
@@ -316,22 +309,19 @@ function AgentsTab({ live, sp }: { live: LiveClients; sp: Space }) {
           </span>
           <Switch on={away} disabled={busy || !can || agents == null} label={away ? 'Turn the Away assistant off for this client' : 'Turn the Away assistant on for this client'} onClick={() => void toggle()} />
         </div>
-        <div className="spag-lbl">For every client (workspace settings)</div>
-        {WORKSPACE_AGENTS.map((a) => (
-          <div key={a.key} className="spag-row">
-            <span className="spag-ic" aria-hidden="true">
-              <Ic n="ai" size={16} />
-            </span>
-            <span className="x">
-              <b>{a.name}</b>
-              <small>{a.line}</small>
-            </span>
-            <span className={'tag' + (settings && isOn(a.key) && !paused ? ' ai' : '')}>{!settings ? '…' : paused ? 'Paused' : isOn(a.key) ? 'On' : 'Off'}</span>
-          </div>
-        ))}
+        <div className="spag-row">
+          <span className="spag-ic" aria-hidden="true">
+            <Ic n="summary" size={16} />
+          </span>
+          <span className="x">
+            <b>Summariser</b>
+            <small>Always available here: press Catch up for a short summary of Client chat or Team notes, only for you.</small>
+          </span>
+          <span className={'tag' + (settings && isOn('summariser') && !paused ? ' ai' : '')}>{!settings ? '…' : paused ? 'Paused' : isOn('summariser') ? 'On' : 'Off'}</span>
+        </div>
       </div>
       <small style={{ color: 'var(--mu)' }}>
-        Teach the Away assistant what to say, or turn agents on and off for every client, in{' '}
+        Teach the Away assistant what to say, or turn agents on and off for the whole workspace, in{' '}
         <Link href={ROUTES.agents} className="linkbtn">
           Apps → AI agents
         </Link>

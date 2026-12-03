@@ -180,9 +180,10 @@ progress, next meeting and open approvals).
 **Search (⌘K / Ctrl+K):** finds messages, files, decisions, people and client spaces (filter by kind), and opens the
 result in place. It runs in the database as you, so a client never finds Team notes, team channels or other clients.
 
-**AI agents:** the six agents from the spec with an on/off switch and permission level each (admins only; agents that
-can reach clients never "Act" on their own), Pause all AI for everyone, and a log of every change. The agents run once
-the AI connection (a Claude API key on the server) is added; until then the screen says so.
+**AI agents:** two agents, the Away assistant (replies when nobody on the team is around, from what you teach it; per
+client in Space settings → AI agents) and the Summariser (Catch up), each with an on/off switch and permission level
+(admins only; agents that can reach clients never "Act" on their own), Pause all AI for everyone, and a log of every
+change.
 
 **Profiles and the client view:** pronouns and working hours on your profile (the DM profile panel shows them, with
 the person's local time and status); your email-notification preference is saved for when email sending is set up.

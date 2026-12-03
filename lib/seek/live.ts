@@ -59,7 +59,8 @@ const learned = new Set<string>();
 // the AI assistant (an agent, not a person) shows as "Seek assistant" in real workspaces
 if (backendOn) PEOPLE.AI = { name: 'Seek assistant', color: '#5a48c0', role: 'AI assistant', initials: 'AI' };
 
-// other agents that write messages show under their own name ("Scope guard"), keyed "agent:<key>"
+// agents that were removed from Seek may still have messages in old conversations: those keep showing under the
+// agent's own name, keyed "agent:<key>" (no new ones are written)
 const AGENT_NAMES: Record<string, [string, string]> = { scope_guard: ['Scope guard', 'SG'], retainer_watch: ['Retainer watch', 'RW'], status_drafter: ['Status drafter', 'SD'] };
 /** The person key a message written by an agent shows as (the Away assistant is "Seek assistant", 'AI'). */
 export function agentWho(agent: string | null | undefined): PersonKey {
