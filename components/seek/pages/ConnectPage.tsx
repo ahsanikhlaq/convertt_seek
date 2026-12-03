@@ -155,14 +155,14 @@ export function ConnectPage() {
   const accept = async () => {
     if (!inv || busy) return;
     if (!backendOn) {
-      setPhase('email');
+      await toCode();
       return;
     }
     setBusy(true);
     const em = await signedInEmail().catch(() => null);
     setBusy(false);
     setMeEmail(em);
-    if (!em) setPhase('email');
+    if (!em) await toCode();
     else if (em !== inv.email.toLowerCase()) setPhase('mismatch');
     else await signedIn();
   };
@@ -188,6 +188,16 @@ export function ConnectPage() {
     const ok = await emailCode();
     setBusy(false);
     if (ok) setPhase('code');
+  };
+
+  /** Like Slack: the invitation is for one address, so the code goes there at once and the next screen asks for it.
+   *  The "confirm your email" screen is only a fallback, when the code couldn't be sent (it shows why). */
+  const toCode = async () => {
+    setErr('');
+    setBusy(true);
+    const ok = await emailCode();
+    setBusy(false);
+    setPhase(ok ? 'code' : 'email');
   };
 
   const resend = async () => {
@@ -226,7 +236,7 @@ export function ConnectPage() {
     if (backendOn) await signOut().catch(() => {});
     setBusy(false);
     setMeEmail(null);
-    setPhase('email');
+    await toCode();
   };
 
   const saveName = async () => {
