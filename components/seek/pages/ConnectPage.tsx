@@ -13,6 +13,7 @@ import { CodeInput } from '../CodeInput';
 import { Ic } from '../icons';
 import { OrgMark } from '../ui';
 import { AuthFrame } from '../AuthFrame';
+import { InviteShowcase } from '../AuthShowcase';
 
 /** Seek's own purple: the agency mark and buttons use it when the agency has no readable brand colour. */
 const SEEK_PURPLE = '#4b154a';
@@ -346,6 +347,18 @@ export function ConnectPage() {
     setPhoto(f);
   };
 
+
+  /** The agency's mark and name above a screen's heading. */
+  const org = inv ? (
+    <div className="cp-org">
+      <Mark inv={inv} color={accent} size={28} />
+      <span>
+        <b>{inv.agency}</b>
+        {handle && <small>#{handle}</small>}
+      </span>
+    </div>
+  ) : null;
+
   let body: React.ReactNode;
 
   if (phase === 'loading') {
@@ -362,7 +375,7 @@ export function ConnectPage() {
           <Ic n="link" size={18} />
         </span>
         <H ref={heading}>This invitation link isn’t valid</H>
-        <p className="cp-p">
+        <p className="sub">
           {isLink
             ? 'The link may be incomplete. Copy the whole link again, or ask the person who shared it for a new one.'
             : 'The link may be incomplete. Open the invitation email again and use its Accept invitation button, or ask the person who invited you to send a new one.'}
@@ -375,16 +388,16 @@ export function ConnectPage() {
   } else if (phase === 'gone' && inv) {
     body = (
       <div className="cp-state">
-        <Mark inv={inv} color={accent} size={40} />
+        {org}
         <H ref={heading}>{isLink ? 'This link is no longer active' : 'This invitation is no longer active'}</H>
         {isLink ? (
-          <p className="cp-p">This link has expired or was turned off. Ask {inv.invitedBy || 'the person who shared it'} for a new one.</p>
+          <p className="sub">This link has expired or was turned off. Ask {inv.invitedBy || 'the person who shared it'} for a new one.</p>
         ) : (
           <>
-            <p className="cp-p">
+            <p className="sub">
               Invitations are only active for {INVITE_DAYS} days. If it hasn’t been {INVITE_DAYS} days, the invitation may have been cancelled by the sender.
             </p>
-            <p className="cp-p">Ask {inv.invitedBy || 'the person who invited you'} to send you a new one.</p>
+            <p className="sub">Ask {inv.invitedBy || 'the person who invited you'} to send you a new one.</p>
           </>
         )}
         <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => router.push(ROUTES.signin)}>
@@ -395,9 +408,9 @@ export function ConnectPage() {
   } else if (phase === 'accepted' && inv) {
     body = (
       <div className="cp-state">
-        <Mark inv={inv} color={accent} size={40} />
+        {org}
         <H ref={heading}>You’ve already accepted this invitation</H>
-        <p className="cp-p">
+        <p className="sub">
           <b>#{handle}</b> is ready for you{me ? '' : ': sign in with ' + inv.email + ' to open it'}.
         </p>
         <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => router.push(me || !backendOn ? ROUTES.clients : ROUTES.signin)}>
@@ -408,7 +421,7 @@ export function ConnectPage() {
   } else if (phase === 'landing' && inv) {
     body = (
       <div className="cp-land">
-        <Mark inv={inv} color={accent} size={40} />
+        {org}
         <H ref={heading}>
           <span className="cp-hl">{inv.invitedBy || inv.inviterEmail}</span> from <span className="cp-hl">{inv.agency}</span> invited you to work together
         </H>
@@ -419,6 +432,7 @@ export function ConnectPage() {
             </span>
             <span>
               You’ll be working in <b>#{handle}</b>
+              {inv.project && <small>{inv.project}</small>}
             </span>
           </li>
           <li>
@@ -437,13 +451,11 @@ export function ConnectPage() {
           </blockquote>
         )}
         <Err text={err} />
-        <button type="button" className="btn lg pri cp-btn cp-big" style={btn} onClick={() => void accept()} disabled={busy}>
+        <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => void accept()} disabled={busy}>
           {busy ? 'One moment…' : 'Accept invitation'}
         </button>
         <p className="cp-small">
-          Free, with no password or setup.
-          <br />
-          {expiresLine(inv.expiresAt, isLink ? 'link' : 'invitation')}
+          Free, with no password or setup. {expiresLine(inv.expiresAt, isLink ? 'link' : 'invitation')}
         </p>
       </div>
     );
@@ -458,11 +470,14 @@ export function ConnectPage() {
           void confirmEmail();
         }}
       >
-        <Mark inv={inv} color={accent} size={40} />
+        <button type="button" className="acct-back" onClick={() => setPhase('landing')}>
+          <Ic n="back" size={14} /> Back to the invitation
+        </button>
+        {org}
         <H ref={heading}>Enter your work email</H>
-        <p className="cp-p">You’ll join #{handle} with this address. We’ll email you a code to confirm it’s you. No password needed.</p>
+        <p className="sub">We’ll send a 6-digit code to confirm it’s you.</p>
         <div className="fld">
-          <label htmlFor="cp-email">Email address</label>
+          <label htmlFor="cp-email">Work email</label>
           <input
             id="cp-email"
             className="inp"
@@ -472,17 +487,16 @@ export function ConnectPage() {
             spellCheck={false}
             placeholder="name@yourcompany.com"
             aria-invalid={err ? true : undefined}
+            aria-describedby="cp-email-why"
             value={linkEmail}
             onChange={(e) => setLinkEmail(e.target.value)}
             autoFocus
           />
+          <em id="cp-email-why">You’ll join #{handle} with this address. No password needed.</em>
         </div>
         <Err text={err} />
         <button type="submit" className="btn lg pri cp-btn" style={btn} disabled={busy}>
           {busy ? 'Sending code…' : 'Continue'}
-        </button>
-        <button type="button" className="linkbtn cp-back" onClick={() => setPhase('landing')}>
-          Back to the invitation
         </button>
       </form>
     );
@@ -495,20 +509,20 @@ export function ConnectPage() {
           void confirmEmail();
         }}
       >
-        <Mark inv={inv} color={accent} size={40} />
-        <H ref={heading}>First, confirm your email</H>
-        <p className="cp-p">This invitation was sent to the address below. We’ll email you a code to confirm it’s you. No password needed.</p>
+        <button type="button" className="acct-back" onClick={() => setPhase('landing')}>
+          <Ic n="back" size={14} /> Back to the invitation
+        </button>
+        {org}
+        <H ref={heading}>Confirm your email</H>
+        <p className="sub">We’ll send a 6-digit code to confirm it’s you. No password needed.</p>
         <div className="fld">
-          <label htmlFor="cp-email">Email address</label>
+          <label htmlFor="cp-email">Work email</label>
           <input id="cp-email" className="inp cp-ro" type="email" value={inv.email} readOnly aria-describedby="cp-email-why" />
           <em id="cp-email-why">The invitation is for this address, so it can’t be changed here.</em>
         </div>
         <Err text={err} />
         <button type="submit" className="btn lg pri cp-btn" style={btn} disabled={busy} autoFocus>
           {busy ? 'Sending code…' : 'Continue'}
-        </button>
-        <button type="button" className="linkbtn cp-back" onClick={() => setPhase('landing')}>
-          Back to the invitation
         </button>
       </form>
     );
@@ -522,14 +536,17 @@ export function ConnectPage() {
           void verify(code);
         }}
       >
+        <button type="button" className="acct-back" onClick={() => setPhase(isLink ? 'email' : 'landing')}>
+          <Ic n="back" size={14} /> {isLink ? 'Change email' : 'Back to the invitation'}
+        </button>
         <H ref={heading}>Check your email</H>
-        <p className="cp-p">
-          Enter the 6-digit code we sent to <b>{address}</b>. It expires shortly, so enter it soon.
+        <p className="sub">
+          Enter the 6-digit code we sent to <b>{address}</b>.
         </p>
         <CodeInput onComplete={(c) => void verify(c)} disabled={busy} label="6-digit code" />
         <Err text={err} />
         <button type="submit" className="btn lg pri cp-btn" style={btn} disabled={busy}>
-          {busy ? 'Checking…' : 'Confirm'}
+          {busy ? 'Checking…' : 'Verify and continue'}
         </button>
         <p className="acct-resend">
           Didn’t get a code?{' '}
@@ -552,7 +569,7 @@ export function ConnectPage() {
           <Ic n="user" size={18} />
         </span>
         <H ref={heading}>Switch accounts to accept</H>
-        <p className="cp-p">
+        <p className="sub">
           You’re signed in as <b>{me}</b>, but this invitation was sent to <b>{inv.email}</b>.
         </p>
         <Err text={err} />
@@ -574,8 +591,9 @@ export function ConnectPage() {
           void saveName();
         }}
       >
+        {org}
         <H ref={heading}>What’s your name?</H>
-        <p className="cp-p">This is how people in #{handle} will see you.</p>
+        <p className="sub">This is how people in #{handle} will see you.</p>
         <div className="fld">
           <label htmlFor="cp-name">Full name</label>
           <input
@@ -593,7 +611,7 @@ export function ConnectPage() {
         </div>
         <div className="fld">
           <span className="cp-lbl" id="cp-photo-l">
-            Add a profile photo <span className="cp-opt">(optional)</span>
+            Profile photo <span className="cp-opt">(optional)</span>
           </span>
           <div className="cp-photo">
             <span className="cp-av" style={{ background: accent }} aria-hidden="true">
@@ -622,68 +640,112 @@ export function ConnectPage() {
     );
   } else if (phase === 'review' && inv) {
     const you = me || address;
+    // your name when it's known here: typed on the name step, or the demo profile
+    const yourName = name.trim() || (backendOn ? '' : s.me.name);
     body = (
       <div className="cp-review">
+        {org}
+        <H ref={heading}>
+          Accept invitation to <span className="cp-hl">#{handle}</span>
+        </H>
+        <p className="sub">Check the details, then join the channel.</p>
         <div className="cp-panel">
           <div className="cp-ph">
-            <Mark inv={inv} color={accent} size={32} />
-            <H ref={heading}>
-              Accept invitation to <span className="cp-hl">#{handle}</span>
-            </H>
+            <span className="cp-chan" aria-hidden="true">
+              <Ic n="hash" size={16} />
+            </span>
+            <span>
+              <b>#{handle}</b>
+              <small>
+                {inv.project ? inv.project + ' · ' : ''}
+                {inv.members} {inv.members === 1 ? 'member' : 'members'}
+              </small>
+            </span>
           </div>
           <dl className="cp-rows">
             <div>
-              <dt>Sent by</dt>
+              <dt>Agency</dt>
               <dd>
-                <b>{inv.invitedBy || inv.inviterEmail}</b>
-                {inv.invitedBy && inv.inviterEmail ? ` (${inv.inviterEmail})` : ''} from {inv.agency}
-              </dd>
-            </div>
-            <div>
-              <dt>Organizations in this channel</dt>
-              <dd className="cp-orgs">
+                <OrgMark name={inv.agency} logo={inv.agencyLogo} size={20} color={accent} />
                 <span>
-                  <OrgMark name={inv.agency} logo={inv.agencyLogo} size={22} color={accent} />
-                  {inv.agency}
-                </span>
-                <span>
-                  <span className="cp-you" aria-hidden="true">
-                    {initialsOf(name.trim() || s.me.name || you)}
-                  </span>
-                  You <small>({you})</small>
+                  <b>{inv.agency}</b>
+                  <small>
+                    Sent by {inv.invitedBy || inv.inviterEmail}
+                    {inv.invitedBy && inv.inviterEmail ? ` (${inv.inviterEmail})` : ''}
+                  </small>
                 </span>
               </dd>
             </div>
             <div>
-              <dt>Channel settings</dt>
-              <dd>{inv.canInvite ? 'You can post messages and invite your coworkers' : `You can post messages. Only ${inv.agency} can invite people`}</dd>
+              <dt>You</dt>
+              <dd>
+                <span className="cp-you" aria-hidden="true">
+                  {initialsOf(yourName || you)}
+                </span>
+                <span>
+                  <b>{yourName || you}</b>
+                  {yourName && <small>{you}</small>}
+                </span>
+              </dd>
             </div>
             <div>
-              <dt>Members</dt>
+              <dt>Permission</dt>
               <dd>
-                <Ic n="users" size={15} /> {inv.members} {inv.members === 1 ? 'person is' : 'people are'} in this channel
+                <span>
+                  <b>{inv.canInvite ? 'Post and invite' : 'Only post'}</b>
+                  <small>{inv.canInvite ? 'You can post messages and invite your coworkers' : `You can post messages. Only ${inv.agency} can invite people`}</small>
+                </span>
               </dd>
             </div>
           </dl>
         </div>
         <Err text={err} />
-        <div className="cp-acts">
-          <button type="button" className="btn lg cp-btn" onClick={() => setPhase('landing')} disabled={busy}>
-            Not now
-          </button>
-          <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => void join()} disabled={busy}>
-            {busy ? 'Joining…' : 'Accept and Join Channel'}
-          </button>
-        </div>
+        <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => void join()} disabled={busy}>
+          {busy ? 'Joining…' : 'Accept and Join Channel'}
+        </button>
+        <button type="button" className="btn lg cp-btn" onClick={() => setPhase('landing')} disabled={busy}>
+          Not now
+        </button>
       </div>
     );
   }
 
+  // the picture on the right (wide screens): the channel being joined, greyed out when there's nothing to join
+  const showMode = !inv || phase === 'loading' || phase === 'bad' || phase === 'gone' ? 'muted' : phase === 'accepted' ? 'joined' : phase === 'review' || phase === 'profile' ? 'review' : 'invite';
+  const showcase = (
+    <InviteShowcase
+      key={inv ? 'inv' : 'none'}
+      mode={showMode}
+      agency={inv?.agency}
+      logo={inv?.agencyLogo}
+      accent={inv ? accent : undefined}
+      handle={inv?.handle}
+      project={inv?.project}
+      inviter={inv?.invitedBy}
+      members={inv?.members}
+      note={inv?.note}
+      you={phase === 'profile' || phase === 'review' ? name.trim() || (backendOn ? '' : s.me.name) : ''}
+    />
+  );
+
   return (
     <AuthFrame
       wide={phase === 'review'}
+      showcase={showcase}
       top={me && phase !== 'loading' ? <>Signed in as {me}</> : null}
-      foot={inv && phase !== 'bad' ? <p>{isLink ? `Shared link from ${inv.agency}` : `Invitation sent to ${inv.email}`}</p> : null}
+      foot={
+        <p>
+          {inv && phase !== 'bad' && (
+            <>
+              <span className="cp-sent">{isLink ? `Shared link from ${inv.agency}` : `Invitation sent to ${inv.email}`}</span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
+          <a href="/terms">Terms</a>
+          <span aria-hidden="true">·</span>
+          <a href="/privacy">Privacy</a>
+        </p>
+      }
     >
       <section className="cp-card" aria-live="polite" aria-busy={phase === 'loading' || busy}>
         {body}

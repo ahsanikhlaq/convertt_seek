@@ -5,20 +5,20 @@
    the selected permission and the selected row marker. Type: 14 (names), 13 (body), 12 (labels, times). */
 
 /* ---------- header: Pause all AI, and the slim paused notice ---------- */
-.agl-pause{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 4px 0 8px;flex:none;font-size:13px;font-weight:500;color:var(--mu);white-space:nowrap;cursor:pointer}
+.agl-pause{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 4px 0 8px;flex:none;font-size:var(--fs-md);font-weight:500;color:var(--mu);white-space:nowrap;cursor:pointer}
 .agl-pause:has(.sw:disabled){cursor:default}
 .agl-pause.on{color:var(--gold)}
 .agl-pause.on .sw.on,html.dark .agl-pause.on .sw.on{background:var(--gold)}
 .agl-pausei{display:none;flex:none}
 
-.agl-paused{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 24px;background:var(--golds);border-bottom:1px solid var(--goldl);font-size:13px;line-height:1.4;color:var(--ink)}
+.agl-paused{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 24px;background:var(--golds);border-bottom:1px solid var(--goldl);font-size:var(--fs-md);line-height:1.4;color:var(--ink)}
 .agl-paused>svg{flex:none;color:var(--gold)}
 .agl-paused>span{min-width:0}
 .agl-paused .agl-link{margin-left:8px;color:var(--gold);font-weight:600}
 
 /* ---------- page: one column, two panes when there's room ---------- */
 .pg.agp{padding:20px 24px 40px;gap:0;container:agp/inline-size}
-.agl{width:100%;min-width:0;max-width:860px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"list" "detail" "act";gap:24px;font-size:13px}
+.agl{width:100%;min-width:0;max-width:860px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"list" "detail" "act";gap:24px;font-size:var(--fs-md)}
 .agl-agents{grid-area:list;min-width:0}
 .agl-d{grid-area:detail;min-width:0}
 .agl-act{grid-area:act;min-width:0;scroll-margin:16px}
@@ -30,13 +30,13 @@
 
 /* group heading above a bordered list (like a settings group) */
 .agl-gh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;min-height:28px;margin-bottom:8px}
-.agl-gh h2{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink)}
-.agl-gh .agl-link{color:var(--mu);font-size:13px}
+.agl-gh h2{display:flex;align-items:center;gap:8px;font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+.agl-gh .agl-link{color:var(--mu);font-size:var(--fs-md)}
 .agl-gh .agl-link:hover{color:var(--ink)}
-.agl-n{font-size:12px;font-weight:500;color:var(--sb);font-variant-numeric:tabular-nums}
+.agl-n{font-size:var(--fs-sm);font-weight:500;color:var(--sb);font-variant-numeric:tabular-nums}
 
 /* a quiet text button */
-.agl-link{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px;margin:0 -4px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--vtext);white-space:nowrap;cursor:pointer}
+.agl-link{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px;margin:0 -4px;border:0;border-radius:6px;background:none;font:inherit;font-size:var(--fs-md);font-weight:500;color:var(--vtext);white-space:nowrap;cursor:pointer}
 .agl-link:hover{text-decoration:underline;text-underline-offset:3px}
 .agl-link svg{flex:none}
 
@@ -54,14 +54,14 @@
 .agl-row.sel .agl-ic,.agl-row:hover .agl-ic{background:var(--card)}
 
 .agl-tx{min-width:0;display:flex;flex-direction:column;gap:1px}
-.agl-nm{font-size:14px;font-weight:600;line-height:1.35;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.agl-ln{font-size:13px;line-height:1.4;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agl-nm{font-size:var(--fs-base);font-weight:600;line-height:1.35;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agl-ln{font-size:var(--fs-md);line-height:1.4;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agl-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
 /* when it last did some work (from the activity log) */
-.agl-last{font-size:12px;line-height:1.4;color:var(--sb);white-space:nowrap;font-variant-numeric:tabular-nums}
+.agl-last{font-size:var(--fs-sm);line-height:1.4;color:var(--sb);white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* status: plain text with a small dot */
-.agl-st{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;font-weight:500;line-height:1.4;color:var(--ink);white-space:nowrap}
+.agl-st{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:var(--fs-sm);font-weight:500;line-height:1.4;color:var(--ink);white-space:nowrap}
 .agl-st:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sb)}
 .agl-st.on:before{background:var(--ok)}
 .agl-st.off{color:var(--mu)}
@@ -73,54 +73,54 @@
 .agl-dp[hidden]{display:none}
 .agl-dh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--ln)}
 .agl-dt{flex:1;min-width:0}
-.agl-dt h2{font-size:14px;font-weight:600;line-height:1.35;color:var(--ink)}
-.agl-dt p{margin:1px 0 0;font-size:13px;line-height:1.4;color:var(--mu)}
+.agl-dt h2{font-size:var(--fs-base);font-weight:600;line-height:1.35;color:var(--ink)}
+.agl-dt p{margin:1px 0 0;font-size:var(--fs-md);line-height:1.4;color:var(--mu)}
 .agl-db{display:flex;flex-direction:column;gap:20px;padding:16px}
 
 .agl-sect{display:flex;flex-direction:column;gap:8px;min-width:0}
 .agl-sect+.agl-sect{padding-top:20px;border-top:1px solid var(--ln)}
 .agl-sl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:20px}
-.agl-sl h4{font-size:12px;font-weight:600;color:var(--mu)}
-.agl-sl .agl-link{font-size:12px;height:20px}
-.agl-p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
+.agl-sl h4{font-size:var(--fs-sm);font-weight:600;color:var(--mu)}
+.agl-sl .agl-link{font-size:var(--fs-sm);height:20px}
+.agl-p{margin:0;font-size:var(--fs-md);line-height:1.5;color:var(--mu)}
 .agl-p b{font-weight:600;color:var(--ink)}
-.agl-hint{margin:0;font-size:12px;line-height:1.45;color:var(--sb)}
-.agl-sect .btn{font-size:13px}
+.agl-hint{margin:0;font-size:var(--fs-sm);line-height:1.45;color:var(--sb)}
+.agl-sect .btn{font-size:var(--fs-md)}
 .agl-sect .btn.sm{height:30px;padding:0 12px;border-radius:6px}
 
 /* segmented control (permission level, activity filter) */
 .agl-seg{display:inline-flex;align-self:flex-start;max-width:100%;gap:2px;padding:2px;border-radius:7px;background:var(--soft);border:1px solid var(--ln)}
-.agl-seg button{height:26px;padding:0 10px;border:0;border-radius:5px;background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--mu);white-space:nowrap;cursor:pointer;transition:background .12s,color .12s}
+.agl-seg button{height:26px;padding:0 10px;border:0;border-radius:5px;background:transparent;font:inherit;font-size:var(--fs-md);font-weight:500;color:var(--mu);white-space:nowrap;cursor:pointer;transition:background .12s,color .12s}
 .agl-seg button:hover:not(:disabled){color:var(--ink)}
 .agl-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--ln2)}
 .agl-seg[role=radiogroup] button.on{color:var(--vtext)}
 .agl-seg button:disabled{cursor:default}
 .agl-seg button:disabled:not(.on){opacity:.6}
-.agl-filt button{font-size:12px;height:24px}
+.agl-filt button{font-size:var(--fs-sm);height:24px}
 
 /* where to find the Summariser */
-.agl-where{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.5;color:var(--mu)}
-.agl kbd{display:inline-flex;align-items:center;height:20px;padding:0 5px;margin:0 2px;border:1px solid var(--ln2);border-radius:4px;background:var(--soft);font:500 12px 'Geist Mono',ui-monospace,monospace;color:var(--ink);vertical-align:1px}
+.agl-where{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-md);line-height:1.5;color:var(--mu)}
+.agl kbd{display:inline-flex;align-items:center;height:20px;padding:0 5px;margin:0 2px;border:1px solid var(--ln2);border-radius:4px;background:var(--soft);font:500 var(--fs-sm) var(--font-sans),system-ui,sans-serif;color:var(--ink);vertical-align:1px}
 
 /* teach */
 .agl-fld{display:flex;flex-direction:column;gap:6px}
 .agl-flbl{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.agl-flbl label{font-size:13px;font-weight:500;color:var(--ink)}
-.agl-fld textarea.inp{font-size:13px;line-height:1.5;padding:8px 10px;border-radius:6px}
-.agl-count{font-size:12px;color:var(--sb);font-variant-numeric:tabular-nums;white-space:nowrap}
+.agl-flbl label{font-size:var(--fs-md);font-weight:500;color:var(--ink)}
+.agl-fld textarea.inp{font-size:var(--fs-md);line-height:1.5;padding:8px 10px;border-radius:6px}
+.agl-count{font-size:var(--fs-sm);color:var(--sb);font-variant-numeric:tabular-nums;white-space:nowrap}
 .agl-count.near{color:var(--gold);font-weight:600}
 .agl-save{display:flex;align-items:center;justify-content:flex-end;gap:8px}
-.agl-state{margin-right:auto;font-size:12px;color:var(--sb)}
+.agl-state{margin-right:auto;font-size:var(--fs-sm);color:var(--sb)}
 
 /* try it: a plain transcript, not chat bubbles in the accent */
 .agl-try{display:flex;gap:8px}
-.agl-try .inp{flex:1;min-width:0;height:32px;font-size:13px;border-radius:6px}
-.agl-try .btn{height:32px;flex:none;font-size:13px;border-radius:6px}
+.agl-try .inp{flex:1;min-width:0;height:32px;font-size:var(--fs-md);border-radius:6px}
+.agl-try .btn{height:32px;flex:none;font-size:var(--fs-md);border-radius:6px}
 .agl-chat{display:flex;flex-direction:column;gap:8px;padding-top:4px}
 .agl-msg{display:flex;gap:8px;align-items:flex-start;min-width:0}
 .agl-msg.me{justify-content:flex-end}
 .agl-msg .av{flex:none}
-.agl-bub{min-width:0;max-width:min(100%,480px);padding:6px 10px;border-radius:8px;border:1px solid var(--ln);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.agl-bub{min-width:0;max-width:min(100%,480px);padding:6px 10px;border-radius:8px;border:1px solid var(--ln);font-size:var(--fs-md);line-height:1.5;overflow-wrap:anywhere}
 .agl-msg.me .agl-bub{max-width:85%;background:var(--soft);color:var(--ink)}
 .agl-msg.bot .agl-bub{background:var(--card)}
 .agl-msg.bot .agl-bub.err{background:var(--reds);border-color:transparent;color:var(--red)}
@@ -134,14 +134,14 @@
 /* ---------- activity: a compact table ---------- */
 .agl-tbl{border:1px solid var(--ln);border-radius:8px;background:var(--card);overflow:hidden}
 .agl-evhd,.agl-ev{display:grid;grid-template-columns:76px 150px minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:0 12px}
-.agl-evhd{height:30px;border-bottom:1px solid var(--ln);background:var(--soft);font-size:12px;font-weight:500;color:var(--sb)}
+.agl-evhd{height:30px;border-bottom:1px solid var(--ln);background:var(--soft);font-size:var(--fs-sm);font-weight:500;color:var(--sb)}
 .agl-evs{list-style:none;margin:0;padding:0}
 .agl-ev{min-height:36px;padding-top:6px;padding-bottom:6px}
 .agl-ev+.agl-ev{border-top:1px solid var(--ln)}
-.agl-evtm{font-size:12px;color:var(--sb);white-space:nowrap;font-variant-numeric:tabular-nums}
-.agl-evag{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agl-evtm{font-size:var(--fs-sm);color:var(--sb);white-space:nowrap;font-variant-numeric:tabular-nums}
+.agl-evag{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:var(--fs-md);color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agl-evag svg{flex:none;color:var(--sb)}
-.agl-evt{min-width:0;font-size:13px;line-height:1.4;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agl-evt{min-width:0;font-size:var(--fs-md);line-height:1.4;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agl-src{color:var(--sb)}
 .agl-evx{display:flex;justify-content:flex-end}
 .agl-evx .agl-link{height:24px}
@@ -149,7 +149,7 @@
 .agl-evs.noag{border-top:1px solid var(--ln)}
 .agl-evs.noag .agl-ev{grid-template-columns:72px minmax(0,1fr) auto;padding:0;padding-top:6px;padding-bottom:6px;column-gap:10px}
 .agl-evs.noag .agl-evt{white-space:normal;overflow-wrap:anywhere}
-.agl-empty{margin:0;font-size:13px;color:var(--sb)}
+.agl-empty{margin:0;font-size:var(--fs-md);color:var(--sb)}
 .agl-more{align-self:flex-start;margin:8px 0 0}
 
 /* narrow content: rows put status under the description; activity rows stack */
@@ -162,7 +162,7 @@
   .agl-evhd{display:none}
   .agl-ev{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"tm ag x" "t t x";row-gap:2px;padding-top:8px;padding-bottom:8px}
   .agl-evtm{grid-area:tm}
-  .agl-evag{grid-area:ag;font-size:12px}
+  .agl-evag{grid-area:ag;font-size:var(--fs-sm)}
   .agl-evt{grid-area:t;white-space:normal;overflow-wrap:anywhere}
   .agl-evx{grid-area:x}
   .agl-evs.noag .agl-ev{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tm x" "t x"}
@@ -170,12 +170,12 @@
 
 /* ---------- How agents work (dialog) ---------- */
 .modal .mb.agl-how{gap:20px;padding:16px 20px 20px}
-.agl-how h4{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--mu)}
+.agl-how h4{margin:0 0 8px;font-size:var(--fs-sm);font-weight:600;color:var(--mu)}
 .agl-how ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.agl-how li{position:relative;padding-left:14px;font-size:13px;line-height:1.45;color:var(--ink)}
+.agl-how li{position:relative;padding-left:14px;font-size:var(--fs-md);line-height:1.45;color:var(--ink)}
 .agl-how li:before{content:"";position:absolute;left:2px;top:.65em;width:6px;height:1px;background:var(--sb)}
 .agl-how dl{margin:0;display:flex;flex-direction:column;gap:8px}
-.agl-how dl>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;font-size:13px;line-height:1.45}
+.agl-how dl>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;font-size:var(--fs-md);line-height:1.45}
 .agl-how dt{font-weight:600;color:var(--ink)}
 .agl-how dd{margin:0;color:var(--mu)}
 

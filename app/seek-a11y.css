@@ -126,5 +126,5 @@ html.dark [style*="background: var(--red)"]{background:#b03030!important;border-
   main .mh{gap:3px}
   main .mh > .btn.sm, main .mh .nmenu-w .btn.sm{width:32px;min-width:32px;padding:0;justify-content:center}
   main .mh .mbell .btn.sm{position:relative;width:34px;min-width:34px;padding:0;justify-content:center}
-  main .mh .mbell .badge{position:absolute;top:-4px;right:-5px;min-width:17px;height:17px;padding:0 4px;font-size:10.5px;line-height:17px;margin:0}
+  main .mh .mbell .badge{position:absolute;top:-4px;right:-5px;min-width:17px;height:17px;padding:0 4px;font-size:var(--fs-xs);line-height:17px;margin:0}
 }

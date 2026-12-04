@@ -23,7 +23,7 @@ export function AuthFrame({
   wide?: boolean;
   colRef?: Ref<HTMLDivElement>;
   /**
-   * Sign in / sign up / setup: a two-column page, the form on the left and this product picture on the right
+   * Sign in / sign up / setup / invitations (/connect): a two-column page, the form on the left and this product picture on the right
    * (components/seek/AuthShowcase.tsx; hidden below 1000px). Classes: auth-.
    */
   showcase?: ReactNode;

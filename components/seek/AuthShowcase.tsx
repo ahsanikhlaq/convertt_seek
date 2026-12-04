@@ -5,7 +5,7 @@ import { Ic } from './icons';
 import { OrgMark } from './ui';
 
 /**
- * The right-hand panel of the sign-in / sign-up / setup / profile screens: a short headline, three plain features and
+ * The right-hand panel of the sign-in / sign-up / setup / profile / invitation screens: a short headline, three plain features and
  * a crisp, real-looking picture of Seek built in HTML (not an image), with one floating card on top for depth. Purely
  * decorative (the panel is aria-hidden). Only made-up sample people and companies, no stats, logos or quotes.
  * Styles: app/seek-account.css (classes: auth-).
@@ -499,6 +499,186 @@ export function ProfileShowcase({ name, title, tz, workspace, logo }: { name: st
             </small>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Up to two initials for a face in the preview. */
+function initials(s: string, fallback = 'Y') {
+  return (
+    s
+      .replace(/@.*/, '')
+      .split(/[\s._-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((x) => x[0]!.toUpperCase())
+      .join('') || fallback
+  );
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * An invitation (/connect): the shared channel the person is about to join, in the agency's colours. Built from the
+ * invitation itself (agency, logo, accent, channel, project, inviter, note, members); nothing is invented beyond a
+ * neutral welcome line when there is no note.
+ *   invite: the inviter's welcome, with "<Inviter> invited you" floating on top
+ *   review: "Joining #handle" (also the name step, showing the name as it's typed)
+ *   joined: "You're in #handle" (an invitation that was already accepted)
+ *   muted:  greyed out, no floating card (loading, invalid, expired or turned off)
+ */
+export function InviteShowcase({
+  agency = '',
+  logo = null,
+  accent,
+  handle = '',
+  project = '',
+  inviter = '',
+  members = 0,
+  note = '',
+  you = '',
+  mode = 'invite',
+}: {
+  agency?: string;
+  logo?: string | null;
+  /** the agency's readable brand colour (the page falls back to Seek purple) */
+  accent?: string;
+  handle?: string;
+  project?: string;
+  inviter?: string;
+  members?: number;
+  note?: string;
+  /** the joining person's name, when known */
+  you?: string;
+  mode?: 'invite' | 'review' | 'joined' | 'muted';
+}) {
+  const muted = mode === 'muted';
+  const known = !!agency.trim();
+  const ag = known ? agency.trim() : 'Your agency';
+  const ch = handle || 'shared-channel';
+  const who = inviter.trim() || ag;
+  const named = you.trim();
+  const slug = ag.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'your-agency';
+  const aIni = (ag[0] || 'S').toUpperCase();
+  const yIni = named ? initials(named) : 'Y';
+  const style = accent ? ({ '--v': accent } as CSSProperties) : undefined;
+  const youLine = mode === 'joined' ? `joined #${ch}` : mode === 'review' ? `${named ? 'is' : 'are'} joining #${ch}` : `${named ? 'was' : 'were'} invited to #${ch}`;
+
+  return (
+    <div className={'auth-show-in inv-show' + (muted ? ' inv-muted' : '')} style={style}>
+      {muted ? (
+        <Copy
+          title={known ? `${ag} works with clients in Seek.` : 'Client work, in one shared channel.'}
+          sub={known ? 'Ask for a new invitation to join the shared channel. Joining is free, with no password.' : 'Files, feedback and approvals in one place. No password needed.'}
+        />
+      ) : (
+        <Copy title={`Work with ${ag} in Seek.`} sub="One shared channel for files, feedback and approvals. No password needed." />
+      )}
+      <Feats
+        items={[
+          { icon: 'hash', title: 'Shared channel', line: known ? `Talk and share files with ${ag}.` : 'Talk and share files in one place.' },
+          { icon: 'task', title: 'Approvals', line: 'Sign off on work in the thread.' },
+          { icon: 'video', title: 'Meetings', line: 'Calls with notes kept in context.' },
+        ]}
+      />
+      <div className="auth-stage">
+        <Win
+          addr={slug + '.seek.app'}
+          side={
+            <>
+              <Switcher
+                mark={known ? <OrgMark name={ag} logo={logo} size={24} color={accent} /> : <span className="auth-mark-new">{aIni}</span>}
+                name={ag}
+                sub="Shared with you"
+              />
+              <div className="auth-find">
+                <Ic n="search" size={12} />
+                <span>Search</span>
+              </div>
+              <p className="auth-lbl">Shared channels</p>
+              <Row on={!muted} icon={<Pair a={aIni} c={yIni} />}>
+                {handle ? ch : <i className="inv-bar" style={{ width: 96 }} />}
+              </Row>
+              <p className="auth-lbl">Direct messages</p>
+              {inviter.trim() && !muted ? (
+                <Row icon={<Face t={initials(who, aIni)} tone="v" size={18} on />}>{who}</Row>
+              ) : (
+                <Row muted icon={<Face t="" tone="s" size={18} />}>
+                  <i className="inv-bar" style={{ width: 72 }} />
+                </Row>
+              )}
+            </>
+          }
+        >
+          <header className="auth-wh">
+            <Pair a={aIni} c={yIni} size={18} />
+            <b>{handle ? ch : <i className="inv-bar" style={{ width: 120 }} />}</b>
+            {!muted && (project || members > 0) && <small>{[project, members > 0 ? count(members, 'member', 'members') : ''].filter(Boolean).join(' · ')}</small>}
+          </header>
+          <div className="auth-thread">
+            <div className="auth-day">
+              <span>Today</span>
+            </div>
+            {muted ? (
+              <div className="auth-msg">
+                <Face t={known ? initials(who, aIni) : ''} tone="s" />
+                <div className="auth-skel inv-skel">
+                  <i style={{ width: '28%' }} />
+                  <i style={{ width: '72%' }} />
+                  <i style={{ width: '54%' }} />
+                </div>
+              </div>
+            ) : (
+              <>
+                <Msg face={<Face t={initials(who, aIni)} tone="v" />} name={who} time="Today" tag={inviter.trim() ? <span className="auth-tag">{ag}</span> : undefined}>
+                  <span className="inv-note">{note.trim() || 'Welcome! We’ll share drafts and updates here.'}</span>
+                </Msg>
+                <div className="auth-joined inv-you">
+                  <Face t={yIni} tone="b" size={18} />
+                  <span>
+                    <b>{named || 'You'}</b> {youLine}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+          <Composer to={'#' + ch} />
+        </Win>
+        {!muted && (
+          <div className="auth-float inv-float">
+            {mode === 'invite' ? (
+              <>
+                <div className="hd">
+                  <Face t={initials(who, aIni)} tone="v" size={32} />
+                  <span className="tx">
+                    <b>{who} invited you</b>
+                    <small>
+                      {ag} · #{ch}
+                    </small>
+                  </span>
+                </div>
+                <div className="ft">
+                  <span className="inv-ft">{members > 0 ? count(members, 'person', 'people') + ' in this channel' : 'Shared channel'}</span>
+                  <span className="join">Accept</span>
+                </div>
+              </>
+            ) : (
+              <div className="hd">
+                <span className="ic">
+                  <Ic n={mode === 'joined' ? 'check' : 'hash'} size={14} />
+                </span>
+                <span className="tx">
+                  <b>{mode === 'joined' ? `You’re in #${ch}` : `Joining #${ch}`}</b>
+                  <small>
+                    {ag}
+                    {members > 0 ? ' · ' + count(members, 'member', 'members') : ''}
+                  </small>
+                </span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

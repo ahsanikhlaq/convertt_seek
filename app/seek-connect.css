@@ -1,83 +1,122 @@
-/* (classes: cp-) Slack Connect–style invitation pages for the client (/connect): see components/seek/pages/ConnectPage.tsx.
-   The page sits in the shared account frame (app/seek-account.css, classes acct-); these rules are its own pieces.
-   The agency's colour arrives as --v on its buttons, so it also drives their focus ring. */
+/* (classes: cp-, inv-) Slack Connect–style invitation pages for the client (/connect): see components/seek/pages/ConnectPage.tsx.
+   The page uses the sign-in screens' two-column frame (app/seek-account.css, classes acct- and auth-): the form on the
+   left, and on wide screens the channel being joined on the right (InviteShowcase in components/seek/AuthShowcase.tsx).
+   These rules are the page's own pieces. The agency's colour arrives as --v on its buttons (so it also drives their
+   focus ring) and on the showcase. Type: the sans font only, sizes from the --fs-* scale (11/12/13/14/16/20/28). */
 
 .cx{min-height:100%;height:100%;overflow:auto;display:flex;flex-direction:column;background:var(--body,var(--bg));color:var(--ink)}
 
 /* the column itself is the card: no box, no shadow */
 .cp-card{width:100%;min-width:0}
+.cp-land,.cp-state,.cp-form,.cp-review{display:flex;flex-direction:column;gap:16px;text-align:left}
 
 /* shared pieces */
-.cp-h{margin:0;font-size:20px;line-height:1.3;letter-spacing:-.015em;font-weight:600;color:var(--ink);outline:none;overflow-wrap:anywhere}
+.acf .cp-h{margin:0;font-size:var(--fs-28,28px);line-height:1.2;letter-spacing:-.02em;font-weight:600;color:var(--ink);outline:none;overflow-wrap:anywhere;text-wrap:balance}
+.auth-split .cp-h{font-size:30px;line-height:1.15}
 .cp-h:focus-visible{outline:2px solid var(--v);outline-offset:4px;border-radius:4px}
 .cp-hl{color:inherit}
-.cp-p{margin:-6px 0 0;color:var(--mu);font-size:13.5px;line-height:1.5}
-.cp-p+.cp-p{margin-top:-8px}
-.cp-p b{color:var(--ink);font-weight:500;overflow-wrap:anywhere}
-.cp-small{margin:0;color:var(--sb);font-size:12.5px;line-height:1.6}
+.cp-card .sub+.sub{margin-top:-14px}
+.cp-small{margin:-4px 0 0;color:var(--sb);font-size:var(--fs-13,13px);line-height:1.55}
 .cp-btn{width:100%}
 .cp-btn:disabled{opacity:.6;cursor:default}
-.cp-back{align-self:flex-start;font-size:13px}
-.cp-ico{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--mu)}
-.cp-err{display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--red) 25%,transparent);background:var(--reds);color:var(--red);font-size:13px;line-height:1.45;text-align:left}
-.cp-err .lic{flex:none;margin-top:1px}
+.cp-review .cp-btn+.cp-btn,.cp-state .cp-btn+.cp-btn{margin-top:-6px}
+.cp-ico{align-self:flex-start;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--mu);box-shadow:0 1px 2px rgba(24,24,27,.05)}
+.cp-err{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--red) 25%,transparent);background:var(--reds);color:var(--red);font-size:var(--fs-13,13px);line-height:1.45;text-align:left}
+.cp-err .lic,.cp-err svg{flex:none;margin-top:1px}
+.acf .acct-back+.cp-org{margin-top:4px}
+
+/* the agency above each heading: its mark, its name, the channel */
+.cp-org{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:4px}
+.cp-org>span:last-child{display:flex;flex-direction:column;min-width:0}
+.cp-org b{font-size:var(--fs-14,14px);font-weight:600;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}
+.cp-org small{font-size:var(--fs-12,12px);line-height:1.35;color:var(--sb);overflow-wrap:anywhere}
+.cp-org .orgmark{flex:none}
 
 /* loading */
-.cp-load{display:flex;align-items:center;gap:10px;color:var(--sb);font-size:13px}
-.cp-spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--ln2);border-top-color:var(--mu);animation:cp-spin .8s linear infinite}
+.cp-load{display:flex;align-items:center;gap:10px;color:var(--sb);font-size:var(--fs-14,14px)}
+.cp-spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--ln2);border-top-color:var(--mu);animation:cp-spin .8s linear infinite}
 @keyframes cp-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.cp-spin{animation-duration:2.4s}}
 
 /* landing (mirrors the invitation email) */
-.cp-land,.cp-state,.cp-form,.cp-review{display:flex;flex-direction:column;gap:16px;text-align:left}
-.cp-land>.orgmark,.cp-state>.orgmark,.cp-form>.orgmark,.cp-state>.cp-ico,.cp-form>.cp-ico{align-self:flex-start}
-.cp-facts{list-style:none;margin:0;padding:0;border:1px solid var(--ln);border-radius:8px;background:var(--card)}
-.cp-facts li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.cp-facts{list-style:none;margin:0;padding:0;border:1px solid var(--ln);border-radius:10px;background:var(--card);box-shadow:0 1px 2px rgba(24,24,27,.04)}
+.cp-facts li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;font-size:var(--fs-14,14px);line-height:1.45;color:var(--ink)}
 .cp-facts li+li{border-top:1px solid var(--ln)}
 .cp-facts li>span:last-child{min-width:0;overflow-wrap:anywhere}
-.cp-facts b{font-weight:500}
-.cp-fi{flex:none;display:inline-grid;place-items:center;width:16px;height:19px;color:var(--sb)}
-.acct .cp-facts a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--ln2)}
-.cp-note{margin:0;border-left:2px solid var(--ln2);padding:2px 12px;color:var(--mu)}
-.cp-note p{margin:0;font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.cp-note cite{display:block;margin-top:4px;font-style:normal;font-size:12px;color:var(--sb)}
+.cp-facts b{font-weight:600}
+.cp-facts small{display:block;margin-top:1px;font-size:var(--fs-12,12px);color:var(--sb)}
+.cp-fi{flex:none;display:inline-grid;place-items:center;width:16px;height:20px;color:var(--sb)}
+.acf .cp-facts a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--ln2)}
+.cp-note{margin:0;border-left:2px solid var(--ln2);padding:2px 0 2px 14px;color:var(--mu)}
+.cp-note p{margin:0;font-size:var(--fs-14,14px);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.cp-note cite{display:block;margin-top:6px;font-style:normal;font-size:var(--fs-12,12px);color:var(--sb)}
 .cp-note cite:before{content:"— "}
 
-/* not active, invalid, accepted, wrong account */
-.cp-state .cp-btn+.cp-btn{margin-top:-8px}
-
 /* confirm email, code, name */
-:root:root .acct .inp.cp-ro{background-color:var(--soft)!important;color:var(--mu);cursor:default}
-.acct .cp-ro:focus{border-color:var(--ln2);box-shadow:none}
-.acct .cp-ro:focus-visible{border-color:var(--v);box-shadow:0 0 0 3px color-mix(in srgb,var(--v) 18%,transparent)}
+:root:root .acf .inp.cp-ro{background-color:var(--soft)!important;color:var(--mu);cursor:default}
+.acf .cp-ro:focus{border-color:var(--ln2);box-shadow:none}
+.acf .cp-ro:focus-visible{border-color:var(--v);box-shadow:0 0 0 3px color-mix(in srgb,var(--v) 18%,transparent)}
 .cp-opt{color:var(--sb);font-weight:400}
-.cp-photo{display:flex;align-items:center;gap:12px}
-.cp-av{flex:none;display:inline-grid;place-items:center;width:48px;height:48px;border-radius:10px;color:#fff;font-weight:600;font-size:16px;overflow:hidden}
+.cp-photo{display:flex;align-items:center;gap:14px}
+.cp-av{flex:none;display:inline-grid;place-items:center;width:52px;height:52px;border-radius:12px;color:#fff;font-weight:600;font-size:var(--fs-16,16px);overflow:hidden}
 .cp-av img{width:100%;height:100%;object-fit:cover;display:block}
 .cp-photo-b{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .cp-up{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.auth-split .btn.cp-up{height:36px;padding:0 14px;border-radius:8px;box-shadow:0 1px 2px rgba(24,24,27,.06)}
 .cp-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
 .cp-up:focus-within{outline:2px solid var(--v);outline-offset:2px}
 
-/* review: Accept invitation to #channel */
-.cp-panel{border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:var(--card)}
-.cp-ph{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln)}
-.cp-ph .cp-h{font-size:15px;min-width:0}
+/* review: a summary of what you're joining */
+.cp-panel{border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:var(--card);box-shadow:0 1px 2px rgba(24,24,27,.04)}
+.cp-ph{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--ln);background:color-mix(in srgb,var(--soft) 55%,var(--card))}
+.cp-ph>span:last-child{display:flex;flex-direction:column;min-width:0}
+.cp-ph b{font-size:var(--fs-16,16px);font-weight:600;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
+.cp-ph small{font-size:var(--fs-12,12px);color:var(--sb);overflow-wrap:anywhere}
+.cp-chan{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid var(--ln);background:var(--card);color:var(--mu)}
 .cp-rows{margin:0;padding:0}
-.cp-rows>div{padding:10px 14px;border-bottom:1px solid var(--ln)}
+.cp-rows>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:start;padding:12px 16px;border-bottom:1px solid var(--ln)}
 .cp-rows>div:last-child{border-bottom:0}
-.cp-rows dt{font-size:12px;font-weight:500;color:var(--sb);margin-bottom:2px}
-.cp-rows dd{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.cp-rows dd b{font-weight:500}
-.cp-rows dd svg{color:var(--sb)}
-.cp-orgs{flex-direction:column;align-items:flex-start!important;gap:6px!important}
-.cp-orgs>span{display:inline-flex;align-items:center;gap:8px;min-width:0}
-.cp-orgs small{color:var(--sb);font-size:12px;overflow-wrap:anywhere}
-.cp-you{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;border:1px solid var(--ln);background:var(--soft);color:var(--mu);font-size:10px;font-weight:600}
-.cp-acts{display:flex;gap:8px;justify-content:flex-end}
-.acct .cp-acts .btn.cp-btn{width:auto;flex:0 1 auto;padding:0 14px}
+.cp-rows dt{padding-top:2px;font-size:var(--fs-12,12px);font-weight:500;color:var(--sb)}
+.cp-rows dd{margin:0;display:flex;align-items:flex-start;gap:10px;min-width:0;font-size:var(--fs-14,14px);line-height:1.4;color:var(--ink)}
+.cp-rows dd>span:last-child{display:flex;flex-direction:column;min-width:0}
+.cp-rows dd b{font-weight:600;overflow-wrap:anywhere}
+.cp-rows dd small{margin-top:1px;font-size:var(--fs-12,12px);line-height:1.45;color:var(--sb);overflow-wrap:anywhere}
+.cp-rows .orgmark{flex:none;margin-top:1px}
+.cp-you{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:5px;border:1px solid var(--ln);background:var(--soft);color:var(--mu);font-size:var(--fs-11,11px);font-weight:600;line-height:1}
 
-@media (max-width:600px){
-  .cp-acts{flex-direction:column-reverse}
-  .acct .cp-acts .btn.cp-btn{width:100%}
+/* the small print: who it was sent to, then Terms · Privacy */
+.cp-sent{min-width:0;overflow-wrap:anywhere}
+
+@media (max-width:999.98px){
+  .auth-split .cp-h{font-size:var(--fs-28,28px)}
 }
+@media (max-width:600px){
+  .cp-rows>div{grid-template-columns:1fr;gap:4px}
+  .cp-rows dt{padding-top:0}
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The showcase on the right (InviteShowcase): the shared channel in the agency's colour. The preview's accent tokens
+   are re-derived here because --v is set on this panel, not on the page.
+   --------------------------------------------------------------------------------------------------------------- */
+.inv-show{--won:color-mix(in srgb,var(--v) 9%,transparent);--wacc:var(--v);--bdg:var(--v)}
+html.dark .inv-show{--won:color-mix(in srgb,var(--v) 38%,transparent);--wacc:color-mix(in srgb,var(--v),#fff 55%);--bdg:color-mix(in srgb,var(--v),#fff 28%)}
+@media (prefers-color-scheme:dark){
+  html:not([style]) .inv-show{--won:color-mix(in srgb,var(--v) 38%,transparent);--wacc:color-mix(in srgb,var(--v),#fff 55%);--bdg:color-mix(in srgb,var(--v),#fff 28%)}
+}
+.inv-show .auth-msg .t{max-width:520px}
+.inv-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.inv-you{align-self:flex-start;padding:6px 12px 6px 8px;border:1px dashed var(--ln2);border-radius:999px}
+.inv-you .auth-face{font-size:8px!important}
+.inv-you b{color:var(--ink)}
+.inv-float .hd .auth-face{font-size:var(--fs-12,12px)!important}
+.inv-float .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-ft{font-size:var(--fs-12,12px);color:var(--sb)}
+
+/* placeholders where there's nothing to show yet */
+.inv-bar{display:inline-block;height:8px;max-width:100%;border-radius:4px;background:var(--ln);vertical-align:middle}
+.inv-skel{flex:1;padding-top:4px}
+
+/* loading, invalid, expired: the same picture, greyed out and still */
+.inv-muted .auth-stage{filter:grayscale(1);opacity:.6}
+.inv-muted .auth-feats{opacity:.8}
