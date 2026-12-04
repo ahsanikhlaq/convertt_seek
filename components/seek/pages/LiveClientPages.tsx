@@ -17,7 +17,7 @@ import { ApprovalsTab, type Approver } from '../Approvals';
 import { ScheduleDialog } from '../Meetings';
 import { SoundSettings } from '../SoundSettings';
 import { clock, dayLabel, downloadIcs, toolName, upcomingMeetings, type Upcoming } from '@/lib/seek/liveMeetings';
-import { saveProfile, signOut } from '@/lib/seek/backend';
+import { agencyKey, currentAccount, leaveClientSpace, preferClientView, saveProfile, signOut } from '@/lib/seek/backend';
 import { useSpaceWaits, waitFor, type Wait } from '@/lib/seek/liveTimer';
 import { FileList, useAttach } from '../Files';
 import { PinsList, useSchedule } from '../Extras';
@@ -926,8 +926,9 @@ const CHANNEL_TABS: [PortalTab, string][] = [
 ];
 
 function ClientPortal({ live }: { live: LiveClients }) {
-  const { s, update, setUI } = useSeek();
+  const { s, update, setUI, toast } = useSeek();
   const [tab, setTab] = useState<PortalTab>('start');
+  const [ask, confirmDialog] = useConfirm();
   const sp = live.spaces.find((x) => x.id === s.cs) ?? live.spaces[0] ?? null;
   const me = sp?.people.find((p) => p.userId === live.me) ?? null;
   const canWrite = !!me && me.role !== 'viewer';
@@ -1054,6 +1055,26 @@ function ClientPortal({ live }: { live: LiveClients }) {
   );
 
   if (!sp) {
+    // left every channel (or none yet): a calm place to start from
+    if (live.ready && !live.spaces.length)
+      return (
+        <Shell active="clients" side={null} wide rail={<ClientRail />}>
+          <div className="pg">
+            <div className="empty cx-none">
+              <b>You’re not in any client channels</b>
+              <p>When an agency invites you to a channel, it shows up here. You can also run your own agency on Seek.</p>
+              <div className="cx-none-b">
+                <button type="button" className="btn pri" onClick={setUpAgency}>
+                  Set up your own agency
+                </button>
+                <button type="button" className="btn ghost" onClick={() => void signOut().then(() => location.assign(ROUTES.signin))}>
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </div>
+        </Shell>
+      );
     return (
       <Shell active="clients" side={side} rail={<ClientRail />}>
         <MainHeader title="Your project" sub={agency} mark={agencyMark} />
@@ -1064,6 +1085,30 @@ function ClientPortal({ live }: { live: LiveClients }) {
     );
   }
   const handle = channelHandle(sp.name, sp.project);
+
+  /** Leave this channel (like leaving a Slack Connect channel): then the agency's next channel, your own workspace,
+   * another agency, or the empty state. A full load, so everything is read again for where you land. */
+  const leave = async () => {
+    if (!(await ask({ title: `Leave #${handle}?`, body: `You won’t get new messages from ${agency} here. They can invite you again.`, confirm: 'Leave', danger: true }))) return;
+    const err = await leaveClientSpace(sp.id);
+    if (err) return toast(err);
+    toast(`You left #${handle}`);
+    const fresh = await currentAccount(true).catch(() => null);
+    if (!fresh) return location.assign(ROUTES.clients);
+    const tile = (s.clientOrgs ?? []).find((g) => g.spaces.includes(sp.id))?.id;
+    const here = fresh.clientSpaces.find((c) => (tile ? agencyKey(c) === tile : c.agency === agency));
+    if (here) {
+      preferClientView({ agency: agencyKey(here), space: here.id });
+      return location.assign(ROUTES.clients);
+    }
+    if (fresh.workspace) {
+      preferClientView(null);
+      return location.assign(ROUTES.channels);
+    }
+    const next = fresh.clientSpaces[0];
+    preferClientView(next ? { agency: agencyKey(next), space: next.id } : null);
+    location.assign(ROUTES.clients);
+  };
 
   const team = sp.team.map((t) => t.userId as PersonKey);
   const others = sp.people.filter((p) => p.userId && p.userId !== live.me).map((p) => p.userId as PersonKey);
@@ -1243,12 +1288,14 @@ function ClientPortal({ live }: { live: LiveClients }) {
                 <AddPeopleIc /> <span className="hide-m hide-n">Add people</span>
               </button>
             )}
+            <ChannelMenu handle={handle} onLeave={() => void leave()} />
           </>
         }
         below={inChannel ? channelTabs : undefined}
       />
       {body}
       {inviting && <ConnectInvite client spaceId={sp.id} handle={handle} agency={agency} agencyLogo={s.ws.logo} onClose={() => setInviting(false)} />}
+      {confirmDialog}
     </Shell>
   );
 }
@@ -1375,11 +1422,88 @@ function ClientSettings({ agency }: { agency: string }) {
           {busy ? 'Saving…' : 'Save'}
         </button>
         <span style={{ flex: 1 }}></span>
+        <button type="button" className="btn ghost" onClick={setUpAgency}>
+          Set up your own agency
+        </button>
         <button type="button" className="btn ghost" onClick={() => void signOut().then(() => location.assign('/signin'))}>
           Sign out
         </button>
       </div>
     </div>
+  );
+}
+
+/** A client sets up their own agency (a workspace of theirs); their client channels stay. A full load, so setup opens
+ * with ?new=1 already in the address (signed-in people may only open it so). */
+function setUpAgency() {
+  location.assign(ROUTES.setup + '?new=1');
+}
+
+/** The channel's "More" menu in the client portal: Leave channel, at the bottom, in red. */
+function ChannelMenu({ handle, onLeave }: { handle: string; onLeave: () => void }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
+    const down = (e: MouseEvent | TouchEvent) => {
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !btn.current?.contains(t)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      btn.current?.focus();
+    };
+    document.addEventListener('mousedown', down);
+    document.addEventListener('touchstart', down);
+    window.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('mousedown', down);
+      document.removeEventListener('touchstart', down);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [open]);
+  const move = (e: React.KeyboardEvent) => {
+    const items = Array.from(box.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    const to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : null;
+    if (to == null) {
+      if (e.key === 'Tab') setOpen(false);
+      return;
+    }
+    e.preventDefault();
+    items[(to + items.length) % items.length]?.focus();
+  };
+  const pick = (fn: () => void) => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <span className="nmenu-w">
+      <button ref={btn} type="button" className="btn sm" aria-haspopup="menu" aria-expanded={open} aria-label={`More for #${handle}`} title="More" onClick={() => setOpen((o) => !o)}>
+        <Ic n="more" />
+      </button>
+      {open && (
+        <div ref={box} className="nmenu cx-menu" role="menu" aria-label={`#${handle}`} onKeyDown={move}>
+          <button type="button" role="menuitem" onClick={() => pick(setUpAgency)}>
+            <span className="x">
+              <b>Set up your own agency</b>
+              <small>Your own workspace, next to this channel</small>
+            </span>
+          </button>
+          <span className="cx-menu-sep" aria-hidden="true"></span>
+          <button type="button" role="menuitem" className="danger" onClick={() => pick(onLeave)}>
+            <span className="x">
+              <b>Leave channel</b>
+            </span>
+          </button>
+        </div>
+      )}
+    </span>
   );
 }
 

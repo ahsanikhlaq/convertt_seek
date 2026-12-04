@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { backendOn, forgetAccount, preferOrg } from '@/lib/seek/backend';
+import { backendOn, forgetAccount, preferClientView, preferOrg } from '@/lib/seek/backend';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { WORKSPACES, type WorkspaceId } from '@/lib/seek/data';
@@ -60,7 +60,7 @@ const NAV: [RouteKey, IconName | 'people', string][] = [
 /** On phones the tab bar keeps five: these move into More (the desktop rail shows them all). */
 const IN_MORE: RouteKey[] = ['decisions', 'people', 'agents'];
 
-type WsItem = { key: string; name: string; mark: React.ReactNode; on: boolean; open: () => void; unread?: number };
+type WsItem = { key: string; name: string; mark: React.ReactNode; on: boolean; open: () => void; unread?: number; /** an agency you're a client of */ client?: boolean };
 
 // the last counts, kept across screens (the rail is on every screen), so moving around doesn't ask again each time
 let lastOther: { key: string; sync: number; at: number; counts: Map<string, number> } | null = null;
@@ -96,15 +96,40 @@ function useOtherOrgUnread(ids: string[]) {
 function useWorkspaceList(): { items: WsItem[] } {
   const { s, toast } = useSeek();
   const sw = useWorkspaceSwitch();
-  const other = useOtherOrgUnread(backendOn ? (s.orgs ?? []).filter((o) => o.id !== s.orgId).map((o) => o.id) : []);
+  const other = useOtherOrgUnread(backendOn ? (s.orgs ?? []).filter((o) => s.session === 'client' || o.id !== s.orgId).map((o) => o.id) : []);
   if (!backendOn)
     return {
       items: (Object.keys(WORKSPACES) as WorkspaceId[]).map((w) => ({ key: w, name: WORKSPACES[w].name, mark: w, on: s.wsId === w, open: () => sw(w) })),
     };
-  const orgs = s.orgs?.length ? s.orgs : [{ id: s.orgId ?? 'current', name: s.ws.name || 'Workspace', logo: s.ws.logo }];
+  // your own workspaces (none when you're only a client), then one tile per agency you're a client of
+  const asClient = s.session === 'client';
+  const orgs = s.orgs?.length ? s.orgs : asClient ? [] : [{ id: s.orgId ?? 'current', name: s.ws.name || 'Workspace', logo: s.ws.logo }];
+  const agencies = s.clientOrgs ?? [];
+  const clientItems: WsItem[] = agencies.map((g) => {
+    const on = asClient && (g.spaces.includes(s.cs) || agencies.length === 1);
+    return {
+      key: 'client:' + g.id,
+      name: g.name + ' · client',
+      client: true,
+      mark: <OrgMark name={g.name} logo={on ? (s.ws.logo ?? g.logo) : g.logo} />,
+      on,
+      open: () => {
+        if (on) {
+          toast('You are in ' + g.name);
+          return;
+        }
+        // that agency's client portal: everything reloads for it (what you can read is still checked on the server)
+        preferClientView({ agency: g.id, space: g.spaces.includes(s.cs) ? s.cs : g.spaces[0] });
+        forgetAccount();
+        toast('Switching to ' + g.name + '…');
+        location.assign(ROUTES.clients);
+      },
+    };
+  });
   return {
-    items: orgs.map((o) => {
-      const on = o.id === s.orgId || orgs.length === 1;
+    items: [
+      ...orgs.map((o): WsItem => {
+      const on = !asClient && (o.id === s.orgId || orgs.length === 1);
       return {
         unread: on ? 0 : (other.get(o.id) ?? 0),
         key: o.id,
@@ -116,19 +141,57 @@ function useWorkspaceList(): { items: WsItem[] } {
             toast('You are in ' + o.name);
             return;
           }
-          // open the other organisation: everything reloads for it
+          // open the other organisation (or back from a client portal to your own): everything reloads for it
           preferOrg(o.id);
+          preferClientView(null);
           forgetAccount();
           toast('Switching to ' + o.name + '…');
           location.assign(ROUTES.channels);
         },
       };
     }),
+      ...clientItems,
+    ],
   };
 }
 
+/** A workspace tile in the rail; an agency you're a client of carries a small corner mark (like Slack Connect's). */
+function WsTile({ w }: { w: WsItem }) {
+  return (
+    <button key={w.key} type="button" className={'wsb' + (w.on ? ' on' : '') + (w.client ? ' ext' : '')} onClick={w.open} title={w.name + (w.unread ? ' · ' + w.unread + ' unread' : '')} aria-label={(w.client ? 'Agency ' : 'Workspace ') + w.name + (w.unread ? ', ' + w.unread + ' unread' : '')}>
+      {w.mark}
+      {w.client && (
+        <span className="wsext" aria-hidden="true">
+          <Ic n="globe" size={10} />
+        </span>
+      )}
+      {!!w.unread && <span className="wsun">{w.unread > 99 ? '99+' : w.unread}</span>}
+    </button>
+  );
+}
+
+/** "+": set up another workspace of your own (a full page load, so setup opens with ?new=1 already in the address:
+ * signed-in people may only open it so). */
+function AddWorkspace() {
+  const { toast } = useSeek();
+  return (
+    <button
+      type="button"
+      className="wsb add"
+      onClick={() => {
+        if (!backendOn) return toast('Create or join another workspace');
+        location.assign(ROUTES.setup + '?new=1');
+      }}
+      aria-label="Add a workspace"
+      title="Create another workspace"
+    >
+      <Ic n="plus" size={18} />
+    </button>
+  );
+}
+
 function Rail({ active }: { active: RouteKey }) {
-  const { s, ui, setUI, toast } = useSeek();
+  const { s, ui, setUI } = useSeek();
   const { items } = useWorkspaceList();
   const [more, setMore] = useState(false);
   const dot: Partial<Record<RouteKey, boolean>> = {
@@ -140,24 +203,9 @@ function Rail({ active }: { active: RouteKey }) {
   return (
     <nav className="rail" aria-label="Main">
       {items.map((w) => (
-        <button key={w.key} type="button" className={'wsb' + (w.on ? ' on' : '')} onClick={w.open} title={w.name + (w.unread ? ' · ' + w.unread + ' unread' : '')} aria-label={'Workspace ' + w.name + (w.unread ? ', ' + w.unread + ' unread' : '')}>
-          {w.mark}
-          {!!w.unread && <span className="wsun">{w.unread > 99 ? '99+' : w.unread}</span>}
-        </button>
+        <WsTile key={w.key} w={w} />
       ))}
-      <button
-        type="button"
-        className="wsb add"
-        onClick={() => {
-          if (!backendOn) return toast('Create or join another workspace');
-          // a full page load, so setup opens with ?new=1 already in the address (signed-in people may only open it so)
-          location.assign(ROUTES.setup + '?new=1');
-        }}
-        aria-label="Add a workspace"
-        title="Create another workspace"
-      >
-        <Ic n="plus" size={18} />
-      </button>
+      <AddWorkspace />
       <span className="sep"></span>
       {NAV.map(([r, i, l]) => {
         const on = r === 'channels' ? active === 'channels' || (active === 'dms' && ui.home) : r === 'dms' ? active === 'dms' && !ui.home : active === r || (r === 'agents' && active === 'apps');
@@ -431,11 +479,23 @@ export function Pane({ title, sub, icon, onClose, children, className }: { title
 /** The left rail for a client: their agency's mark and their profile, nothing of the agency's team. */
 export function ClientRail() {
   const { s, setUI } = useSeek();
+  const { items } = useWorkspaceList();
+  // more than one place (your own workspace, or several agencies): the same switcher as the team's rail
+  const many = backendOn && items.length > 1;
   return (
     <nav className="rail" aria-label="Main">
-      <span className="wsb on" title={s.ws.name} aria-label={s.ws.name}>
-        <OrgMark name={s.ws.name} logo={s.ws.logo} />
-      </span>
+      {many ? (
+        <>
+          {items.map((w) => (
+            <WsTile key={w.key} w={w} />
+          ))}
+          <AddWorkspace />
+        </>
+      ) : (
+        <span className="wsb on" title={s.ws.name} aria-label={s.ws.name}>
+          <OrgMark name={s.ws.name} logo={s.ws.logo} />
+        </span>
+      )}
       <span className="sep"></span>
       <span className="ri on" aria-current="page">
         <Icon name="cl" />

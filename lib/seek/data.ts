@@ -89,7 +89,9 @@ export type MeetingCard = { type: 'meeting'; id: number; title: string; starts_a
 export type HuddleCard = { type: 'huddle'; link: string; started_at: string };
 /** "<name> joined #channel." — posted when someone accepts a channel invitation (shown as a quiet line). */
 export type JoinedCard = { type: 'joined' };
-export type MessageCard = MeetingCard | HuddleCard | JoinedCard;
+/** "<name> left #channel." — posted when a client leaves a channel (the same quiet line). */
+export type LeftCard = { type: 'left' };
+export type MessageCard = MeetingCard | HuddleCard | JoinedCard | LeftCard;
 /** A file attached to a message: where it is stored, its name, size in bytes and type. */
 export type FileRef = { path: string; name: string; size: number; type: string };
 /** What an approval is about: a file or a message from Client chat, or a link (checked on the server). */
@@ -180,6 +182,10 @@ export type State = {
   /** backend mode: every organisation you belong to, and the open one */
   orgs?: { id: string; name: string; logo?: string }[];
   orgId?: string;
+  /** agencies you are a client of (one switcher tile each), with their client channels (backend mode) */
+  clientOrgs?: { id: string; name: string; logo?: string; spaces: string[] }[];
+  /** the accent colour last taken from a workspace's or agency's brand (not your own pick), so switching can replace it */
+  brandAcc?: string;
   /** backend mode: your latest notifications */
   notes?: Note[];
   /** backend mode: the decision log you can see (newest first, replaced versions included) */

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { backendOn, currentAccount, saveProfile, sendCode, signOut, uploadAvatar, verifyCode, waitSeconds, type Account } from '@/lib/seek/backend';
+import { agencyKey, backendOn, currentAccount, preferClientView, saveProfile, sendCode, signOut, uploadAvatar, verifyCode, waitSeconds, type Account } from '@/lib/seek/backend';
 import { acceptChannelInvite, expiresLabel, INVITE_DAYS, signedInEmail, viewInvite, type InviteKind, type InviteView } from '@/lib/seek/connect';
 import { initialsOf, isEmail } from '@/lib/seek/format';
 import { ROUTES } from '@/lib/seek/routes';
@@ -319,6 +319,10 @@ export function ConnectPage() {
       return;
     }
     const fresh = await currentAccount(true).catch(() => null);
+    // open that channel as a client of its agency, even if you have a workspace of your own (it's in your rail too);
+    // the agency's own team (a share link of their own) just stays on the team side
+    const joined = fresh?.clientSpaces.find((c) => c.id === spaceId);
+    if (joined) preferClientView({ agency: agencyKey(joined), space: spaceId });
     update((d) => {
       if (fresh) {
         // the new channel first, so the portal takes its agency's name, logo and colour

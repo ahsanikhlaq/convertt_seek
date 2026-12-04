@@ -87,7 +87,7 @@ export async function saveNotify(p: Partial<NotifyPrefs>): Promise<string | null
 }
 
 /** A client space you belong to as a client. */
-export type ClientSpaceRef = { id: string; name: string; project: string; code: string; color: string; agency: string; agencyLogo: string | null; role: string; invitedBy: string; /** the agency's brand colour (null when it has none) */ agencyAccent?: string | null };
+export type ClientSpaceRef = { id: string; name: string; project: string; code: string; color: string; agency: string; agencyLogo: string | null; role: string; invitedBy: string; /** the agency's brand colour (null when it has none) */ agencyAccent?: string | null; /** the agency's workspace id (null before migration 39) */ agencyId?: string | null };
 
 /** A workspace (organization) you belong to. */
 export type Org = { id: string; name: string; slug: string; role: string; logo: string | null; joinCode: string; accent: string | null; tz?: string };
@@ -151,6 +151,38 @@ export function preferOrg(id: string) {
   } catch {}
 }
 
+/**
+ * Which place is open when you are both on a team and a client of other agencies: an agency you're a client of
+ * (its client portal, optionally at one of its channels), or null for your own workspace. Only a preference for
+ * this device: what you can read is still decided on the server.
+ */
+const VIEW = 'seek:view';
+export type ClientView = { agency: string; space?: string };
+export function preferClientView(v: ClientView | null) {
+  try {
+    if (v) localStorage.setItem(VIEW, JSON.stringify(v));
+    else localStorage.removeItem(VIEW);
+  } catch {}
+}
+export function clientViewPref(): ClientView | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(VIEW) || 'null') as ClientView | null;
+    return v && typeof v.agency === 'string' ? v : null;
+  } catch {
+    return null;
+  }
+}
+/** The key a client channel's agency is grouped by (its workspace id; its name before migration 39). */
+export const agencyKey = (c: ClientSpaceRef) => c.agencyId || 'n:' + c.agency;
+
+/** A client leaves a channel an agency shared with them ("<name> left #channel." is posted). They can be invited again. */
+export async function leaveClientSpace(spaceId: string): Promise<string | null> {
+  if (!backendOn) return null;
+  const { error } = await sb().rpc('leave_client_space', { p_space: spaceId });
+  if (!error) forgetAccount();
+  return error ? (/not a client/i.test(error.message) ? 'You’re not a client in this channel' : 'Couldn’t leave the channel. Try again') : null;
+}
+
 // Every screen asks who is signed in; the answer is loaded once and shared, and reloaded after anything changes it.
 let cached: { uid: string; p: Promise<Account | null> } | null = null;
 export function forgetAccount() {
@@ -170,6 +202,7 @@ export function dropAccountSnapshot() {
     localStorage.removeItem(SNAP);
     localStorage.removeItem('seek:people');
     localStorage.removeItem('seek:dmThreads');
+    localStorage.removeItem(VIEW);
   } catch {}
 }
 /**
@@ -312,7 +345,7 @@ async function loadAccount(id: string, email: string, signedInNow = false): Prom
   ]);
   const [joined, first] = await Promise.all([acceptInvitesIfAny(id, signedInNow).catch(() => 0), parts()]);
   const [{ data: profile }, { data: memberships }, { data: spaces }, { data: np }] = joined > 0 ? await parts() : first;
-  type SpaceRow = { space_id: string; name: string; project: string; code: string; color: string; agency: string; agency_logo: string | null; role: string; invited_by: string; agency_accent?: string | null };
+  type SpaceRow = { space_id: string; name: string; project: string; code: string; color: string; agency: string; agency_logo: string | null; role: string; invited_by: string; agency_accent?: string | null; agency_id?: string | null };
   const clientSpaces = ((spaces ?? []) as SpaceRow[]).map((r) => ({
     id: r.space_id,
     name: r.name,
@@ -324,6 +357,7 @@ async function loadAccount(id: string, email: string, signedInNow = false): Prom
     role: r.role,
     invitedBy: r.invited_by,
     agencyAccent: r.agency_accent ?? null,
+    agencyId: r.agency_id ?? null,
   }));
   const rows = (memberships ?? []) as unknown as { role: string; workspaces: OrgRow | null }[];
   let pref: string | null = null;

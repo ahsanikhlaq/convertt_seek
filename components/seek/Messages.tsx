@@ -443,7 +443,7 @@ function MessageRow({ m, feed, inThread, compact }: { m: ChatMessage; feed: Feed
         (m.flash ? ' flash' : '') +
         (tapped ? ' tap' : '') +
         (cardOnly ? ' cardonly' : '') +
-        (m.card?.type === 'joined' ? ' joined' : '') +
+        (m.card?.type === 'joined' || m.card?.type === 'left' ? ' joined' : '') +
         (m.failed ? ' failed' : '') +
         (m.sending ? ' sending' : '')
       }

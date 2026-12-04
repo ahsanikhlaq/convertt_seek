@@ -200,3 +200,17 @@ html.dark .cx-mail{border-color:var(--ln)}
 .cx-link-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
 .cx-link-off{align-self:flex-start;color:var(--red);font-weight:600;font-size:var(--fs-base)}
 @media (max-width:480px){.cx-link-row{flex-direction:column}}
+
+/* Client portal: the channel's More menu (Leave channel at the bottom, in red) */
+.cx-menu{width:260px}
+.cx-menu .x small{color:var(--sb);font-size:var(--fs-sm)}
+.cx-menu-sep{height:1px;background:var(--ln);margin:4px 2px}
+.nmenu button.danger b{color:var(--red);font-weight:500}
+/* left every channel: one calm line, two actions */
+.cx-none{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:420px;margin:12vh auto 0}
+.cx-none b{color:var(--ink);font-size:var(--fs-lg,17px);font-weight:600}
+.cx-none p{margin:0;color:var(--mu);font-size:var(--fs-base);line-height:1.5}
+.cx-none-b{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+/* switcher: an agency you're a client of (a small corner mark, like Slack Connect's external badge) */
+.wsb .wsext{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;border-radius:5px;background:var(--rbg);color:var(--sfg);display:grid;place-items:center;box-shadow:0 0 0 2px var(--rbg)}
+.wsb .wsext svg{width:10px;height:10px}

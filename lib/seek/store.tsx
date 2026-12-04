@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { backendOn, currentAccount, dropAccountSnapshot, forgetAccount, sb, snapshotAccount, type Account } from './backend';
+import { agencyKey, backendOn, clientViewPref, currentAccount, dropAccountSnapshot, forgetAccount, sb, snapshotAccount, type Account } from './backend';
 import { DEFAULT_THEME, initialState, PEOPLE, STATE_VERSION, STATUSES, type State } from './data';
 import { initialsOf } from './format';
 import { applyTheme, usableAccent } from './theme';
@@ -76,7 +76,13 @@ export function setMakingAnother(on: boolean) {
 export function applyAccount(d: State, acc: Account | null) {
   // people who are only a client of an agency (no team of their own) get just their client space
   // a new owner goes straight to organisation setup; invited teammates and clients set up their profile first
-  d.session = !acc ? 'out' : acc.workspace ? (acc.onboarded ? 'in' : 'profile') : acc.clientSpaces.length ? (acc.onboarded ? 'client' : 'profile') : 'setup';
+  // someone on a team who is also a client of other agencies opens their workspace, unless they last picked one of
+  // those agencies in the switcher (then its client portal, like opening a Slack Connect channel from another org)
+  const view = acc && acc.workspace && !makingAnother ? clientViewPref() : null;
+  const viewSpaces = view && acc ? acc.clientSpaces.filter((c) => agencyKey(c) === view.agency) : [];
+  const asClient = !!acc && !!acc.clientSpaces.length && (!acc.workspace || viewSpaces.length > 0);
+  // a client who just left their last channel stays in the (now empty) portal, which offers setting up their own agency
+  d.session = !acc ? 'out' : asClient ? (acc.onboarded ? 'client' : 'profile') : acc.workspace ? (acc.onboarded ? 'in' : 'profile') : d.session === 'client' && acc.onboarded ? 'client' : 'setup';
   const owner = acc ? acc.id + ':' + (acc.workspace?.id ?? '') : '';
   if (backendOn && d.owner !== owner) {
     d.owner = owner;
@@ -91,13 +97,24 @@ export function applyAccount(d: State, acc: Account | null) {
     d.ltasks = [];
     d.notes = [];
   }
-  if (acc && !acc.workspace && acc.clientSpaces[0]) {
-    const c = acc.clientSpaces.find((x) => x.id === d.cs) ?? acc.clientSpaces[0];
-    d.cs = c.id;
-    d.ws.name = c.agency;
-    d.ws.logo = c.agencyLogo ?? undefined;
+  // the client channel that opens: the one asked for, else the open one, else the agency's (or anyone's) first
+  const pool = viewSpaces.length ? viewSpaces : acc?.clientSpaces ?? [];
+  const portal = asClient ? (pool.find((x) => x.id === view?.space) ?? pool.find((x) => x.id === d.cs) ?? pool[0]) : undefined;
+  if (portal && !makingAnother) {
+    d.cs = portal.id;
+    d.ws.name = portal.agency;
+    d.ws.logo = portal.agencyLogo ?? undefined;
   }
   if (!acc) return;
+  // one switcher tile per agency you're a client of
+  const groups = new Map<string, { id: string; name: string; logo?: string; spaces: string[] }>();
+  for (const c of acc.clientSpaces) {
+    const k = agencyKey(c);
+    const g = groups.get(k) ?? { id: k, name: c.agency, logo: c.agencyLogo ?? undefined, spaces: [] };
+    g.spaces.push(c.id);
+    groups.set(k, g);
+  }
+  d.clientOrgs = [...groups.values()];
   d.orgs = acc.orgs.map((o) => ({ id: o.id, name: o.name, logo: o.logo ?? undefined }));
   d.orgId = acc.workspace?.id;
   d.meId = acc.id;
@@ -112,25 +129,27 @@ export function applyAccount(d: State, acc: Account | null) {
   if (acc.look?.theme) d.theme = { ...d.theme, ...acc.look.theme } as State['theme'];
   if (acc.look?.mode === 'light' || acc.look?.mode === 'dark' || acc.look?.mode === 'system') d.mode = acc.look.mode;
   d.savedLook = JSON.stringify({ theme: d.theme, mode: d.mode });
-  if (acc.workspace && !makingAnother) {
+  // a brand colour taken from the other place (before a switch) is not yours: start from the default again
+  const unpicked = d.theme.acc === DEFAULT_THEME.acc || (!!d.brandAcc && d.theme.acc === d.brandAcc) || (!!acc.workspace?.accent && d.theme.acc === acc.workspace.accent);
+  if (unpicked && d.theme.acc !== DEFAULT_THEME.acc) d.theme = { ...d.theme, acc: DEFAULT_THEME.acc };
+  const takeBrand = (brand: string | null | undefined) => {
+    if (!brand || !unpicked) return;
+    d.theme = { ...d.theme, acc: brand };
+    d.brandAcc = brand;
+  };
+  if (acc.workspace && !makingAnother && !asClient) {
     d.ws.name = acc.workspace.name;
     d.ws.logo = acc.workspace.logo ?? undefined;
     if (acc.workspace.tz) d.ws.tz = acc.workspace.tz;
     // the organisation's brand colour is everyone's accent unless they picked their own
-    if (acc.workspace.accent && d.theme.acc === DEFAULT_THEME.acc) d.theme = { ...d.theme, acc: acc.workspace.accent };
+    takeBrand(acc.workspace.accent);
   }
   // a real account starts setup with no sample teammates to invite
-  else d.ws.invites = [];
+  else if (!asClient || makingAnother) d.ws.invites = [];
   // a client's portal takes their agency's brand colour, when it is readable and they haven't picked their own
-  if (!acc.workspace && acc.clientSpaces.length) {
-    const c = acc.clientSpaces.find((x) => x.id === d.cs) ?? acc.clientSpaces[0];
-    const brand = usableAccent(c.agencyAccent);
-    if (brand && d.theme.acc === DEFAULT_THEME.acc) {
-      d.theme = { ...d.theme, acc: brand };
-      // the agency's colour, not a choice of theirs: nothing to save to their profile
-      d.savedLook = JSON.stringify({ theme: d.theme, mode: d.mode });
-    }
-  }
+  if (portal && !makingAnother) takeBrand(usableAccent(portal.agencyAccent));
+  // a brand's colour, not a choice of theirs: nothing to save to their profile
+  if (unpicked) d.savedLook = JSON.stringify({ theme: d.theme, mode: d.mode });
 }
 
 /** Your name and initials wherever your avatar shows (you are always person 'AH'). */

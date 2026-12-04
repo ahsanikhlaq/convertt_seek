@@ -124,7 +124,11 @@ export function useLiveClients(): LiveClients | null {
   const enabled = backendOn && (s.session === 'in' || s.session === 'client');
   const side: 'team' | 'client' = s.session === 'client' ? 'client' : 'team';
   // who you are and which organisation is open, from the account saved on this device (no waiting)
-  const cacheKey = (s.meId ?? '') + ':' + (side === 'team' ? (s.orgId ?? '') : 'client');
+  // a client's portal shows one agency at a time (the one picked in the switcher): its channels only
+  const agencyOrg = side === 'client' ? (s.clientOrgs ?? []).find((g) => g.spaces.includes(s.cs)) : undefined;
+  const agency = useRef<{ id: string; spaces: string[] } | null>(agencyOrg ?? null);
+  if (agencyOrg) agency.current = agencyOrg;
+  const cacheKey = (s.meId ?? '') + ':' + (side === 'team' ? (s.orgId ?? '') : 'client' + (agencyOrg ? ':' + agencyOrg.id : ''));
   const [spaces, setSpaces] = useState<Space[]>(() => (enabled && s.meId ? (cachedSpaces(cacheKey) ?? []) : []));
   const [ready, setReady] = useState(() => enabled && !!s.meId && cachedSpaces(cacheKey) != null);
   const me = useRef<string | null>(s.meId ?? null);
@@ -160,7 +164,8 @@ export function useLiveClients(): LiveClients | null {
       org.current = acc.workspace?.id ?? null;
     }
     const ws = side === 'team' ? org.current : null;
-    const key = me.current + ':' + (side === 'team' ? (ws ?? '') : 'client');
+    const only = side === 'client' ? (agency.current?.spaces ?? null) : null;
+    const key = me.current + ':' + (side === 'team' ? (ws ?? '') : 'client' + (agency.current ? ':' + agency.current.id : ''));
     const cols = 'id, name, project, code, color, status, reply_target, tone, never_mention, created_at, client_people ( id, email, name, role, user_id, joined_at, invited_at, removed_at, can_invite ), client_team ( user_id, is_lead ), client_steps ( id, kind, title, detail, side, position, done_at )';
     const query = (select: string) => {
       let q = sb().from('client_spaces').select(select).neq('status', 'closed').order('created_at', { ascending: false });
@@ -178,7 +183,7 @@ export function useLiveClients(): LiveClients | null {
       client_team: { user_id: string; is_lead: boolean }[];
       client_steps: { id: string; kind: string; title: string; detail: string; side: 'client' | 'team'; position: number; done_at: string | null }[];
     };
-    const list: Space[] = ((data ?? []) as unknown as R[]).map((r) => ({
+    const all: Space[] = ((data ?? []) as unknown as R[]).map((r) => ({
       id: r.id,
       name: r.name,
       project: r.project,
@@ -193,6 +198,9 @@ export function useLiveClients(): LiveClients | null {
       team: (r.client_team ?? []).map((t) => ({ userId: t.user_id, isLead: t.is_lead })).sort((a, b) => Number(b.isLead) - Number(a.isLead)),
       steps: (r.client_steps ?? []).map((x) => ({ id: x.id, kind: x.kind, title: x.title, detail: x.detail, side: x.side, position: x.position, doneAt: x.done_at })).sort((a, b) => a.position - b.position),
     }));
+    // as a client: only channels you're an active client of (if you're also on a team, its channels are readable too,
+    // but they belong to the team view), and only the open agency's
+    const list = side === 'client' ? all.filter((x) => x.people.some((p) => p.userId === me.current) && (!only || only.includes(x.id))) : all;
     clientIds.current = clientIdsOf(list);
     keepSpaces(key, list);
     setSpaces(list);
@@ -223,6 +231,15 @@ export function useLiveClients(): LiveClients | null {
       list.push(toMsg(r, r.user_id === me.current));
     });
   };
+
+  // the open agency became known (or changed) after the first load: show its channels only
+  const agencyId = agencyOrg?.id ?? '';
+  const firstAgency = useRef(agencyId);
+  useEffect(() => {
+    if (!enabled || side !== 'client' || agencyId === firstAgency.current) return;
+    firstAgency.current = agencyId;
+    void load();
+  }, [enabled, side, agencyId, load]);
 
   // a client's spaces, for their narrowed subscriptions (lib/seek/guestSpaces.ts): known once the list is
   useEffect(() => {

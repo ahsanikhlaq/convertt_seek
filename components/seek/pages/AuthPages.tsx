@@ -17,6 +17,7 @@ import {
   preferOrg,
   joinInfo,
   myInvite,
+  preferClientView,
   saveProfile,
   sendCode,
   sendInvite,
@@ -491,7 +492,7 @@ export function SetupPage() {
   useEffect(() => {
     if (!backendOn || cleared.current) return;
     cleared.current = true;
-    const another = s.session === 'in' && /[?&]new=1/.test(location.search);
+    const another = (s.session === 'in' || s.session === 'client') && /[?&]new=1/.test(location.search);
     if (another) setMakingAnother(true);
     if (w.step && !another) return; // resuming a draft
     ws((x) => {
@@ -518,7 +519,7 @@ export function SetupPage() {
   useEffect(
     () => () => {
       setMakingAnother(false);
-      if (!backendOn || madeIt.current || s.session !== 'in') return;
+      if (!backendOn || madeIt.current || (s.session !== 'in' && s.session !== 'client')) return;
       void currentAccount(true).then((acc) => {
         if (acc)
           update((d) => {
@@ -640,6 +641,9 @@ export function SetupPage() {
       }
       newOrg = id;
       madeIt.current = true;
+      // open the new workspace (not the one you came from, nor an agency you're a client of: those stay in the rail)
+      preferOrg(id);
+      preferClientView(null);
       // the new workspace's details may now replace the form's
       setMakingAnother(false);
       // if anything below fails, a retry only sends the invites

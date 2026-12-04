@@ -80,7 +80,9 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
     !backendOn || route === 'welcome' || route === 'join' || route === 'connect' || route === 'privacy' || route === 'terms'
       ? null
       : ok
-        ? route && ok.includes(route)
+        ? (route && ok.includes(route)) ||
+          // a client setting up their own agency (Set up your own agency): their client channels stay
+          (s.session === 'client' && route === 'setup' && typeof location !== 'undefined' && /[?&]new=1/.test(location.search))
           ? null
           : home
         : route === 'signup' || route === 'signin' || (route === 'setup' && !(typeof location !== 'undefined' && /[?&]new=1/.test(location.search)))
