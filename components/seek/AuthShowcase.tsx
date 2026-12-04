@@ -463,6 +463,79 @@ export function WorkspaceShowcase({
   );
 }
 
+/** Team invite link (/join): the team's workspace you're about to join, with you arriving in #general. */
+export function JoinShowcase({ name, logo, members, step }: { name: string; logo: string | null; members: number; step: 0 | 1 | 2 }) {
+  const n = name.trim() || 'your team';
+  const slug = n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'your-team';
+  const steps = ['Confirm your email', 'Set up your profile', 'Say hi in #general'];
+  return (
+    <div className="auth-show-in">
+      <Copy title={<>Join {n} on Seek.</>} sub="Your team’s channels, direct messages and client work, in one desktop app. No password needed." />
+      <Feats
+        items={[
+          { icon: 'hash', title: 'Team channels', line: 'Every project in one place.' },
+          { icon: 'users', title: 'Client channels', line: 'Work with clients alongside.' },
+          { icon: 'mail', title: 'No password', line: 'Sign in with a 6-digit code.' },
+        ]}
+      />
+      <div className="auth-stage">
+        <Win
+          addr={slug + '.seek.app'}
+          side={
+            <>
+              <Switcher mark={<OrgMark name={n} logo={logo} size={24} />} name={n} sub={members + (members === 1 ? ' person' : ' people')} />
+              <div className="auth-find">
+                <Ic n="search" size={12} />
+                <span>Search</span>
+              </div>
+              <p className="auth-lbl">Channels</p>
+              <Row on>general</Row>
+              <Row muted>random</Row>
+              <p className="auth-lbl">Teammates</p>
+              <Row icon={<Face t={n.charAt(0).toUpperCase()} tone="b" size={18} on />}>{members + (members === 1 ? ' teammate' : ' teammates')}</Row>
+              <Row icon={<Face t="Y" tone="v" size={18} />} end={<em className="auth-inv">joining</em>}>
+                You
+              </Row>
+            </>
+          }
+        >
+          <header className="auth-wh">
+            <Ic n="hash" size={14} />
+            <b>general</b>
+            <small>Everyone at {n}</small>
+          </header>
+          <div className="auth-thread">
+            <div className="auth-day">
+              <span>Today</span>
+            </div>
+            <Msg face={<span className="auth-face seek">S</span>} name="Seek" time="now">
+              Welcome to {n}. This is #general, where the whole team talks.
+            </Msg>
+            <div className="auth-joined">
+              <Face t="Y" tone="v" size={18} />
+              <span>
+                <b>You</b> are joining #general
+              </span>
+            </div>
+          </div>
+          <Composer to="#general" />
+        </Win>
+        <div className="auth-float steps">
+          <p className="lbl">Joining {n}</p>
+          <ol>
+            {steps.map((t, i) => (
+              <li key={t} className={i === step ? 'now' : undefined}>
+                <i />
+                {t}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Profile (/welcome): how you'll appear in #general and on your profile card. */
 export function ProfileShowcase({ name, title, tz, workspace, logo }: { name: string; title: string; tz: string; workspace?: string; logo?: string | null }) {
   const shown = name.trim() || 'Your name';

@@ -348,7 +348,7 @@ html.dark .auth-split .auth-foot a:hover{color:var(--ink)!important}
 .auth-float .ft{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--ln)}
 .auth-float .ft .auth-face{font-size:8.5px!important}
 .auth-float .join{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:7px;background:var(--bdg);color:#fff;font-size:var(--fs-sm);font-weight:600}
-.auth-float.steps{padding:14px 16px 12px}
+.auth-float.steps{display:block;padding:14px 16px 12px}
 .auth-float .lbl{margin:0 0 8px;font-size:var(--fs-xs);font-weight:500;color:var(--sb)}
 .auth-float ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
 .auth-float li{display:flex;align-items:center;gap:10px;height:28px;color:var(--mu)}

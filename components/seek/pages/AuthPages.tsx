@@ -34,7 +34,7 @@ import { applyAccount, setMakingAnother, setMe, useSeek } from '@/lib/seek/store
 import { CodeInput, codeComplete } from '../CodeInput';
 import { OrgMark } from '../ui';
 import { AuthFrame, GoogleG } from '../AuthFrame';
-import { ProfileShowcase, SignInShowcase, SignUpShowcase, WorkspaceShowcase } from '../AuthShowcase';
+import { JoinShowcase, ProfileShowcase, SignInShowcase, SignUpShowcase, WorkspaceShowcase } from '../AuthShowcase';
 import { THEMES } from '@/lib/seek/data';
 import { usableAccent } from '@/lib/seek/theme';
 import { Ic } from '../icons';
@@ -1447,7 +1447,13 @@ export function JoinPage() {
   );
 
   return (
-    <AuthFrame>
+    <AuthFrame
+      showcase={
+        phase === 'bad' ? undefined : (
+          <JoinShowcase name={org?.name ?? ''} logo={org?.logo ?? null} members={org?.members ?? 1} step={phase === 'join' ? 1 : 0} />
+        )
+      }
+    >
           {phase === 'loading' && <p className="acct-loading" role="status">Loading…</p>}
 
           {phase === 'bad' && (
