@@ -50,8 +50,8 @@ function PeopleIcon() {
 
 const NAV: [RouteKey, IconName | 'people', string][] = [
   ['channels', 'team', 'Home'],
-  ['dms', 'dm', 'DMs'],
   ['clients', 'cl', 'Clients'],
+  ['dms', 'dm', 'DMs'],
   ['decisions', 'dc', 'Decisions'],
   ['meetings', 'mt', 'Meetings'],
   ['people', 'people', 'People'],
