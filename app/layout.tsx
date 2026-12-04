@@ -12,6 +12,9 @@ import './seek-agents-ui.css';
 import './seek-connect.css';
 import './seek-connect-team.css';
 import './seek-account.css';
+import './seek-polish.css';
+import './seek-meetings.css';
+import './seek-clients-polish.css';
 
 // Inter: a clear, professional typeface made for screens (self-hosted by Next.js at build time)
 const inter = Inter({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-sans' });

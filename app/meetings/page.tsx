@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { ClientPage } from '@/components/seek/pages/ClientPage';
+import { MeetingsPage } from '@/components/seek/pages/MeetingsPage';
 
-export const metadata: Metadata = { title: 'Schedule a call' };
+export const metadata: Metadata = { title: 'Meetings' };
 
 export default function Page() {
-  return <ClientPage scheduling />;
+  return <MeetingsPage />;
 }

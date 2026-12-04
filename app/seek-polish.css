@@ -1,0 +1,57 @@
+﻿/* seek-polish */
+
+/* ===== 1. Account settings on phones: label, helper and control stack tightly =====
+   In a column, .srow-l's flex-basis (200px) became a 200px tall label box; here it sizes to its content. */
+@media (max-width:760px){
+  .sbox:not(.pad)>.srow{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px}
+  .srow>.srow-l{flex:0 0 auto}
+  .srow>.srow-c{flex:0 0 auto!important;max-width:none;justify-content:flex-start;flex-wrap:wrap}
+  .srow-c>.inp,.srow-c>.modeseg{width:100%}
+  .srow-c>.sval{text-align:left}
+  /* a switch stays beside its label */
+  .sbox:not(.pad)>.srow:has(>.srow-c>.sw){flex-direction:row;align-items:center;gap:16px}
+  .srow:has(>.srow-c>.sw)>.srow-l{flex:1 1 auto}
+  .srow:has(>.srow-c>.sw)>.srow-c{justify-content:flex-end}
+  /* the photo row: picture beside the text, buttons underneath */
+  .sbox:not(.pad)>.srow.sphoto{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 14px}
+  .srow.sphoto>.srow-l{flex:1 1 160px}
+  .srow.sphoto>.srow-c{flex:1 1 100%!important}
+}
+
+/* ===== 2. "N new messages": in the flow between the list and the composer, so it never covers a message ===== */
+.feed~.jump{position:relative;left:auto;right:auto;bottom:auto;transform:none;flex:none;align-self:center;display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 24px);margin:6px auto 2px;z-index:1}
+@media (max-width:760px){.feed~.jump{bottom:auto}}
+
+/* ===== 3. Sign-in / sign-up / setup ===== */
+/* the form column scrolls with a thin scrollbar that only shows while you're over it */
+.auth-pane{scrollbar-width:thin;scrollbar-color:transparent transparent;scrollbar-gutter:auto}
+.auth-pane:hover,.auth-pane:focus-within{scrollbar-color:color-mix(in srgb,var(--ink) 22%,transparent) transparent}
+.auth-pane::-webkit-scrollbar{width:8px}
+.auth-pane::-webkit-scrollbar-track{background:transparent}
+.auth-pane::-webkit-scrollbar-thumb{background:transparent;border-radius:8px}
+.auth-pane:hover::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 22%,transparent)}
+/* the toast container is always in the page; with nothing to say it showed as a small dark pill */
+#toast:empty{display:none}
+#toast:not(.on){visibility:hidden;transition:opacity .22s,transform .22s,visibility 0s .22s}
+#toast.on{visibility:visible}
+
+/* ===== 4. Section labels: calm sentence-case 12px medium muted, no monospace caps ===== */
+.lbl,.mnh,.slp .slg,.pfv-c em,.pane .pb .daysep,.emcat,.help-sec>b,.nmenu-h,.ip .k b,.spag-lbl{
+  font-family:inherit;font-size:12px;font-weight:500;line-height:1.4;letter-spacing:0;text-transform:none;color:var(--sb)
+}
+.wpv-l{font-family:inherit;font-size:11px;font-weight:500;letter-spacing:0;text-transform:none}
+/* on the dark sidebar a touch heavier and larger, so the headings stay legible */
+.side .lbl,.side .sg{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none}
+
+/* ===== 5. Agent messages: the plain grey icon tile of the AI agents screen, and a quiet "AI" tag ===== */
+.av.agav{background:var(--soft)!important;border:1px solid var(--ln);color:var(--mu);border-radius:8px}
+.msg>.av.agav,.msg>.pav .av.agav{border-radius:8px!important}
+:root .tag.ai,html.dark .tag.ai{background:transparent;color:var(--sb);border:1px solid var(--ln);font-weight:500}
+.msg.ai{box-shadow:none;background:transparent}
+html.dark .msg.ai{background:transparent!important}
+.msg.ai:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)!important}
+
+/* ===== 6. Search palette: group headings, no type pills ===== */
+.pal-g{display:flex;flex-direction:column;gap:2px}
+.pal-g+.pal-g{margin-top:6px}
+.pal-h{padding:6px 10px 2px;font-size:12px;font-weight:500;line-height:1.4;color:var(--sb)}

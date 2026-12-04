@@ -486,7 +486,7 @@ function MessageRow({ m, feed, inThread, compact }: { m: ChatMessage; feed: Feed
           <div className="nm">
             <b>{p.name}</b>
             {m.ai && <span className="tag ai">AI</span>}
-            {m.client && <span className="tag gold">client</span>}
+            {m.client && <span className="tag gold">Client</span>}
             <small title={fullWhen(m)}>{clockOf12(m)}</small>
             {m.edited && <small className="ed">(edited)</small>}
           </div>
@@ -765,8 +765,8 @@ function LiveDecisionRow({ d }: { d: LiveDecision }) {
   return (
     <div className={'dec' + (d.client ? ' gold' : '')}>
       <div className="k">
-        <span>{d.kind === 'approval' ? 'APPROVAL' : 'DECISION'}</span>
-        {d.client && <span className="tag gold">client</span>}
+        <span>{d.kind === 'approval' ? 'Approval' : 'Decision'}</span>
+        {d.client && <span className="tag gold">Client</span>}
         {d.replaces != null && <span className="tag">edited</span>}
       </div>
       <b>{d.text}</b>
@@ -805,8 +805,8 @@ function DecisionRow({ c }: { c: DecisionCard }) {
   return (
     <div className={'dec' + (c.gold ? ' gold' : '') + (c.flash ? ' flash' : '')}>
       <div className="k">
-        <span>DECISION</span>
-        {c.gold && <span className="tag gold">client</span>}
+        <span>Decision</span>
+        {c.gold && <span className="tag gold">Client</span>}
       </div>
       <b>{c.text}</b>
       <small>{c.by}</small>

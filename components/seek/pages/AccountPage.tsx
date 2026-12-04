@@ -369,7 +369,7 @@ function AppearanceTab() {
       <Row label="Light or dark" hint="System follows your computer's setting.">
         <ModeSeg />
       </Row>
-      <Row label="Theme and branding" hint="Sidebar, background and accent colours. Saved to your account, so they follow you to other devices.">
+      <Row label="Theme & branding" hint="Sidebar, background and accent colours. Saved to your account, so they follow you to other devices.">
         <button type="button" className="btn sm" onClick={(e) => pop.toggleTheme(e.currentTarget)}>
           <Ic n="palette" size={14} /> Change colours
         </button>

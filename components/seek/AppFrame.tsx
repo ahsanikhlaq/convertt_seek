@@ -7,6 +7,7 @@ import { now } from '@/lib/seek/format';
 import { googleSignOut } from '@/lib/seek/google';
 import { backendOn, currentAccount, saveLook, saveProfile, saveStatus, signOut, uploadAvatar } from '@/lib/seek/backend';
 import { prototypeName, ROUTES, routeFromPrototype, routeOf, type RouteKey } from '@/lib/seek/routes';
+import { requestSchedule } from '@/lib/seek/meetingsIntent';
 import { setMe, useSeek } from '@/lib/seek/store';
 import { useLiveSync } from '@/lib/seek/liveSync';
 import { useLiveNotes } from '@/lib/seek/liveNotes';
@@ -93,6 +94,8 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const open = (name: unknown) => {
       const r = typeof name === 'string' ? routeFromPrototype(name) : null;
+      // the prototype's "#schedule" screen is the scheduling dialog: the Meetings page opens it
+      if (r && (name as string).replace(/^#/, '') === 'schedule') requestSchedule();
       if (r) router.replace(ROUTES[r]);
       return !!r;
     };
@@ -205,7 +208,28 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
 
 /* ---------------- ⌘K palette ---------------- */
 
-type Hit = { label: string; kind: string; go: () => void; sub?: string; key?: string };
+type Hit = { label: string; group: string; go: () => void; sub?: string; key?: string; live?: boolean };
+
+// the palette's groups, in the order they are shown
+const GROUPS = ['Recent', 'Channels', 'Direct messages', 'Clients', 'People', 'Messages', 'Files', 'Decisions', 'Go to'] as const;
+// what you last opened from the palette (this device only), shown as "Recent" before you type
+const RECENT_KEY = 'seek.palette.recent';
+const hitId = (h: Hit) => h.key ?? h.label;
+const readRecent = (): string[] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+};
+const pushRecent = (id: string) => {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...readRecent().filter((x) => x !== id)].slice(0, 5)));
+  } catch {
+    /* private mode: no recents */
+  }
+};
 
 function Palette() {
   const { s, update, setUI } = useSeek();
@@ -262,7 +286,7 @@ function Palette() {
     const all: Hit[] = [
       ...ws.channels.map((c) => ({
         label: '# ' + c.id,
-        kind: 'channels',
+        group: 'Channels',
         go: to('channels', () =>
           update((d) => {
             if (backendOn) d.wsId = 'C';
@@ -273,8 +297,8 @@ function Palette() {
         ),
       })),
       ...(Object.keys(s.dms) as PersonKey[]).map((k) => ({
-        label: 'DM · ' + (PEOPLE[k]?.name ?? 'Someone'),
-        kind: 'dms',
+        label: PEOPLE[k]?.name ?? 'Someone',
+        group: 'Direct messages',
         go: to('dms', () =>
           update((d) => {
             d.dm = k;
@@ -284,7 +308,7 @@ function Palette() {
       })),
       ...(backendOn ? [] : s.spaces).map((sp) => ({
         label: sp.name + ' · Client chat',
-        kind: 'client',
+        group: 'Clients',
         go: to('clients', () =>
           update((d) => {
             d.cs = sp.id;
@@ -297,7 +321,7 @@ function Palette() {
         (['Client chat', 'Team notes'] as const).map((t) => ({
           key: 'sp:' + sp.id + ':' + t,
           label: sp.name + ' · ' + t,
-          kind: 'client',
+          group: 'Clients',
           go: to('clients', () =>
             update((d) => {
               d.cs = sp.id;
@@ -306,24 +330,25 @@ function Palette() {
           ),
         })),
       ),
-      { label: 'Schedule a call', kind: 'schedule', go: to('meetings') },
-      { label: 'People directory', kind: 'people', go: to('people') },
-      { label: 'Decisions log', kind: 'decisions', go: to('decisions') },
-      { label: 'AI agents', kind: 'agents', go: to('agents') },
-      { label: 'All apps', kind: 'apps', go: to('apps') },
-      { label: 'Invite a client', kind: 'invite', go: to('invite') },
-      // the prototype's own screens, in the demo only
-      ...(backendOn
-        ? []
-        : [
-            { label: 'Workspace setup', kind: 'setup', go: to('setup') },
-            { label: 'Sign up screen', kind: 'signup', go: to('signup') },
-          ]),
+      // screens of the app (sign-in, sign-up and workspace setup are not places you jump to)
+      { label: 'Schedule a call', group: 'Go to', go: to('meetings', requestSchedule) },
+      { label: 'People directory', group: 'Go to', go: to('people') },
+      { label: 'Decisions log', group: 'Go to', go: to('decisions') },
+      { label: 'AI agents', group: 'Go to', go: to('agents') },
+      { label: 'All apps', group: 'Go to', go: to('apps') },
+      { label: 'Invite a client', group: 'Go to', go: to('invite') },
+      { label: 'Account settings', group: 'Go to', go: to('account') },
     ];
     const ql = q.trim().toLowerCase();
     // a client only ever gets their own space, so the team's screens aren't offered
-    const base = s.session === 'client' ? [] : ql ? all.filter((h) => h.label.toLowerCase().includes(ql)) : all;
-    const KIND: Record<Found['kind'], string> = { message: 'message', file: 'file', decision: 'decision', person: 'person', space: 'client' };
+    let base = s.session === 'client' ? [] : ql ? all.filter((h) => (h.label + ' ' + h.group).toLowerCase().includes(ql)) : all;
+    // before you type: what you opened last comes first, once
+    if (!ql && base.length) {
+      const ids = readRecent();
+      const rec = ids.map((id) => base.find((h) => hitId(h) === id)).filter((h): h is Hit => !!h);
+      if (rec.length) base = [...rec.map((h) => ({ ...h, group: 'Recent' })), ...base.filter((h) => !rec.includes(h))];
+    }
+    const KIND: Record<Found['kind'], string> = { message: 'Messages', file: 'Files', decision: 'Decisions', person: 'People', space: 'Clients' };
     const live: Hit[] = (found ?? []).map((f) => ({
       key: f.kind + ':' + f.ref,
       label: f.kind === 'message' ? (f.snippet ?? '') : f.title,
@@ -331,13 +356,20 @@ function Palette() {
         f.kind === 'message'
           ? (PEOPLE[f.userId === s.meId ? 'AH' : (f.userId ?? '')]?.name ?? 'Someone') + ' · ' + (f.conv?.startsWith('ch:') ? '#' : '') + f.title + (f.at ? ' · ' + new Date(f.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '')
           : (f.snippet ?? undefined),
-      kind: KIND[f.kind],
+      group: KIND[f.kind],
+      live: true,
       go: () => void openFound(f),
     }));
-    return kind === 'all' ? [...base, ...live] : live;
+    const list = kind === 'all' ? [...base, ...live] : live;
+    // grouped in a fixed order; the arrow keys walk this same order, across groups
+    return GROUPS.flatMap((g) => list.filter((h) => h.group === g));
   }, [q, s, update, setUI, router, found, kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => setSel(0), [q]);
+  const run = (h: Hit) => {
+    if (!h.live) pushRecent(hitId(h));
+    h.go();
+  };
   const listId = useId();
   const optId = (i: number) => listId + '-o' + i;
   useEffect(() => {
@@ -364,7 +396,7 @@ function Palette() {
               if (hits.length) setSel((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length);
             } else if (e.key === 'Enter') {
               e.preventDefault();
-              hits[sel]?.go();
+              if (hits[sel]) run(hits[sel]);
             }
           }}
           style={{ border: 0, boxShadow: 'none', height: 36, padding: 0 }}
@@ -382,15 +414,29 @@ function Palette() {
       )}
       <div className="mb" style={{ gap: 2, padding: 8 }} ref={listRef} id={listId} role="listbox" aria-label="Results">
         {hits.length ? (
-          hits.map((h, i) => (
-            <button key={h.key ?? h.label} id={optId(i)} type="button" role="option" tabIndex={-1} aria-selected={i === sel} className={'si' + (i === sel ? ' on' : '')} onMouseEnter={() => setSel(i)} onClick={h.go}>
-              <span className="x">
-                <b style={h.sub ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' } : undefined}>{h.label}</b>
-                {h.sub && <small>{h.sub}</small>}
-              </span>
-              <span className="tag">{h.kind}</span>
-            </button>
-          ))
+          GROUPS.map((g) => {
+            const first = hits.findIndex((h) => h.group === g);
+            if (first < 0) return null;
+            const items = hits.filter((h) => h.group === g);
+            return (
+              <div key={g} className="pal-g" role="group" aria-labelledby={listId + '-g' + first}>
+                <div className="pal-h" id={listId + '-g' + first} role="presentation">
+                  {g}
+                </div>
+                {items.map((h, j) => {
+                  const i = first + j;
+                  return (
+                    <button key={g + ':' + hitId(h)} id={optId(i)} type="button" role="option" tabIndex={-1} aria-selected={i === sel} className={'si' + (i === sel ? ' on' : '')} onMouseEnter={() => setSel(i)} onClick={() => run(h)}>
+                      <span className="x">
+                        <b style={h.sub ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' } : undefined}>{h.label}</b>
+                        {h.sub && <small>{h.sub}</small>}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })
         ) : (
           <div className="empty">{searching && !found ? 'Searching…' : searching ? 'No results for “' + q.trim() + '”' + (kind !== 'all' ? ' in ' + SEARCH_KINDS.find((x) => x[0] === kind)![1].toLowerCase() : '') : 'No results'}</div>
         )}

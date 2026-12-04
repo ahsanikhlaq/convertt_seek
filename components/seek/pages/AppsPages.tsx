@@ -668,7 +668,7 @@ export function AppsPage() {
         }
         onClose={() => setUI({ paneOpen: false })}
       >
-        <div className="kv">
+        <div className="kv apl-kv">
           <div>
             <span>Posts to</span>
             <b>{a.to}</b>
@@ -700,26 +700,30 @@ export function AppsPage() {
           </div>
           <div>
             <span>Status</span>
-            <b className={a.on ? 'oktxt' : undefined} style={a.on ? undefined : { color: 'var(--sb)' }}>{a.on ? '● On' : 'Off'}</b>
+            <b>
+              <span className={'agl-st ' + (a.on ? 'on' : 'off')}>{a.on ? 'On' : 'Off'}</span>
+            </b>
           </div>
         </div>
-        <p style={{ margin: 0, fontSize: 14, color: 'var(--mu)' }}>Digest waits for the next summary. Normal notifies as usual. Urgent can break through Focus.</p>
-        <button type="button" className="btn" onClick={() => toast('Test post sent to ' + a.to)}>
-          Send test post
-        </button>
-        <button
-          type="button"
-          className={'btn ' + (a.on ? 'danger' : 'pri')}
-          onClick={() => {
-            update((d) => {
-              const x = d.apps.find((y) => y.id === a.id)!;
-              x.on = !x.on;
-            });
-            toast(a.n + (a.on ? ' turned off' : ' turned on'));
-          }}
-        >
-          {a.on ? 'Turn off' : 'Turn on'}
-        </button>
+        <p className="apl-p">Digest waits for the next summary. Normal notifies as usual. Urgent can break through Focus.</p>
+        <div className="apl-pa">
+          <button type="button" className="btn sm" onClick={() => toast('Test post sent to ' + a.to)}>
+            Send test post
+          </button>
+          <button
+            type="button"
+            className={'btn sm ' + (a.on ? 'danger' : 'pri')}
+            onClick={() => {
+              update((d) => {
+                const x = d.apps.find((y) => y.id === a.id)!;
+                x.on = !x.on;
+              });
+              toast(a.n + (a.on ? ' turned off' : ' turned on'));
+            }}
+          >
+            {a.on ? 'Turn off' : 'Turn on'}
+          </button>
+        </div>
       </Pane>
     ) : undefined;
 
@@ -736,11 +740,18 @@ export function AppsPage() {
     toast(r.n + (approve ? ' approved and installed on Digest' : ' request declined'));
   };
 
+  const installed = s.apps.filter((x) => x.on).length;
+  const digest = s.apps.filter((x) => x.on && x.tier === 'Digest').length;
+  // one quiet line instead of stat cards
+  const summary = backendOn
+    ? 'Every connected tool, where it posts and on which tier. Apps never post to clients.'
+    : `${installed} ${installed === 1 ? 'app' : 'apps'} installed · ${digest} on Digest · ${s.reqs.length ? s.reqs.length + (s.reqs.length === 1 ? ' request' : ' requests') + ' to review' : 'no requests'} · none post to clients`;
+
   return (
     <Shell active="apps" side={<AppsSide active="apps" />} pane={pane}>
       <MainHeader
         title="All apps"
-        sub="Every connected tool, where it posts and on which tier. Apps never post to clients."
+        sub={summary}
         right={
           backendOn ? undefined : (
             <button type="button" className="btn sm pri" onClick={() => toast('Opening the app directory')}>
@@ -749,88 +760,86 @@ export function AppsPage() {
           )
         }
       />
-      <div className="pg">
+      <div className="pg apl">
         {backendOn && <LiveApps />}
-        {!backendOn && <div className="stats">
-          <div className="stat">
-            <b>{s.apps.filter((x) => x.on).length}</b>
-            <span>apps installed</span>
-          </div>
-          <div className="stat">
-            <b>{s.apps.filter((x) => x.on && x.tier === 'Digest').length}</b>
-            <span>post quietly on Digest</span>
-          </div>
-          <div className="stat ok">
-            <b>0</b>
-            <span>post to clients</span>
-          </div>
-          <div className="stat">
-            <b>{s.reqs.length}</b>
-            <span>requests to review</span>
-          </div>
-        </div>}
-        {!backendOn && <div className="al">
-          {apps.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              className={'ar' + (x.id === s.app ? ' on' : '') + (x.on ? '' : ' off')}
-              aria-pressed={x.id === s.app}
-              onClick={() => {
-                update((d) => {
-                  d.app = x.id;
-                });
-                setUI({ paneOpen: true });
-              }}
-            >
-              <span className="lg" style={{ background: x.on ? x.c : '#c7bcc7' }}>
-                {x.id}
-              </span>
-              <span className="x">
-                <b>{x.n}</b>
-                <small>{x.d}</small>
-              </span>
-              <span className="w">Posts to {x.to}</span>
-              <span className={'tag' + (x.tier === 'Urgent' ? ' red' : x.tier === 'Normal' ? ' v' : '')}>{x.on ? x.tier : 'Off'}</span>
-            </button>
-          ))}
-        </div>}
-        <div className="banner v" style={{ margin: 0 }}>
-          <Ic n="shield" size={14} />{' '}
+        {!backendOn && (
+          <section className="apl-sec" aria-labelledby="apl-installed">
+            <div className="apl-gh">
+              <h2 id="apl-installed">
+                Installed <span className="apl-n">{apps.length}</span>
+              </h2>
+            </div>
+            <ul className="apl-list">
+              {apps.map((x) => (
+                <li key={x.id} className={'apl-row' + (x.id === s.app ? ' sel' : '') + (x.on ? '' : ' dim')}>
+                  <button
+                    type="button"
+                    className="apl-main"
+                    aria-pressed={x.id === s.app}
+                    onClick={() => {
+                      update((d) => {
+                        d.app = x.id;
+                      });
+                      setUI({ paneOpen: true });
+                    }}
+                  >
+                    <span className="apl-ic" style={x.on ? { background: x.c } : undefined} aria-hidden="true">
+                      {x.id}
+                    </span>
+                    <span className="apl-tx">
+                      <b className="apl-nm">{x.n}</b>
+                      <span className="apl-ln">{x.d}</span>
+                    </span>
+                    <span className="apl-to">
+                      Posts to <b>{x.to}</b>
+                    </span>
+                    <span className={'apl-tier ' + (x.on ? x.tier.toLowerCase() : 'off')}>{x.on ? x.tier : 'Off'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <p className="apl-note">
+          <Ic n="shield" size={14} />
           <span>
             Apps can't be given access to client spaces. Anything automatic that reaches a client is listed in <b>What reaches clients</b>.
           </span>
-        </div>
-        <div>
-          <div className="lbl" style={{ marginBottom: 8 }}>
-            Requests
+        </p>
+        <section className="apl-sec" aria-labelledby="apl-reqs">
+          <div className="apl-gh">
+            <h2 id="apl-reqs">
+              Requests {reqs.length > 0 && <span className="apl-n">{reqs.length}</span>}
+            </h2>
           </div>
-          <div className="al">
-            {reqs.length ? (
-              reqs.map((r) => (
-                <div key={r.id} className="ar">
-                  <span className="lg" style={{ background: r.c }}>
-                    {r.id}
-                  </span>
-                  <span className="x">
-                    <b>{r.n}</b>
-                    <small>requested by {r.by}</small>
-                  </span>
-                  <button type="button" className="btn sm" onClick={() => decide(r.id, false)}>
-                    Decline
-                  </button>
-                  <button type="button" className="btn sm pri" onClick={() => decide(r.id, true)}>
-                    Approve
-                  </button>
-                </div>
-              ))
-            ) : (
-              <div className="empty" style={{ padding: 16 }}>
-                No requests to review.
-              </div>
-            )}
-          </div>
-        </div>
+          {reqs.length ? (
+            <ul className="apl-list">
+              {reqs.map((r) => (
+                <li key={r.id} className="apl-row req">
+                  <div className="apl-main">
+                    <span className="apl-ic" style={{ background: r.c }} aria-hidden="true">
+                      {r.id}
+                    </span>
+                    <span className="apl-tx">
+                      <b className="apl-nm">{r.n}</b>
+                      <span className="apl-ln">Requested by {r.by}</span>
+                    </span>
+                  </div>
+                  <div className="apl-acts">
+                    <button type="button" className="btn sm apl-ghost" onClick={() => decide(r.id, false)}>
+                      Decline
+                    </button>
+                    <button type="button" className="btn sm pri" onClick={() => decide(r.id, true)}>
+                      Approve
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="apl-empty">No requests to review.</p>
+          )}
+        </section>
       </div>
     </Shell>
   );

@@ -159,7 +159,7 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
             s.meeting && !team ? (
               <div className="dec" style={{ boxShadow: 'inset 4px 0 0 var(--v)' }}>
                 <div className="k">
-                  <span>MEETING</span>
+                  <span>Meeting</span>
                   <span className="tag v">{s.meeting.tool}</span>
                 </div>
                 <b>
@@ -253,44 +253,58 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
 
   const pane =
     isHB && ui.paneOpen ? (
-      <Pane title="In this client space" className="sp-pane" onClose={() => setUI({ paneOpen: false })}>
-        <div className="ppl">
-          {CLIENT_PEOPLE.map((k) => (
-            <div key={k}>
-              <Avatar k={k} size={32} />
-              <span>
-                <b>{PEOPLE[k].name}</b>
-                <small>{k === 'CH' ? 'client · approver' : k === 'PR' ? 'client · copy' : k === 'AH' ? 'team · lead' : 'team'}</small>
-              </span>
+      <Pane title="In this client space" className="sp-pane cs-pane" onClose={() => setUI({ paneOpen: false })}>
+        <section className="cs-sec" aria-labelledby="cs-people">
+          <h4 className="cs-lbl" id="cs-people">
+            People <span className="cs-n">{CLIENT_PEOPLE.length}</span>
+          </h4>
+          <div className="ppl cs-ppl">
+            {CLIENT_PEOPLE.map((k) => (
+              <div key={k}>
+                <Avatar k={k} size={28} />
+                <span>
+                  <b>
+                    {PEOPLE[k].name}
+                    {(k === 'CH' || k === 'PR') && <span className="cs-role"> Client</span>}
+                  </b>
+                  <small>{k === 'CH' ? 'approver' : k === 'PR' ? 'copy' : k === 'AH' ? 'team · lead' : 'team'}</small>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="cs-sec" aria-labelledby="cs-reply">
+          <h4 className="cs-lbl" id="cs-reply">
+            Reply target
+          </h4>
+          <div className={'cs-reply ' + (s.replied ? 'ok' : 'late')} role="status">
+            <span className="cs-dot" aria-hidden="true" />
+            <div>
+              <b>
+                1 working day<span className="cs-st">{s.replied ? ' · replied' : ' · overdue'}</span>
+              </b>
+              <small>{s.replied ? 'Timer stopped when the team replied.' : 'Chris has waited 26h. The timer stops when anyone on the team replies.'}</small>
             </div>
-          ))}
-        </div>
-        {s.replied ? (
-          <div className="timer ok">
-            <b>Replied</b>Timer stopped when the team replied.
           </div>
-        ) : (
-          <div className="timer">
-            <b>Reply target: 1 working day</b>Chris has waited 26h. The timer stops when anyone on the team replies.
+        </section>
+        <section className="cs-sec" aria-labelledby="cs-open">
+          <h4 className="cs-lbl" id="cs-open">
+            Open approval
+          </h4>
+          <div className="cs-card">
+            <span className="cs-card-t">
+              <b>Hero B · desktop v4 + mobile v1</b>
+              <span className={'cs-n' + (s.approval === 'done' ? ' ok' : '')}>{s.approval === 'done' ? 'Approved' : 'Due Thu'}</span>
+            </span>
+            <small>Chris · due Thursday</small>
+            {s.approval !== 'done' && (
+              <button type="button" className="btn sm cs-ghost" onClick={nudge}>
+                Nudge Chris
+              </button>
+            )}
           </div>
-        )}
-        <div className="card">
-          <div className="ct">
-            <b>Open approval</b>
-            <span className={'tag ' + (s.approval === 'done' ? 'ok' : 'gold')}>{s.approval === 'done' ? 'Approved' : 'Due Thu'}</span>
-          </div>
-          <small style={{ color: 'var(--mu)' }}>
-            Hero B · desktop v4 + mobile v1
-            <br />
-            Chris · due Thursday
-          </small>
-          {s.approval !== 'done' && (
-            <button type="button" className="btn sm" onClick={nudge}>
-              Nudge Chris
-            </button>
-          )}
-        </div>
-        <Link className="btn pri" href={ROUTES.meetings}>
+        </section>
+        <Link className="btn pri cs-cta" href={ROUTES.meetings + '?schedule=1'}>
           <Ic n="calendar" /> Schedule a call
         </Link>
       </Pane>
@@ -307,7 +321,7 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
               <Avatar k="CH" size={26} />
               <Avatar k="PR" size={26} />
             </span>
-            <Link className="btn sm" href={ROUTES.meetings}>
+            <Link className="btn sm" href={ROUTES.meetings + '?schedule=1'}>
               <Ic n="calendar" /> <span className="hide-m">Schedule</span>
             </Link>
             <button
@@ -330,7 +344,8 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
   );
 }
 
-function ScheduleDialog({ onClose }: { onClose: () => void }) {
+/** The demo's scheduling dialog (also opened from the Meetings page). */
+export function ScheduleDialog({ onClose }: { onClose: () => void }) {
   const { s, update, toast } = useSeek();
   const x = s.sched;
   const [title, setTitle] = useState(x.title);

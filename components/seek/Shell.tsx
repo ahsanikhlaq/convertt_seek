@@ -223,18 +223,10 @@ function MoreSheet({ active, onClose }: { active: RouteKey; onClose: () => void 
 function TopBar() {
   const [help, setHelp] = useState(false);
   const { s, dark, update, setUI, toast } = useSeek();
-  const pop = usePopovers();
   return (
     <header className="tbar">
       <Logo />
-      <button type="button" className="tthm" onClick={(e) => pop.toggleTheme(e.currentTarget)} title="Theme and branding">
-        <span className="sw3">
-          <i style={{ background: 'var(--sbg)' }}></i>
-          <i style={{ background: 'var(--body)' }}></i>
-          <i style={{ background: 'var(--v)' }}></i>
-        </span>
-        Theme
-      </button>
+      {/* Theme & branding opens from the profile drawer and Account settings → Appearance; light/dark is the moon button */}
       <button type="button" className="tsearch" onClick={() => setUI({ palette: true })}>
         <Ic n="search" /> <span>Search {backendOn ? s.ws.name || 'Seek' : WORKSPACES[s.wsId].name}</span>
         <kbd>⌘K</kbd>

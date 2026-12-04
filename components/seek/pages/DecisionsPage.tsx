@@ -94,18 +94,14 @@ function Who({ k, name }: { k: PersonKey | null; name: string }) {
   );
 }
 
-function Pill({ tone, icon, children }: { tone: 'gold' | 'v' | 'mu'; icon: IconKey; children: React.ReactNode }) {
-  return (
-    <span className={'dz-pill ' + tone}>
-      <Ic n={icon} size={12} />
-      {children}
-    </span>
-  );
+/** A small text tag after the title: neutral, or a faint tint for client sign-offs. */
+function Pill({ tone, children }: { tone: 'tint' | 'mu'; children: React.ReactNode }) {
+  return <span className={'dz-tag ' + tone}>{children}</span>;
 }
 
 function PlaceChip({ icon, label }: { icon: IconKey; label: string }) {
   return (
-    <span className="dz-chip" title={label}>
+    <span className="dz-place" title={label}>
       <Ic n={icon} size={12} />
       <span>{label}</span>
     </span>
@@ -343,38 +339,28 @@ function LiveDecisionsPage() {
                       const pl = placeParts(d.place);
                       const open = ui.hist === d.id;
                       return (
-                        <article key={d.id} className={'dz-card' + (d.kind === 'approval' ? ' appr' : d.client ? ' client' : '')}>
+                        <article key={d.id} className={'dz-card dz-row' + (d.kind === 'approval' ? ' appr' : d.client ? ' client' : '') + (open ? ' open' : '')}>
                           <span className="dz-ic" aria-hidden="true">
-                            <Ic n={d.kind === 'approval' ? 'check' : 'decision'} size={17} />
+                            <Ic n={d.kind === 'approval' ? 'check' : 'decision'} size={15} />
                           </span>
                           <div className="dz-body">
                             <div className="dz-top">
                               <h3 className="dz-title">{d.text}</h3>
-                              <time className="dz-time" dateTime={d.at} title={fullDate(d.at)}>
-                                {timeOf(d.at)}
-                              </time>
+                              {d.kind === 'approval' && <Pill tone="tint">Approval</Pill>}
+                              {d.client && <Pill tone="mu">Client-visible</Pill>}
+                              {hist.length > 0 && <Pill tone="mu">Edited</Pill>}
                             </div>
                             <div className="dz-meta">
                               <span className="dz-who">
                                 <Who k={keyFor(d.byId, me)} name={d.by} />
                                 <b>{d.by}</b>
                               </span>
+                              <span className="dz-sep" aria-hidden="true">·</span>
                               <PlaceChip icon={pl.icon} label={pl.label} />
-                              {d.kind === 'approval' && (
-                                <Pill tone="gold" icon="check">
-                                  Approval
-                                </Pill>
-                              )}
-                              {d.client && (
-                                <Pill tone="gold" icon="eye">
-                                  Client-visible
-                                </Pill>
-                              )}
-                              {hist.length > 0 && (
-                                <Pill tone="mu" icon="edit">
-                                  Edited
-                                </Pill>
-                              )}
+                              <span className="dz-sep" aria-hidden="true">·</span>
+                              <time className="dz-time" dateTime={d.at} title={fullDate(d.at)}>
+                                {timeOf(d.at)}
+                              </time>
                             </div>
                             <div className="dz-acts">
                               {d.source != null && (
@@ -590,36 +576,26 @@ function DemoDecisionsPage() {
                       const pl = demoPlaceParts(d.where);
                       const open = ui.hist === d.id;
                       return (
-                        <article key={d.id} className={'dz-card' + (d.old ? ' old' : d.type === 'appr' ? ' appr' : d.client ? ' client' : '')}>
+                        <article key={d.id} className={'dz-card dz-row' + (d.old ? ' old' : d.type === 'appr' ? ' appr' : d.client ? ' client' : '') + (open ? ' open' : '')}>
                           <span className="dz-ic" aria-hidden="true">
-                            <Ic n={d.old ? 'recent' : d.type === 'appr' ? 'check' : 'decision'} size={17} />
+                            <Ic n={d.old ? 'recent' : d.type === 'appr' ? 'check' : 'decision'} size={15} />
                           </span>
                           <div className="dz-body">
                             <div className="dz-top">
                               <h3 className="dz-title">{d.t}</h3>
-                              <span className="dz-time">{demoTime(d.time)}</span>
+                              {d.old && <Pill tone="mu">Replaced</Pill>}
+                              {d.type === 'appr' && <Pill tone="tint">Approval</Pill>}
+                              {d.client && <Pill tone="mu">Client-visible</Pill>}
                             </div>
                             <div className="dz-meta">
                               <span className="dz-who">
                                 <Who k={demoPerson(d)} name={d.by} />
                                 <span className="dz-by">{d.by}</span>
                               </span>
+                              <span className="dz-sep" aria-hidden="true">·</span>
                               <PlaceChip icon={pl.icon} label={pl.label} />
-                              {d.old && (
-                                <Pill tone="mu" icon="reset">
-                                  Replaced
-                                </Pill>
-                              )}
-                              {d.type === 'appr' && (
-                                <Pill tone="gold" icon="check">
-                                  Approval
-                                </Pill>
-                              )}
-                              {d.client && (
-                                <Pill tone="gold" icon="eye">
-                                  Client-visible
-                                </Pill>
-                              )}
+                              <span className="dz-sep" aria-hidden="true">·</span>
+                              <span className="dz-time">{demoTime(d.time)}</span>
                             </div>
                             <div className="dz-acts">
                               <button

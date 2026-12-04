@@ -10,6 +10,13 @@ import { Ic, type IconKey } from './icons';
 export function Avatar({ k, size = 32, className = '', presence }: { k: PersonKey; size?: number; className?: string; presence?: boolean }) {
   const p = PEOPLE[k] ?? { name: k, color: '#7a6179', role: '' };
   const pr = usePresenceOf(presence ? k : null);
+  // an agent: the plain grey icon tile of the AI agents screen (no colour, no sparkle)
+  if (k === 'AI' && !p.photo)
+    return (
+      <span className={'av agav ' + className} style={{ width: size, height: size }} aria-hidden="true" title={p.name}>
+        <Ic n="bot" size={Math.round(size * 0.46)} />
+      </span>
+    );
   const av = (
     <span
       className={'av ' + className}
@@ -17,7 +24,7 @@ export function Avatar({ k, size = 32, className = '', presence }: { k: PersonKe
       aria-hidden="true"
       title={p.name}
     >
-      {p.photo ? <img src={p.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }} /> : k === 'AI' ? <Ic n="ai" size={Math.round(size * 0.5)} /> : (p.initials ?? k)}
+      {p.photo ? <img src={p.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }} /> : (p.initials ?? k)}
     </span>
   );
   if (!pr.known) return av;

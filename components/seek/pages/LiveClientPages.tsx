@@ -455,80 +455,106 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
   }
 
   const pane = ui.paneOpen ? (
-    <Pane title="In this client space" className="sp-pane" onClose={() => setPane(false)}>
-      <div className="ppl">
-        {clients.map((p) => (
-          <div key={p.id}>
-            {p.userId ? <Avatar k={p.userId} size={32} presence /> : <span className="av" style={{ width: 32, height: 32, background: 'var(--golds)', color: 'var(--gold)', fontSize: 13 }}>{firstName(p)[0]?.toUpperCase()}</span>}
-            <span>
-              <b>{personName(p)}</b>
-              <small>
-                client · {p.role}
-                {p.userId ? <SeenText id={p.userId} prefix=" · " /> : ' · invited'}
-              </small>
-            </span>
-          </div>
-        ))}
-        {teamKeys.map((k, i) => (
-          <div key={k}>
-            <Avatar k={k} size={32} presence />
-            <span>
-              <b>{nameOf(k)}</b>
-              <small>
-                team{sp.team[i]?.isLead ? ' · lead' : ''}
-                <SeenText id={k} prefix=" · " />
-              </small>
-            </span>
-          </div>
-        ))}
-        <button type="button" className="linkbtn" style={{ alignSelf: 'flex-start' }} onClick={() => setSettings('Team')}>
+    <Pane title="In this client space" className="sp-pane cs-pane" onClose={() => setPane(false)}>
+      <section className="cs-sec" aria-labelledby="cs-people">
+        <h4 className="cs-lbl" id="cs-people">
+          People <span className="cs-n">{clients.length + teamKeys.length}</span>
+        </h4>
+        <div className="ppl cs-ppl">
+          {clients.map((p) => (
+            <div key={p.id}>
+              {p.userId ? <Avatar k={p.userId} size={28} presence /> : <span className="av cs-av0" style={{ width: 28, height: 28, fontSize: 12 }}>{firstName(p)[0]?.toUpperCase()}</span>}
+              <span>
+                <b>
+                  {personName(p)} <span className="cs-role">Client</span>
+                </b>
+                <small>
+                  {p.role}
+                  {p.userId ? <SeenText id={p.userId} prefix=" · " /> : ' · invited'}
+                </small>
+              </span>
+            </div>
+          ))}
+          {teamKeys.map((k, i) => (
+            <div key={k}>
+              <Avatar k={k} size={28} presence />
+              <span>
+                <b>{nameOf(k)}</b>
+                <small>
+                  team{sp.team[i]?.isLead ? ' · lead' : ''}
+                  <SeenText id={k} prefix=" · " />
+                </small>
+              </span>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="linkbtn cs-link" onClick={() => setSettings('Team')}>
           Manage your team on this client
         </button>
-      </div>
+      </section>
       {(() => {
         const w = waitFor(waits.get(sp.id), sp.replyTarget, tzLabel);
-        return w ? (
-          <div className={'timer' + (w.over ? ' late' : ' wait')}>
-            <b>Reply target: {sp.replyTarget}</b>
-            {readers} {clients.length > 1 ? 'have' : 'has'} waited {w.label} (working hours). The timer stops when anyone on the team replies in Client chat.
-          </div>
-        ) : (
-          <div className="timer ok">
-            <b>Reply target: {sp.replyTarget}</b>
-            {waits.get(sp.id)?.lastReply ? 'Replied. Nobody is waiting.' : 'Nobody is waiting. Shown to ' + readers + ' in their space.'}
-          </div>
+        return (
+          <section className="cs-sec" aria-labelledby="cs-reply">
+            <h4 className="cs-lbl" id="cs-reply">
+              Reply target
+            </h4>
+            <div className={'cs-reply ' + (w ? (w.over ? 'late' : 'wait') : 'ok')} role="status">
+              <span className="cs-dot" aria-hidden="true" />
+              <div>
+                <b>
+                  {sp.replyTarget}
+                  <span className="cs-st">{w ? (w.over ? ' · overdue' : ' · waiting') : ' · on track'}</span>
+                </b>
+                <small>
+                  {w
+                    ? `${readers} ${clients.length > 1 ? 'have' : 'has'} waited ${w.label} (working hours). The timer stops when anyone on the team replies in Client chat.`
+                    : waits.get(sp.id)?.lastReply
+                      ? 'Replied. Nobody is waiting.'
+                      : 'Nobody is waiting. Shown to ' + readers + ' in their space.'}
+                </small>
+              </div>
+            </div>
+          </section>
         );
       })()}
-      <button type="button" className="btn pri" onClick={() => setScheduling(true)}>
+      {(waiting.length > 0 || (sp.status === 'onboarding' && prog.total > 0)) && (
+        <section className="cs-sec" aria-labelledby="cs-open">
+          <h4 className="cs-lbl" id="cs-open">
+            Open items
+          </h4>
+          {waiting.length > 0 && (
+            <button type="button" className="cs-card" onClick={() => setTab('Approvals')}>
+              <span className="cs-card-t">
+                <b>Waiting for approval</b>
+                <span className="cs-n">{waiting.length}</span>
+              </span>
+              {waiting.slice(0, 3).map((a) => (
+                <small key={a.id}>
+                  {a.title} · {PEOPLE[a.approver]?.name ?? 'client'}
+                </small>
+              ))}
+              <span className="cs-card-a">
+                Open approvals <Ic n="chevron" size={13} />
+              </span>
+            </button>
+          )}
+          {sp.status === 'onboarding' && prog.total > 0 && (
+            <button type="button" className="cs-card" onClick={() => setTab('Status')}>
+              <span className="cs-card-t">
+                <b>Onboarding</b>
+                <span className="cs-n">{`${prog.done}/${prog.total}`}</span>
+              </span>
+              <span className="cs-card-a">
+                Open checklist <Ic n="chevron" size={13} />
+              </span>
+            </button>
+          )}
+        </section>
+      )}
+      <button type="button" className="btn pri cs-cta" onClick={() => setScheduling(true)}>
         <Ic n="calendar" /> Schedule a call
       </button>
-      {waiting.length > 0 && (
-        <div className="card">
-          <div className="ct">
-            <b>Waiting for approval</b>
-            <span className="tag gold">{waiting.length}</span>
-          </div>
-          {waiting.slice(0, 3).map((a) => (
-            <small key={a.id} style={{ display: 'block' }}>
-              {a.title} · {PEOPLE[a.approver]?.name ?? 'client'}
-            </small>
-          ))}
-          <button type="button" className="btn sm" onClick={() => setTab('Approvals')}>
-            Open approvals
-          </button>
-        </div>
-      )}
-      {sp.status === 'onboarding' && prog.total > 0 && (
-        <div className="card">
-          <div className="ct">
-            <b>Onboarding</b>
-            <span className="tag gold">{`${prog.done}/${prog.total}`}</span>
-          </div>
-          <button type="button" className="btn sm" onClick={() => setTab('Status')}>
-            Open checklist
-          </button>
-        </div>
-      )}
     </Pane>
   ) : undefined;
 
@@ -604,7 +630,7 @@ function HowSpacesWork() {
         <b>How client spaces work</b>
       </div>
       <small style={{ color: 'var(--mu)', lineHeight: 1.7 }}>
-        <b style={{ color: 'var(--gold)' }}>Client chat</b> · the client sees every message here.
+        <b>Client chat</b> · the client sees every message here.
         <br />
         <b>Team notes</b> · only your team. The client never sees it.
         <br />
