@@ -669,6 +669,9 @@ function ProfileDrawer() {
               toast('Signed out');
             }}
           >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9" />
+            </svg>
             Sign out
           </button>
           <button type="button" className="btn pri pd-save" disabled={!dirty} onClick={save}>
