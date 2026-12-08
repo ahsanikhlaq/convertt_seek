@@ -28,7 +28,13 @@ jobs:
       - run: npm ci
 
       - name: Build installer
-        run: npx electron-builder --publish never
+        shell: bash
+        # empty secrets would be read as a certificate file path ("desktop not a file"): drop them when unset
+        run: |
+          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!v}" ]; then unset "$v"; fi
+          done
+          npx electron-builder --publish never
         env:
           # code signing turns on automatically once these secrets exist
           CSC_LINK: ${{ secrets.CSC_LINK }}
