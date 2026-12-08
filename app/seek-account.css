@@ -407,3 +407,17 @@ html.dark .auth-split .auth-foot a:hover{color:var(--ink)!important}
 /* dark mode: the brand purple is too dark to read as link text on near-black, so links use a lighter tint */
 html.dark .acf a:not(.btn),html.dark .acf .linkbtn{color:color-mix(in srgb,var(--v),#fff 55%)!important}
 @media (prefers-color-scheme:dark){html:not([style]) .acf a:not(.btn),html:not([style]) .acf .linkbtn{color:color-mix(in srgb,var(--v),#fff 55%)!important}}
+
+/* /download: one link for every device */
+.acf .dl-steps{margin:4px 0 0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:8px;color:var(--mu);font-size:var(--fs-base);line-height:1.5}
+.acf .dl-steps b{color:var(--ink);font-weight:500}
+.acf .dl-done{margin:0;padding:12px 14px;border:1px solid var(--ln);border-radius:8px;color:var(--ink);font-size:var(--fs-base)}
+.acf .dl-other{margin-top:20px;padding-top:18px;border-top:1px solid var(--ln)}
+.acf .dl-lbl{margin:0 0 8px;font-size:var(--fs-sm);font-weight:500;color:var(--sb)}
+.acf .dl-other ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:8px;overflow:hidden}
+.acf .dl-other li{display:flex;flex-direction:column;gap:1px;padding:10px 12px;border-top:1px solid var(--ln)}
+.acf .dl-other li:first-child{border-top:0}
+.acf .dl-other li a{font-weight:500;font-size:var(--fs-base);text-decoration:none}
+.acf .dl-other li a:hover{text-decoration:underline}
+.acf .dl-other li span{font-size:var(--fs-sm);color:var(--sb)}
+.acf .dl-ver{margin:12px 0 0;font-size:var(--fs-sm);color:var(--sb)}

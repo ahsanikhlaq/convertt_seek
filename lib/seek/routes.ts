@@ -8,6 +8,7 @@ export const ROUTES = {
   connect: '/connect',
   privacy: '/privacy',
   terms: '/terms',
+  download: '/download',
   channels: '/channels',
   dms: '/dms',
   people: '/people',
