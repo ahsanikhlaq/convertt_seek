@@ -52,11 +52,19 @@
     },
     "mac": {
       "target": [
-        "dmg"
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
       ],
       "category": "public.app-category.business",
       "icon": "build/icon.png",
-      "artifactName": "Seek-${version}.${ext}"
+      "artifactName": "Seek-${version}-mac.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
     },
     "publish": [
       {
