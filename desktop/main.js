@@ -42,7 +42,10 @@ function windowState() {
 }
 
 // ---------- URL rules ----------
-const AUTH_HOSTS = ['accounts.google.com', 'zoom.us', 'marketplace.zoom.us'];
+// Google and Zoom sign-in / consent pages don't work inside apps (Google blocks them, Zoom errors), and people got
+// stuck on them with no way back. They always open in the person's own browser now; the browser hands the result
+// back with a seek:// link (Google sign-in, Connect Zoom / Google Calendar).
+const AUTH_HOSTS = [];
 
 function parse(url) { try { return new URL(url); } catch { return null; } }
 function isSeek(url) { const u = parse(url); return !!u && u.origin === SEEK_ORIGIN; }
@@ -210,6 +213,22 @@ function createWindow() {
   wc.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, url) => {
     if (!allowedInApp(url)) { e.preventDefault(); openExternal(url); }
+  });
+  // server redirects too (e.g. a sign-in address that forwards to Google or Zoom)
+  wc.on('will-redirect', (e, url) => {
+    if (!allowedInApp(url)) { e.preventDefault(); openExternal(url); }
+  });
+
+  // a way back: Alt+Left, the mouse's back button, or Backspace on a page that isn't Seek (e.g. an error page)
+  const goBack = () => {
+    if (wc.navigationHistory && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+    else if (!isSeek(wc.getURL())) wc.loadURL(SEEK_URL);
+  };
+  win.on('app-command', (_e, cmd) => { if (cmd === 'browser-backward') goBack(); });
+  wc.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown') return;
+    const back = (input.alt && input.key === 'ArrowLeft') || input.key === 'BrowserBack' || (input.key === 'Backspace' && !isSeek(wc.getURL()));
+    if (back) { e.preventDefault(); goBack(); }
   });
 
   // offline page + retry
