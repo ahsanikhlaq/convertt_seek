@@ -1,20 +1,15 @@
 {
   "name": "seek-desktop",
   "productName": "Seek",
-  "version": "1.0.0",
-  "description": "Seek by Convertt, desktop app",
+  "version": "0.1.0",
+  "description": "Seek desktop app",
   "author": "Convertt",
   "private": true,
   "main": "main.js",
   "scripts": {
-    "build:web": "node -e \"require('child_process').execSync('npx next build',{cwd:'..',stdio:'inherit',env:{...process.env,SEEK_DESKTOP:'1'}})\"",
-    "start": "npm run build:web && electron .",
-    "electron": "electron .",
-    "smoke": "electron . --smoke-test",
-    "dist": "npm run build:web && electron-builder",
-    "dist:mac": "npm run build:web && electron-builder --mac",
-    "dist:win": "npm run build:web && electron-builder --win",
-    "dist:linux": "npm run build:web && electron-builder --linux"
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -24,39 +19,51 @@
     "appId": "co.convertt.seek",
     "productName": "Seek",
     "copyright": "Convertt",
-    "files": [
-      "main.js",
-      "package.json",
-      "web/**/*",
-      "!web/cache/**/*",
-      "!web/types/**/*",
-      "!web/server/**/*",
-      "!web/*.json"
-    ],
     "directories": {
       "output": "dist",
       "buildResources": "build"
     },
-    "mac": {
-      "category": "public.app-category.productivity",
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "icon": "build/icon.png"
-    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "assets/**/*",
+      "package.json"
+    ],
+    "protocols": [
+      {
+        "name": "Seek",
+        "schemes": [
+          "seek"
+        ]
+      }
+    ],
     "win": {
       "target": [
         "nsis"
       ],
       "icon": "build/icon.png"
     },
-    "linux": {
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "artifactName": "Seek-Setup-${version}.${ext}"
+    },
+    "mac": {
       "target": [
-        "AppImage"
+        "dmg"
       ],
-      "category": "Office",
-      "icon": "build/icon.png"
-    }
+      "category": "public.app-category.business",
+      "icon": "build/icon.png",
+      "artifactName": "Seek-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ahsanikhlaq",
+        "repo": "convertt_seek"
+      }
+    ]
   }
 }

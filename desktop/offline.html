@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Seek</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; align-items: center; justify-content: center; background: #f8f3ea; color: #2b2026;
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .box { text-align: center; max-width: 360px; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { margin: 0 0 20px; color: #6b5d63; }
+  button { font: inherit; font-weight: 600; padding: 9px 22px; border-radius: 10px; border: 0; background: #2b2026; color: #fff; cursor: pointer; }
+  button:hover { opacity: .9; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>Can't reach Seek</h1>
+    <p>Check your connection.</p>
+    <button id="retry" type="button" autofocus>Try again</button>
+  </div>
+<script>
+  var target = new URLSearchParams(location.search).get('u') || '';
+  function retry() { if (/^https?:\/\//i.test(target)) location.href = target; else location.reload(); }
+  document.getElementById('retry').addEventListener('click', retry);
+  window.addEventListener('online', retry);
+</script>
+</body>
+</html>

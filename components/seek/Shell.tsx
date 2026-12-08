@@ -199,6 +199,15 @@ function Rail({ active }: { active: RouteKey }) {
     // unread Client chat or Team notes in any client space (cleared as you read them)
     clients: backendOn ? Object.values(s.spUnread ?? {}).some((n) => n > 0) : !s.replied,
   };
+  // Seek desktop app: mirror the unread total onto the taskbar/dock badge (no-op in browsers)
+  const totalUnread =
+    Object.values(s.dms).reduce((a, d) => a + (d && d.unread > 0 ? d.unread : 0), 0) +
+    (backendOn ? Object.values(s.spUnread ?? {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0);
+  useEffect(() => {
+    try {
+      (window as unknown as { seekDesktop?: { setBadge?: (n: number) => void } }).seekDesktop?.setBadge?.(totalUnread);
+    } catch {}
+  }, [totalUnread]);
   const inMore = IN_MORE.includes(active) || active === 'apps' || active === 'account';
   return (
     <nav className="rail" aria-label="Main">

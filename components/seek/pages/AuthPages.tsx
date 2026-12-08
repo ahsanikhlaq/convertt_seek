@@ -95,6 +95,9 @@ function Resend({ email, wait, setWait }: { email: string; wait: number; setWait
   );
 }
 
+/** True inside the Seek desktop app (its preload adds window.seekDesktop). */
+const inDesktopApp = () => typeof window !== 'undefined' && !!(window as unknown as { seekDesktop?: unknown }).seekDesktop;
+
 /** Google's own "Continue with Google" button, or a stand-in that explains why Google isn't available. */
 function GoogleButton({ onProfile }: { onProfile: (p: GoogleProfile) => void }) {
   const { toast } = useSeek();
@@ -224,6 +227,7 @@ export function SignupPage() {
     }
     const err = await googleSignIn();
     if (err) toast(err);
+    else if (inDesktopApp()) toast('Finish signing in with Google in your browser, then come back to Seek');
   };
 
   return (
@@ -372,6 +376,7 @@ export function SignInPage() {
   const google = async () => {
     const err = await googleSignIn();
     if (err) toast(err);
+    else if (inDesktopApp()) toast('Finish signing in with Google in your browser, then come back to Seek');
   };
 
   return (

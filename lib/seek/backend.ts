@@ -139,6 +139,15 @@ export async function googleSignIn(): Promise<string | null> {
   // otherwise an unconfigured provider sends people to a raw error page
   const settings = await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY! } }).then((r) => r.json()).catch(() => null);
   if (settings && !settings.external?.google) return 'Google sign-in isn’t set up yet. Use your email instead';
+  // The desktop app: Google refuses sign-in inside apps ("This browser or app may not be secure"), so the sign-in
+  // opens in the person's own browser and comes back to the app with a seek://auth/callback link.
+  const desk = typeof window !== 'undefined' ? (window as unknown as { seekDesktop?: { openSignIn?: (url: string) => void } }).seekDesktop : undefined;
+  if (desk?.openSignIn) {
+    const { data, error } = await sb().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'seek://auth/callback', skipBrowserRedirect: true } });
+    if (error || !data?.url) return error ? friendly(error.message) : 'Couldn’t start Google sign-in. Try again';
+    desk.openSignIn(data.url);
+    return null;
+  }
   const { error } = await sb().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/` } });
   return error ? friendly(error.message) : null;
 }
