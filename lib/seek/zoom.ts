@@ -7,7 +7,7 @@
  *    Cancelling it in Seek deletes it in Zoom.
  *  · Huddles use a Zoom link when Google isn't connected but Zoom is.
  */
-import { backendOn, knownUserId, sb } from './backend';
+import { backendOn, knownUserId, openConsent, sb } from './backend';
 
 export type ZoomStatus = { configured: boolean; connected: boolean; email: string };
 
@@ -74,7 +74,7 @@ export async function connectZoom(): Promise<string | null> {
     } catch {}
     return r.error ?? 'Couldn’t start connecting Zoom';
   }
-  location.assign(r.data.url);
+  openConsent(r.data.url);
   return null;
 }
 

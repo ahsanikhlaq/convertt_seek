@@ -7,7 +7,7 @@
  *    puts the Meet link on the meeting. Cancelling it in Seek cancels the event.
  *  · Huddles and calls use a Google Meet link when you're connected (otherwise a Seek video room).
  */
-import { backendOn, knownUserId, sb } from './backend';
+import { backendOn, knownUserId, openConsent, sb } from './backend';
 
 export type GoogleStatus = { configured: boolean; connected: boolean; email: string };
 
@@ -74,7 +74,7 @@ export async function connectGoogle(): Promise<string | null> {
     } catch {}
     return r.error ?? 'Couldn’t start connecting Google';
   }
-  location.assign(r.data.url);
+  openConsent(r.data.url);
   return null;
 }
 

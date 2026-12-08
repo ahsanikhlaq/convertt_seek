@@ -16,4 +16,8 @@ contextBridge.exposeInMainWorld('seekDesktop', {
   openSignIn(url) {
     ipcRenderer.send('seek:open-sign-in', String(url || ''));
   },
+  /** Opens Zoom's or Google's consent page (Connect Zoom / Google Calendar) in the person's own browser. */
+  openConsent(url) {
+    ipcRenderer.send('seek:open-consent', String(url || ''));
+  },
 });

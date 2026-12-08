@@ -134,6 +134,17 @@ ipcMain.on('seek:open-sign-in', (e, url) => {
   shell.openExternal(u.toString()).catch(() => {});
 });
 
+// Connect Zoom / Google Calendar in the system browser: only their consent addresses are allowed. The browser comes
+// back to SEEK_URL/apps, which hands the result to this app with seek://apps?code=…&state=…
+ipcMain.on('seek:open-consent', (e, url) => {
+  if (!win || e.sender !== win.webContents || !isSeek(e.senderFrame ? e.senderFrame.url : e.sender.getURL())) return;
+  const u = parse(url);
+  if (!u || u.protocol !== 'https:') return;
+  const zoom = /(^|\.)zoom\.us$/i.test(u.hostname) && u.pathname.startsWith('/oauth/authorize');
+  const google = u.hostname.toLowerCase() === 'accounts.google.com' && u.pathname.startsWith('/o/oauth2/');
+  if (zoom || google) shell.openExternal(u.toString()).catch(() => {});
+});
+
 ipcMain.on('seek:set-badge', (e, n) => {
   if (!win || e.sender !== win.webContents || !isSeek(e.senderFrame ? e.senderFrame.url : e.sender.getURL())) return;
   pageSetsBadge = true;

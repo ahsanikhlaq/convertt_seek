@@ -135,6 +135,17 @@ export async function verifyCode(email: string, token: string, kind: 'email' | '
   return { error: null, account: await currentAccount(true) };
 }
 
+/**
+ * Opens an app's consent page (Connect Zoom / Google Calendar). In the desktop app it opens in the person's own
+ * browser, because Zoom's and Google's sign-in pages don't work inside apps; the browser comes back to /apps and
+ * hands the result to the desktop app (see the hand-off script in app/layout.tsx). Elsewhere: this page goes there.
+ */
+export function openConsent(url: string) {
+  const desk = typeof window !== 'undefined' ? (window as unknown as { seekDesktop?: { openConsent?: (u: string) => void } }).seekDesktop : undefined;
+  if (desk?.openConsent) desk.openConsent(url);
+  else location.assign(url);
+}
+
 export async function googleSignIn(): Promise<string | null> {
   // otherwise an unconfigured provider sends people to a raw error page
   const settings = await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY! } }).then((r) => r.json()).catch(() => null);

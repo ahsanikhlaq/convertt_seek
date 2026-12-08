@@ -43,6 +43,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // the theme toggles `dark` and colour tokens on <html> at runtime
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body>
+        {/* Connect Zoom / Google Calendar started in the desktop app opens in the browser and comes back here with
+            ?code&state. This browser didn't start it (no "seek.connecting" note in this tab), so hand it to the app. */}
+        <script
+          dangerouslySetInnerHTML={{
+            // the code is used once: after handing it over, it's removed from this page's address so this tab
+            // doesn't try to use it as well
+            __html: `(function(){try{var p=location.pathname,q=new URLSearchParams(location.search);if(p.indexOf('/apps')!==0||!q.get('code')||!q.get('state')||window.seekDesktop)return;if(sessionStorage.getItem('seek.connecting'))return;var s=location.search;history.replaceState(null,'',p);location.href='seek://apps'+s;}catch(e){}})();`,
+          }}
+        />
         <SeekProvider>
           <PopoverProvider>
             <AppFrame>{children}</AppFrame>
