@@ -1,24 +1,17 @@
-'use client';
+import type { Metadata } from 'next';
+import { Home } from '@/components/seek/pages/LandingPage';
 
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { ROUTES, routeFromPrototype } from '@/lib/seek/routes';
-import { useSeek } from '@/lib/seek/store';
+const title = 'Seek by Convertt — your team and your clients, in one place';
+const description =
+  'Team channels, a shared channel for each client, approvals and meetings in one desktop app for agencies. Clients join with just their email.';
 
-/**
- * Opens the screen a prototype link names (/#client, /#schedule, …), otherwise the right one for where
- * this person is: sign-in, setup or their channels. Decides once, so a later state change can't overrule it.
- */
-export default function Home() {
-  const { s } = useSeek();
-  const router = useRouter();
-  const done = useRef(false);
-  useEffect(() => {
-    if (done.current) return;
-    done.current = true;
-    const linked = routeFromPrototype(location.hash);
-    const home = { in: ROUTES.channels, setup: ROUTES.setup, profile: ROUTES.welcome, out: ROUTES.signin, client: ROUTES.clients }[s.session];
-    router.replace(linked ? ROUTES[linked] : home);
-  }, [s.session, router]);
-  return null;
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  openGraph: { title, description, siteName: 'Seek', type: 'website' },
+  twitter: { card: 'summary', title, description },
+};
+
+export default function Page() {
+  return <Home />;
 }

@@ -76,8 +76,10 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   };
   const home = { in: ROUTES.channels, profile: ROUTES.welcome, setup: ROUTES.setup, out: ROUTES.signin, client: ROUTES.clients }[s.session];
   const ok = allowed[s.session];
+  // "/" signed out is the landing page (app/page.tsx decides between it and Sign in)
+  const landing = s.session === 'out' && (pathname || '/').replace(/\/+$/, '') === '';
   const target: string | null =
-    !backendOn || route === 'welcome' || route === 'join' || route === 'connect' || route === 'privacy' || route === 'terms' || route === 'download'
+    !backendOn || landing || route === 'welcome' || route === 'join' || route === 'connect' || route === 'privacy' || route === 'terms' || route === 'download'
       ? null
       : ok
         ? (route && ok.includes(route)) ||

@@ -14,15 +14,32 @@ import { SignInShowcase } from '../AuthShowcase';
 const REPO = 'ahsanikhlaq/convertt_seek';
 const LATEST = `https://github.com/${REPO}/releases/latest`;
 // used until (or if) the release list can't be read
-const FALLBACK = {
+export const FALLBACK = {
   win: `${LATEST}/download/Seek-Setup-0.1.0.exe`,
   mac: `${LATEST}/download/Seek-0.1.0-mac.dmg`,
   version: '0.1.0',
 };
 
-type Device = 'windows' | 'mac' | 'iphone' | 'android' | 'other';
+/** The newest Windows and Mac installers from the latest release; null when the release list can't be read. */
+export function latestInstallers(): Promise<typeof FALLBACK | null> {
+  return fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((rel: { tag_name?: string; assets?: { name: string; browser_download_url: string }[] } | null) => {
+      if (!rel?.assets) return null;
+      const win = rel.assets.find((a) => /\.exe$/i.test(a.name));
+      const mac = rel.assets.find((a) => /\.dmg$/i.test(a.name));
+      return {
+        win: win?.browser_download_url ?? FALLBACK.win,
+        mac: mac?.browser_download_url ?? FALLBACK.mac,
+        version: (rel.tag_name || '').replace(/^desktop-v/, '') || FALLBACK.version,
+      };
+    })
+    .catch(() => null);
+}
 
-function detect(): Device {
+export type Device ='windows' | 'mac' | 'iphone' | 'android' | 'other';
+
+export function detect(): Device {
   const ua = navigator.userAgent || '';
   // iPadOS reports itself as a Mac; a touch screen gives it away
   if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'iphone';
@@ -54,19 +71,7 @@ export function DownloadPage() {
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
     // the newest installers (file names carry the version)
-    fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((rel: { tag_name?: string; assets?: { name: string; browser_download_url: string }[] } | null) => {
-        if (!rel?.assets) return;
-        const win = rel.assets.find((a) => /\.exe$/i.test(a.name));
-        const mac = rel.assets.find((a) => /\.dmg$/i.test(a.name));
-        setLinks({
-          win: win?.browser_download_url ?? FALLBACK.win,
-          mac: mac?.browser_download_url ?? FALLBACK.mac,
-          version: (rel.tag_name || '').replace(/^desktop-v/, '') || FALLBACK.version,
-        });
-      })
-      .catch(() => {});
+    void latestInstallers().then((l) => l && setLinks(l));
     return () => {
       window.removeEventListener('beforeinstallprompt', onPrompt);
       window.removeEventListener('appinstalled', onInstalled);

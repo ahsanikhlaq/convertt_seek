@@ -179,6 +179,14 @@ export function SignInShowcase() {
           { icon: 'video', title: 'Meetings', line: 'Calls with notes kept in context.' },
         ]}
       />
+      <SignInStage />
+    </div>
+  );
+}
+
+/** The sign-in picture on its own: the workspace window and the meeting card (also the landing page's hero). */
+export function SignInStage() {
+  return (
       <div className="auth-stage">
         <Win
           addr="northwind.seek.app"
@@ -303,7 +311,6 @@ export function SignInShowcase() {
           </div>
         </div>
       </div>
-    </div>
   );
 }
 
