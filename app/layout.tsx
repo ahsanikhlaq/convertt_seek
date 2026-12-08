@@ -24,6 +24,9 @@ export const metadata: Metadata = {
   description: 'Team chat with client spaces, decisions, meetings, AI agents and apps.',
   applicationName: 'Seek',
   icons: { icon: '/icon.png', apple: '/icon.png' },
+  // iPhone/iPad: "Add to Home Screen" opens Seek full-screen like an app, named "Seek"
+  appleWebApp: { capable: true, title: 'Seek', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
