@@ -150,7 +150,8 @@ function createWindow() {
     show: false,
     backgroundColor: '#f8f3ea',
     icon: path.join(__dirname, 'assets', 'icon.png'),
-    autoHideMenuBar: false,
+    // like Slack: no File/Edit/View bar under the title on Windows; shortcuts still work and Alt shows it
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
