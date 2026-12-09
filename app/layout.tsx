@@ -24,7 +24,13 @@ export const metadata: Metadata = {
   title: { default: 'Seek by Convertt', template: '%s · Seek' },
   description: 'Team chat with client spaces, decisions, meetings, AI agents and apps.',
   applicationName: 'Seek',
-  icons: { icon: '/icon.png', apple: '/icon.png' },
+  icons: {
+    icon: [
+      { url: '/logo.svg', type: 'image/svg+xml' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/apple-icon.png',
+  },
   // iPhone/iPad: "Add to Home Screen" opens Seek full-screen like an app, named "Seek"
   appleWebApp: { capable: true, title: 'Seek', statusBarStyle: 'default' },
   formatDetection: { telephone: false },

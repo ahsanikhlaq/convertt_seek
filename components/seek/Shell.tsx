@@ -11,6 +11,7 @@ import { useSeek } from '@/lib/seek/store';
 import { NotesBell } from './NotesBell';
 import { usePopovers } from './Popovers';
 import { Avatar, Icon, Logo, ModeSeg, OrgMark, StatusDot, type IconName } from './ui';
+import { BrandMark } from './BrandMark';
 import { Ic } from './icons';
 import { HelpDialog } from './HelpDialog';
 import { useResync } from '@/lib/seek/resync';
@@ -442,8 +443,8 @@ export function MainHeader({ title, sub, right, below, mark }: { title: React.Re
             {mark}
           </span>
         ) : (
-          <span className="mlogo" aria-hidden="true">
-            S
+          <span className="mlogo brand" aria-hidden="true">
+            <BrandMark size={30} />
           </span>
         )}
         <div className="tt">

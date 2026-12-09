@@ -5,6 +5,7 @@ import { PEOPLE, type PersonKey, type Mode } from '@/lib/seek/data';
 import { useSeek } from '@/lib/seek/store';
 import { usePresenceOf } from '@/lib/seek/presence';
 import { Ic, type IconKey } from './icons';
+import { BrandMark } from './BrandMark';
 
 /** A person's picture or initials. With `presence`, a green dot shows when they're active (grey ring when not). */
 export function Avatar({ k, size = 32, className = '', presence }: { k: PersonKey; size?: number; className?: string; presence?: boolean }) {
@@ -188,7 +189,7 @@ export function ModeSeg() {
 export function Logo({ small = true }: { small?: boolean }) {
   return (
     <span className="slogo">
-      <i>S</i>
+      <BrandMark size={28} className="slogo-mark" />
       <b>Seek</b>
       {small && <small>by Convertt</small>}
     </span>

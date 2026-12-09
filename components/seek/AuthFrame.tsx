@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode, Ref } from 'react';
+import { BrandMark } from './BrandMark';
 
 /**
  * The one frame every account screen uses (sign in, sign up, code, workspace setup, profile, /join, /welcome,
@@ -35,7 +36,7 @@ export function AuthFrame({
         <div className="auth-pane">
           <header className="acct-bar">
             <span className="acct-logo">
-              <i aria-hidden="true">S</i>
+              <BrandMark size={26} />
               <b>Seek</b>
             </span>
             {top && <div className="acct-who">{top}</div>}
@@ -66,7 +67,7 @@ export function AuthFrame({
     <main className="acf">
       <header className="acct-bar">
         <span className="acct-logo">
-          <i aria-hidden="true">S</i>
+          <BrandMark size={26} />
           <b>Seek</b>
         </span>
         {top && <div className="acct-who">{top}</div>}

@@ -55,3 +55,9 @@ html.dark .msg.ai{background:transparent!important}
 .pal-g{display:flex;flex-direction:column;gap:2px}
 .pal-g+.pal-g{margin-top:6px}
 .pal-h{padding:6px 10px 2px;font-size:var(--fs-sm);font-weight:500;line-height:1.4;color:var(--sb)}
+
+/* New Seek logo (Ribbon): the mark is an SVG now, so the old letter-tile styling must not box it */
+.slogo .slogo-mark{border-radius:0;box-shadow:none!important;background:none!important}
+.tbar .slogo .slogo-mark,.side .slogo .slogo-mark{box-shadow:none!important}
+.mlogo.brand .brand-mark{border-radius:0}
+.acct-logo .brand-mark{flex:none}
