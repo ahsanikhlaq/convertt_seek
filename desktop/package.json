@@ -1,7 +1,7 @@
 {
   "name": "seek-desktop",
   "productName": "Seek",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Seek desktop app",
   "author": "Convertt",
   "private": true,
