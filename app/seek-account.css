@@ -440,8 +440,8 @@ html.dark .acf a:not(.btn),html.dark .acf .linkbtn{color:color-mix(in srgb,var(-
 .auth-split{
   --v:#611f69;
   --tk:#1a1320;--tm:#6b6170;--card2:#fff;--hair:rgba(60,20,70,.1);--avbg:#fff;
-  --ring:rgba(122,74,140,.2);--ringf:rgba(160,110,190,.05);--ringf2:rgba(160,110,190,.09);--ring2:rgba(97,31,105,.32);
-  --glow1:rgba(236,72,153,.13);--glow2:rgba(139,92,246,.15);--pfrom:#fff;--pmid:#fbf8fd;--pto:#f3ecf8;
+  --ring:rgba(110,80,130,.1);--ringf:rgba(255,255,255,.4);--ringf2:rgba(255,255,255,.55);--ringf3:rgba(255,255,255,.3);--ring2:rgba(97,31,105,.28);--tile:#f3f1f6;
+  --glow1:rgba(214,120,226,.5);--glow2:rgba(244,140,196,.48);--pfrom:#f4f2f7;--pmid:#f3f1f6;--pto:#f1eef5;
   --tok:#e6f5ec;--tokc:#1d7a4c;--tli:#f2eaf6;--tlic:#6b2a73;--tam:#fdf1dc;--tamc:#8f5c0c;--tmu:#f2f2f4;--tmuc:#71717a;
   --pill1:#6b2373;--pill2:#4a154b;
   grid-template-columns:minmax(0,45fr) minmax(0,55fr)
@@ -449,7 +449,7 @@ html.dark .acf a:not(.btn),html.dark .acf .linkbtn{color:color-mix(in srgb,var(-
 html.dark .auth-split{
   --pane:#0e0c10;
   --tk:#f4eff6;--tm:#a99fb0;--card2:#1b1420;--hair:rgba(255,255,255,.08);--avbg:#18111d;
-  --ring:rgba(205,165,225,.16);--ringf:rgba(205,165,225,.025);--ringf2:rgba(205,165,225,.05);--ring2:rgba(215,170,235,.3);
+  --ring:rgba(205,165,225,.13);--ringf:rgba(205,165,225,.035);--ringf2:rgba(205,165,225,.06);--ringf3:rgba(205,165,225,.02);--ring2:rgba(215,170,235,.3);--tile:rgba(255,255,255,.06);
   --glow1:rgba(236,72,153,.14);--glow2:rgba(139,92,246,.2);--pfrom:#1a1020;--pmid:#150d1a;--pto:#110a15;
   --tok:rgba(80,200,130,.13);--tokc:#82d6a6;--tli:rgba(190,140,220,.15);--tlic:#dcbcec;--tam:rgba(230,170,60,.14);--tamc:#efc173;--tmu:rgba(255,255,255,.06);--tmuc:#a1a1aa;
   --pill1:#7a2b82;--pill2:#541a57
@@ -458,52 +458,56 @@ html.dark .auth-split{
   html:not([style]) .auth-split{
     --pane:#0e0c10;
     --tk:#f4eff6;--tm:#a99fb0;--card2:#1b1420;--hair:rgba(255,255,255,.08);--avbg:#18111d;
-    --ring:rgba(205,165,225,.16);--ringf:rgba(205,165,225,.025);--ringf2:rgba(205,165,225,.05);--ring2:rgba(215,170,235,.3);
+    --ring:rgba(205,165,225,.13);--ringf:rgba(205,165,225,.035);--ringf2:rgba(205,165,225,.06);--ringf3:rgba(205,165,225,.02);--ring2:rgba(215,170,235,.3);--tile:rgba(255,255,255,.06);
     --glow1:rgba(236,72,153,.14);--glow2:rgba(139,92,246,.2);--pfrom:#1a1020;--pmid:#150d1a;--pto:#110a15;
     --tok:rgba(80,200,130,.13);--tokc:#82d6a6;--tli:rgba(190,140,220,.15);--tlic:#dcbcec;--tam:rgba(230,170,60,.14);--tamc:#efc173;--tmu:rgba(255,255,255,.06);--tmuc:#a1a1aa;
     --pill1:#7a2b82;--pill2:#541a57
   }
 }
 
-/* left: logo, form column (max 420px), small print */
-.auth-split .acct-bar{padding:28px 40px 8px}
+/* left: logo, the form block set in from the left (≈1/5 of the column, as in the Figma; max 400px), small print */
+.auth-split .acct-bar{padding:26px clamp(32px,3.7vw,56px) 8px}
 .auth-split .acct-logo{gap:9px}
-.auth-split .acct-logo b{font-size:18px;font-weight:700;letter-spacing:-.02em}
-.auth-split .acct-who{font-size:13px;color:var(--sb)}
+.auth-split .acct-logo b{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.auth-split .acct-who{font-size:12.5px;color:var(--sb)}
+.auth-f .auth-mid{justify-content:flex-start;padding:32px clamp(32px,3.7vw,56px) 40px clamp(32px,calc((45vw - 400px) * .65),160px)}
+.auth-f .auth-mid.c{justify-content:center;padding-left:clamp(32px,3.7vw,56px)}
 .auth-mid{padding:32px 40px 40px}
-.auth-col,.auth-col.wide{max-width:420px}
-.auth-split h1{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em;outline:none}
+.auth-col,.auth-col.wide{max-width:400px}
+.auth-f .auth-mid.c .auth-col{max-width:420px}
+.auth-split h1{font-size:30px;line-height:1.18;font-weight:700;letter-spacing:-.025em;outline:none}
 .auth-split h1:focus-visible{outline:2px solid var(--v);outline-offset:4px;border-radius:4px}
-.auth-split .cp-h{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em}
-.auth-split .sub{margin:-6px 0 6px;font-size:15px;line-height:1.55;color:var(--mu)}
-.auth-split .acct-step{margin:0 0 -8px;font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--v)}
+.auth-split .cp-h{font-size:30px;line-height:1.18;font-weight:700;letter-spacing:-.025em}
+.auth-split .sub{margin:-6px 0 6px;font-size:14.5px;line-height:1.55;color:var(--mu)}
+.auth-split .acct-step{margin:0 0 -10px;font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--v)}
 html.dark .auth-split .acct-step{color:color-mix(in srgb,var(--v),#fff 55%)}
-.auth-split .fld>label,.auth-split .cp-lbl{font-size:14px;font-weight:600}
+.auth-split .fld>label,.auth-split .cp-lbl{font-size:13px;font-weight:600}
 .auth-split .acct-alt{font-size:14px}
 .auth-col a:not(.btn),.auth-col .linkbtn{color:var(--v);font-weight:500}
 
 /* fields: 44px, radius 8, a purple ring when focused */
-.auth-split .inp{height:44px;padding:0 14px;border-radius:8px;font-size:15px}
+.auth-split .inp{height:42px;padding:0 13px;border-radius:8px;font-size:14px}
 .auth-split .inp:focus,.auth-split .tagin:focus-within,.auth-split .codes input:focus{border-color:var(--v);box-shadow:0 0 0 3px color-mix(in srgb,var(--v) 20%,transparent)}
 .auth-split .tagin{min-height:44px;border-radius:8px}
 .auth-split .codes input{border-radius:8px}
 
 /* buttons: full-width solid aubergine (the agency's colour on /connect), white secondary with a hairline */
-.auth-split .btn.lg{height:46px;border-radius:8px;font-size:15px;font-weight:600}
-.auth-split .btn.pri{background:linear-gradient(180deg,var(--v),color-mix(in srgb,var(--v),#000 22%));border-color:color-mix(in srgb,var(--v),#000 12%);color:#fff;box-shadow:0 1px 2px rgba(24,24,27,.16),inset 0 1px 0 rgba(255,255,255,.12)}
-.auth-split .btn.pri:hover:not(:disabled){background:linear-gradient(180deg,color-mix(in srgb,var(--v),#000 10%),color-mix(in srgb,var(--v),#000 30%))}
-:root.dark .auth-split .btn.pri{background:linear-gradient(180deg,var(--v),color-mix(in srgb,var(--v),#000 22%))!important}
-:root.dark .auth-split .btn.pri:hover:not(:disabled){background:linear-gradient(180deg,color-mix(in srgb,var(--v),#fff 8%),color-mix(in srgb,var(--v),#000 14%))!important}
+.auth-split .btn.lg{height:44px;border-radius:8px;font-size:14px;font-weight:600}
+.auth-split .btn.pri{background:var(--v);border-color:var(--v);color:#fff;box-shadow:0 1px 2px rgba(24,24,27,.14)}
+.auth-split .btn.pri:hover:not(:disabled){background:color-mix(in srgb,var(--v),#000 14%);border-color:color-mix(in srgb,var(--v),#000 14%)}
+:root.dark .auth-split .btn.pri{background:var(--v)!important}
+:root.dark .auth-split .btn.pri:hover:not(:disabled){background:color-mix(in srgb,var(--v),#fff 8%)!important}
 .auth-split .btn.lg:not(.pri){background:var(--card);border:1px solid var(--ln2);color:var(--ink);box-shadow:0 1px 2px rgba(24,24,27,.05)}
 .auth-split .btn.lg:not(.pri):hover:not(:disabled){background:var(--soft);border-color:color-mix(in srgb,var(--ln2),var(--ink) 16%)}
 .auth-split .btn.lg+.btn.lg{margin-top:-6px}
 
-/* segmented controls (team size, invite role): a light track, the chosen option raised */
-.auth-split .chips.seg{height:44px;padding:3px;gap:3px;border:1px solid var(--ln);border-radius:9px;background:var(--soft)}
-.auth-split .chips.seg .chip{height:100%;border:0!important;border-radius:6px;background:transparent;color:var(--mu);font-weight:500}
-.auth-split .chips.seg .chip.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(24,24,27,.1),0 0 0 1px var(--ln)}
+/* segmented controls (team size, invite role): a bordered group, the chosen option filled aubergine */
+.auth-split .chips.seg{height:42px;padding:3px;gap:3px;border:1px solid var(--ln);border-radius:8px;background:var(--card)}
+.auth-split .chips.seg .chip{height:100%;border:0!important;border-radius:6px;background:transparent;color:var(--mu);font-size:13px;font-weight:500}
+.auth-split .chips.seg .chip:hover:not(.on){background:var(--soft);color:var(--ink)}
+.auth-split .chips.seg .chip.on{background:var(--v);color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(24,24,27,.14)}
 :root.dark .auth-split .chips.seg .chip:not(.on){background-color:transparent!important}
-:root.dark .auth-split .chips.seg .chip.on{background-color:var(--card)!important;color:var(--ink)!important}
+:root.dark .auth-split .chips.seg .chip.on{background-color:var(--v)!important;color:#fff!important}
 .auth-split .chips.seg.auth-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 /* invite emails as chips: a small avatar, the address, × */
@@ -512,65 +516,69 @@ html.dark .auth-split .acct-step{color:color-mix(in srgb,var(--v),#fff 55%)}
 .acf .auth-chips>span button{width:22px;height:22px;border-radius:50%;display:grid;place-items:center}
 .acf .auth-chips>span button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 
-.auth-split .auth-foot{padding:16px 40px 28px;font-size:13px}
+.auth-split .auth-foot{padding:16px clamp(32px,3.7vw,56px) 26px;font-size:12px}
 
-/* right: the panel */
+/* right: the panel (very light lavender-grey, soft pink/violet glows in two corners) */
 .auth-side{position:relative;min-width:0;height:100%;padding:16px 16px 16px 0;background:var(--pane)}
 .auth-panel{
-  --k:1;position:relative;height:100%;overflow:hidden;isolation:isolate;border-radius:24px;
-  display:flex;align-items:center;justify-content:center;padding:clamp(24px,5vh,56px) clamp(24px,3.5vw,56px);
+  --k:1;position:relative;height:100%;overflow:hidden;isolation:isolate;border-radius:20px;
+  display:flex;align-items:center;justify-content:center;padding:clamp(24px,4.5vh,52px) clamp(24px,3.5vw,56px);
   background:
-    radial-gradient(46% 40% at 4% 2%,var(--glow1),transparent 72%),
-    radial-gradient(52% 44% at 98% 100%,var(--glow2),transparent 72%),
-    linear-gradient(160deg,var(--pfrom) 0%,var(--pmid) 45%,var(--pto) 100%);
+    radial-gradient(46% 42% at 4% 2%,var(--glow1),transparent 72%),
+    radial-gradient(48% 44% at 98% 98%,var(--glow2),transparent 72%),
+    linear-gradient(160deg,var(--pfrom) 0%,var(--pmid) 50%,var(--pto) 100%);
   box-shadow:inset 0 0 0 1px var(--hair);color:var(--tk)
 }
-.auth-pin{width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
-.auth-ph h2{margin:0;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.022em;color:var(--tk);text-wrap:balance}
-.auth-ph p{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--tm);text-wrap:pretty}
+.auth-pin{width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.auth-ph h2{margin:0;font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.024em;color:var(--tk);text-wrap:balance}
+.auth-ph p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--tm);text-wrap:pretty}
 
-/* the team circle: a 480×360 stage that scales with --k */
-.auth-circle{position:relative;width:min(100%,calc(480px * var(--k)));aspect-ratio:4/3;margin-top:calc(22px * var(--k));flex:none}
+/* the team circle: a 520x400 stage (components/seek/AuthTeam.tsx) that scales with --k */
+.auth-circle{position:relative;width:min(100%,calc(520px * var(--k)));aspect-ratio:13/10;margin-top:calc(6px * var(--k));flex:none}
 .auth-rings{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.auth-rings .r3{fill:none;stroke:var(--ring);stroke-width:1}
+.auth-rings .r3{fill:var(--ringf3);stroke:var(--ring);stroke-width:1}
 .auth-rings .r2{fill:var(--ringf);stroke:var(--ring);stroke-width:1}
-.auth-rings .r1{fill:var(--ringf2);stroke:none}
-.auth-rings .ln{stroke:var(--ring2);stroke-width:1.25;stroke-dasharray:2 4}
+.auth-rings .r1{fill:var(--ringf2);stroke:var(--ring);stroke-width:1}
+.auth-rings .ln{stroke:var(--ring2);stroke-width:1}
 .auth-rings .dot{fill:var(--v)}
 .auth-spot{
-  position:absolute;z-index:1;width:124px;display:flex;flex-direction:column;align-items:center;
+  position:absolute;z-index:1;width:104px;display:flex;flex-direction:column;align-items:center;
   transform-origin:50% calc(var(--s) * .5px);transform:translate(-50%,calc(var(--s) * -.5px)) scale(var(--k))
 }
-.auth-spot b{margin-top:7px;max-width:100%;font-size:13px;line-height:1.25;font-weight:600;color:var(--tk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.auth-spot small{max-width:100%;font-size:11px;line-height:1.35;color:var(--tm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.auth-spot.c{z-index:2;width:160px}
-.auth-spot.c b{margin-top:10px;font-size:14px}
-.auth-spot.c small.x{font-size:10.5px;opacity:.85}
+.auth-spot b{margin-top:6px;max-width:100%;font-size:12.5px;line-height:1.25;font-weight:600;color:var(--tk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auth-spot small{max-width:100%;font-size:10.5px;line-height:1.35;color:var(--tm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auth-spot.c{z-index:2;width:150px}
+.auth-spot.c b{margin-top:9px;font-size:13px}
+.auth-spot.c small.x{font-size:10px;opacity:.85}
 .auth-spot.sl b{color:var(--tm);font-weight:500}
 
-/* avatars: initials in a varied, harmonious palette (or a photo); placeholders and empty "Invite" slots */
+/* avatars: a photo (or initials in a varied palette) with a white ring and a soft shadow; sample photos that only
+   fill the circle are faded; placeholders and empty "Invite" slots */
 .auth-av{
   --tc:#611f69;position:relative;flex:none;display:grid;place-items:center;border-radius:50%;overflow:hidden;
   background:var(--tc);color:#fff;font-style:normal;font-weight:600;line-height:1;letter-spacing:.01em;
-  box-shadow:0 0 0 3px var(--avbg),0 6px 14px -6px rgba(60,20,70,.35)
+  box-shadow:0 0 0 3px var(--avbg),0 6px 14px -5px rgba(60,20,70,.3)
 }
-.auth-av img{width:100%;height:100%;object-fit:cover;display:block}
+.auth-av img{width:100%;height:100%;object-fit:cover;display:block;user-select:none}
 .auth-av.au{--tc:#611f69}.auth-av.co{--tc:#e0674f}.auth-av.pk{--tc:#d6457f}.auth-av.vi{--tc:#7656d6}
 .auth-av.te{--tc:#1f8a86}.auth-av.am{--tc:#c9851a}.auth-av.sl{--tc:#5b6577}
-.auth-av.ghost{background:color-mix(in srgb,var(--tc) 14%,var(--avbg));color:color-mix(in srgb,var(--tc) 70%,var(--avbg))}
+.auth-av.ghost,.auth-av.deco{background:color-mix(in srgb,var(--tc) 14%,var(--avbg));color:color-mix(in srgb,var(--tc) 70%,var(--avbg))}
+.auth-spot.dc .auth-av,.auth-mcircle .auth-av.deco{opacity:.55}
 .auth-av.slot{background:transparent;color:var(--v);box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--v) 40%,transparent)}
 .auth-av.you{outline:2px dashed color-mix(in srgb,var(--v) 45%,transparent);outline-offset:3px}
-.auth-spot.c .auth-av{box-shadow:0 0 0 4px var(--avbg),0 0 0 8px color-mix(in srgb,var(--v) 22%,transparent),0 12px 30px -8px color-mix(in srgb,var(--v) 55%,transparent)}
+.auth-spot.c .auth-av{box-shadow:0 0 0 3px var(--avbg),0 0 0 7px color-mix(in srgb,var(--v) 14%,transparent),0 0 0 8px color-mix(in srgb,var(--v) 22%,transparent),0 12px 28px -8px color-mix(in srgb,var(--v) 45%,transparent)}
 .auth-spot.c .auth-av.you{outline:0}
 html.dark .auth-av.slot{color:color-mix(in srgb,var(--v),#fff 55%);border-color:color-mix(in srgb,var(--v),#fff 35%)}
 html.dark .auth-av.you{outline-color:color-mix(in srgb,var(--v),#fff 45%)}
 html.dark .auth-rings .dot{fill:color-mix(in srgb,var(--v),#fff 40%)}
+html.dark .auth-spot.c .auth-av{box-shadow:0 0 0 3px var(--avbg),0 0 0 8px color-mix(in srgb,var(--v) 45%,transparent),0 12px 28px -8px rgba(0,0,0,.6)}
 @media (prefers-color-scheme:dark){
   html:not([style]) .auth-av.slot{color:color-mix(in srgb,var(--v),#fff 55%);border-color:color-mix(in srgb,var(--v),#fff 35%)}
   html:not([style]) .auth-rings .dot{fill:color-mix(in srgb,var(--v),#fff 40%)}
+  html:not([style]) .auth-spot.c .auth-av{box-shadow:0 0 0 3px var(--avbg),0 0 0 8px color-mix(in srgb,var(--v) 45%,transparent),0 12px 28px -8px rgba(0,0,0,.6)}
 }
 
-/* one small message card over the circle (sign in) */
+/* one small message card over the circle (optional) */
 .auth-quote{
   position:absolute;z-index:3;right:-7%;bottom:1%;max-width:220px;display:flex;align-items:flex-start;gap:9px;padding:9px 12px 10px 9px;
   border-radius:12px;background:var(--card2);border:1px solid var(--hair);box-shadow:0 12px 28px -12px rgba(60,20,70,.3);text-align:left
@@ -581,31 +589,29 @@ html.dark .auth-rings .dot{fill:color-mix(in srgb,var(--v),#fff 40%)}
 .auth-quote b small{font-weight:400;color:var(--tm)}
 .auth-quote>span>span{font-size:12px;line-height:1.4;color:var(--tk)}
 
-/* the pill: aubergine, white text, three tiny overlapping faces */
+/* the pill: aubergine, white text, three tiny overlapping photos */
 .auth-pill{
-  display:inline-flex;align-items:center;gap:8px;max-width:100%;height:34px;padding:0 14px 0 6px;margin-top:calc(8px * var(--k));
-  border-radius:999px;background:linear-gradient(180deg,var(--pill1),var(--pill2));color:#fff;font-size:13px;font-weight:600;
-  box-shadow:0 8px 20px -8px rgba(74,21,75,.55)
+  display:inline-flex;align-items:center;gap:8px;max-width:100%;height:32px;padding:0 14px 0 6px;margin-top:calc(4px * var(--k));
+  border-radius:999px;background:linear-gradient(180deg,var(--pill1),var(--pill2));color:#fff;font-size:12.5px;font-weight:600;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--pill1) 14%,transparent),0 8px 20px -8px rgba(74,21,75,.55)
 }
 .auth-pill .faces{display:inline-flex;flex:none}
-.auth-pill .auth-av{font-size:8px!important;box-shadow:0 0 0 2px var(--pill2);outline:0}
+.auth-pill .auth-av{font-size:8px!important;box-shadow:0 0 0 1.5px var(--pill2);outline:0;opacity:1}
 .auth-pill .auth-av+.auth-av{margin-left:-6px}
-.auth-pill .auth-av.ghost{background:#efe4f1;color:#6b2a73}
+.auth-pill .auth-av.ghost,.auth-pill .auth-av.deco{background:#efe4f1;color:#6b2a73}
 .auth-pill .tx{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* three channel-like rows */
-.auth-trows{width:100%;max-width:440px;display:flex;flex-direction:column;gap:8px;margin-top:calc(22px * var(--k))}
+/* three channel-like rows: a small tile, a bold label with a muted descriptor, a tinted tag */
+.auth-trows{width:100%;max-width:450px;display:flex;flex-direction:column;gap:8px;margin-top:calc(20px * var(--k))}
 .auth-trow{
-  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--hair);background:var(--card2);
-  box-shadow:0 1px 2px rgba(40,20,45,.04),0 8px 18px -12px rgba(60,20,70,.22);text-align:left
+  display:flex;align-items:center;gap:10px;padding:8px 10px 8px 9px;border-radius:10px;border:1px solid var(--hair);background:var(--card2);
+  box-shadow:0 1px 2px rgba(40,20,45,.04),0 6px 16px -10px rgba(60,20,70,.2);text-align:left
 }
-.auth-trow .ic{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--v) 9%,var(--card2));color:var(--v);font-size:15px;font-weight:700}
-html.dark .auth-trow .ic{background:color-mix(in srgb,var(--v) 30%,var(--card2));color:#e6cdef}
-@media (prefers-color-scheme:dark){html:not([style]) .auth-trow .ic{background:color-mix(in srgb,var(--v) 30%,var(--card2));color:#e6cdef}}
-.auth-trow .tx{flex:1;min-width:0;display:flex;flex-direction:column}
-.auth-trow b{font-size:13.5px;font-weight:600;color:var(--tk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.auth-trow small{font-size:12px;color:var(--tm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.auth-trow .tag{flex:none;padding:3px 9px;border-radius:999px;font-style:normal;font-size:11px;font-weight:600;line-height:1.3}
+.auth-trow .ic{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:6px;background:var(--tile);color:var(--tm);font-size:12.5px;font-weight:700}
+.auth-trow .tx{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
+.auth-trow b{flex:none;max-width:60%;font-size:13px;font-weight:600;color:var(--tk);overflow:hidden;text-overflow:ellipsis}
+.auth-trow small{min-width:0;font-size:12px;color:var(--tm);overflow:hidden;text-overflow:ellipsis}
+.auth-trow .tag{flex:none;padding:2px 8px;border-radius:6px;font-style:normal;font-size:10.5px;font-weight:600;line-height:1.4}
 .auth-trow .tag.ok{background:var(--tok);color:var(--tokc)}
 .auth-trow .tag.li{background:var(--tli);color:var(--tlic)}
 .auth-trow .tag.am{background:var(--tam);color:var(--tamc)}
@@ -619,8 +625,8 @@ html.dark .auth-trow .ic{background:color-mix(in srgb,var(--v) 30%,var(--card2))
 @media (prefers-reduced-motion:reduce){.auth-panel .auth-ph,.auth-panel .auth-circle,.auth-panel .auth-pill,.auth-panel .auth-trows{animation:none}}
 
 /* smaller and shorter windows: the circle scales down; the message card, then a row, then the rows step aside */
-@media (max-width:1199.98px){.auth-panel{--k:.88}.auth-quote{display:none}}
-@media (max-height:860px){.auth-panel{--k:.84}.auth-quote{display:none}.auth-ph h2{font-size:26px}}
+@media (max-width:1199.98px){.auth-panel{--k:.86}.auth-quote{display:none}.auth-ph h2{font-size:27px}}
+@media (max-height:860px){.auth-panel{--k:.84}.auth-quote{display:none}.auth-ph h2{font-size:27px}}
 @media (max-height:760px){.auth-panel{--k:.72}.auth-trow:nth-child(3){display:none}.auth-trows{margin-top:14px}}
 @media (max-height:640px){.auth-panel{--k:.62}.auth-trows{display:none}}
 
@@ -630,7 +636,7 @@ html.dark .auth-trow .ic{background:color-mix(in srgb,var(--v) 30%,var(--card2))
   .auth-split{grid-template-columns:none}
   .auth-side{display:none}
   .auth-split .acct-bar{padding:20px 24px 8px}
-  .auth-mid{padding:16px 24px 32px}
+  .auth-mid,.auth-f .auth-mid,.auth-f .auth-mid.c{padding:16px 24px 32px}
   .auth-col{margin:8px 0 auto}
   .auth-split .auth-foot{padding:12px 24px 24px}
   .auth-split h1,.auth-split .cp-h{font-size:28px}
@@ -651,9 +657,12 @@ html.dark .auth-trow .ic{background:color-mix(in srgb,var(--v) 30%,var(--card2))
 }
 @media (max-width:600px){
   .auth-split .acct-bar{padding:calc(14px + env(safe-area-inset-top)) 16px 6px}
-  .auth-mid{padding:12px 16px 24px}
+  .auth-mid,.auth-f .auth-mid,.auth-f .auth-mid.c{padding:12px 16px 24px}
   .auth-split .auth-foot{padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
   .auth-split h1,.auth-split .cp-h{font-size:26px}
   .auth-split .sub{font-size:15px}
   .auth-split .inp{font-size:16px}
 }
+
+/* match the Figma's scale: a bigger team circle on normal-height screens (the --k media rules above still shrink it) */
+@media (min-width:1200px) and (min-height:861px){.auth-panel{--k:1.24}.auth-pin{max-width:680px}.auth-trows{max-width:540px;width:100%}}

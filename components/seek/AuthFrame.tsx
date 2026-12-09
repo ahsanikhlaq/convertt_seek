@@ -17,6 +17,7 @@ export function AuthFrame({
   colRef,
   showcase,
   team,
+  center,
   children,
 }: {
   /** small muted text at the top right, e.g. "Signed in as …" */
@@ -36,6 +37,8 @@ export function AuthFrame({
    * version of it above the form. Takes the place of showcase.
    */
   team?: TeamSpec;
+  /** Style F: the form column centred in the left pane (the invitation page), instead of set in from the left */
+  center?: boolean;
   children: ReactNode;
 }) {
   if (showcase || team)
@@ -49,7 +52,7 @@ export function AuthFrame({
             </span>
             {top && <div className="acct-who">{top}</div>}
           </header>
-          <div className="auth-mid">
+          <div className={'auth-mid' + (center ? ' c' : '')}>
             <div ref={colRef} className={'acct-col auth-col' + (wide ? ' wide' : '')}>
               {team && <TeamMini {...team} />}
               {children}

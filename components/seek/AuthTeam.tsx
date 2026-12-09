@@ -6,10 +6,12 @@ import { Ic, type IconKey } from './icons';
 
 /**
  * Style F: the right-hand panel of the account screens (sign in, sign up, setup, profile, /join, /connect). A soft
- * rounded panel with a heading, a "team circle" (people on faint concentric rings around one centre person), a pill
- * badge and three channel-like rows. Below 1000px the panel is hidden and TeamMini (a compact card with five faces and
- * the pill) sits at the top of the form instead. Purely decorative (aria-hidden). Real people where the page knows them
- * (photo when there is one, else initials); placeholders or clearly made-up sample people otherwise.
+ * rounded panel with a heading, a "team circle" (people on three faint concentric rings around one centre person), a
+ * pill badge and three channel-like rows. Below 1000px the panel is hidden and TeamMini (a compact card with five faces
+ * and the pill) sits at the top of the form instead. Purely decorative (aria-hidden). Real people where the page knows
+ * them (photo when there is one, else initials); the remaining places hold sample photos (public/people/p1…p9.webp,
+ * from the Figma) faded and without names, so they read as decoration, never as claimed teammates. Sign in / sign up
+ * are illustrations and show the sample people with made-up names.
  * Styles: app/seek-account.css (classes: auth-panel, auth-circle, auth-av, auth-pill, auth-trow, auth-mini).
  */
 
@@ -34,8 +36,11 @@ export type TeamPerson = {
   photo?: string | null;
   ini?: string;
   tone?: FaceTone;
-  /** person: initials or photo; ghost: an unnamed placeholder; slot: an empty dashed "Invite" place; you: the reader */
-  kind?: 'person' | 'ghost' | 'slot' | 'you';
+  /**
+   * person: initials or photo; ghost: an unnamed placeholder; slot: an empty dashed "Invite" place; you: the reader;
+   * deco: a sample photo, faded and unnamed, that only fills the circle
+   */
+  kind?: 'person' | 'ghost' | 'slot' | 'you' | 'deco';
 };
 
 export type TeamRowSpec = { icon?: IconKey; hash?: boolean; name: string; desc: string; tag: string; tone: 'ok' | 'li' | 'am' | 'mu' };
@@ -54,39 +59,56 @@ export type TeamSpec = {
   muted?: boolean;
 };
 
-function Face({ p, size }: { p: TeamPerson; size: number }) {
+function Face({ p, size, eager }: { p: TeamPerson; size: number; eager?: boolean }) {
   const kind = p.kind ?? 'person';
   const tone = p.tone ?? toneFor(p.name);
-  const cls = 'auth-av ' + (kind === 'slot' ? 'slot' : kind === 'ghost' ? 'ghost ' + tone : tone) + (kind === 'you' ? ' you' : '');
+  const cls = 'auth-av ' + (kind === 'slot' ? 'slot' : kind === 'ghost' ? 'ghost ' + tone : kind === 'deco' ? 'deco ' + tone : tone) + (kind === 'you' ? ' you' : '');
   return (
     <i className={cls} style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {p.photo ? <img src={p.photo} alt="" /> : kind === 'slot' ? <Ic n="plus" size={Math.round(size * 0.4)} /> : kind === 'ghost' ? <Ic n="user" size={Math.round(size * 0.42)} /> : (p.ini ?? facesInitials(p.name))}
+      {p.photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={p.photo} alt="" width={size} height={size} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+      ) : kind === 'slot' ? (
+        <Ic n="plus" size={Math.round(size * 0.4)} />
+      ) : kind === 'ghost' || kind === 'deco' ? (
+        <Ic n="user" size={Math.round(size * 0.42)} />
+      ) : (
+        (p.ini ?? facesInitials(p.name))
+      )}
     </i>
   );
 }
 
-/** Where the people sit on a 480×360 circle (centre 240,170; rings r=100 and r=165), in the order they fill. */
+/**
+ * The Figma's layout on a 520×400 stage: three rings around (260,215) (r 61, 108, 175). The centre person sits on the
+ * middle ring's top, joined by a thin line to a small dot on the outer ring's top. The others, in the order they fill:
+ * the top arc left/right, just inside the inner ring left/right, the outer ring's middle left/right, bottom centre.
+ */
+const STAGE_W = 520;
+const STAGE_H = 400;
+const RC = { x: 260, y: 215 };
+const CENTER = { x: 260, y: 107, s: 64 };
 const SPOTS = [
-  { x: 153, y: 220, s: 46 }, // inner ring, lower left
-  { x: 327, y: 220, s: 46 }, // inner ring, lower right
-  { x: 123, y: 53, s: 40 }, // outer ring, upper left
-  { x: 357, y: 53, s: 40 }, // outer ring, upper right
-  { x: 240, y: 270, s: 46 }, // inner ring, bottom
-  { x: 75, y: 170, s: 40 }, // outer ring, left
-  { x: 405, y: 170, s: 40 }, // outer ring, right
+  { x: 172, y: 112, s: 44 }, // top arc, left
+  { x: 348, y: 112, s: 44 }, // top arc, right
+  { x: 217, y: 198, s: 44 }, // inner, left
+  { x: 303, y: 198, s: 44 }, // inner, right
+  { x: 118, y: 198, s: 44 }, // outer ring, middle left
+  { x: 402, y: 198, s: 44 }, // outer ring, middle right
+  { x: 260, y: 282, s: 44 }, // bottom centre
 ];
 
 function Spot({ p, x, y, s, center }: { p: TeamPerson; x: number; y: number; s: number; center?: boolean }) {
+  const deco = p.kind === 'deco';
   return (
     <span
-      className={'auth-spot' + (center ? ' c' : '') + (p.kind === 'slot' ? ' sl' : '')}
-      style={{ left: (x / 480) * 100 + '%', top: (y / 360) * 100 + '%', '--s': s } as CSSProperties}
+      className={'auth-spot' + (center ? ' c' : '') + (p.kind === 'slot' ? ' sl' : '') + (deco ? ' dc' : '')}
+      style={{ left: (x / STAGE_W) * 100 + '%', top: (y / STAGE_H) * 100 + '%', '--s': s } as CSSProperties}
     >
-      <Face p={p} size={s} />
-      <b>{p.name}</b>
-      {p.role && <small>{p.role}</small>}
-      {center && p.extra && <small className="x">{p.extra}</small>}
+      <Face p={p} size={s} eager />
+      {!deco && <b>{p.name}</b>}
+      {!deco && p.role && <small>{p.role}</small>}
+      {center && !deco && p.extra && <small className="x">{p.extra}</small>}
     </span>
   );
 }
@@ -98,7 +120,7 @@ function Pill({ t }: { t: TeamSpec }) {
       {faces.length > 0 && (
         <span className="faces">
           {faces.map((p, i) => (
-            <Face key={i} p={p} size={20} />
+            <Face key={i} p={p} size={20} eager />
           ))}
         </span>
       )}
@@ -117,14 +139,14 @@ export function TeamPanel(t: TeamSpec) {
           <p>{t.sub}</p>
         </div>
         <div className="auth-circle">
-          <svg className="auth-rings" viewBox="0 0 480 360" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-            <circle cx="240" cy="170" r="165" className="r3" />
-            <circle cx="240" cy="170" r="100" className="r2" />
-            <circle cx="240" cy="170" r="54" className="r1" />
-            <line x1="240" y1="9" x2="240" y2="124" className="ln" />
-            <circle cx="240" cy="5" r="4" className="dot" />
+          <svg className="auth-rings" viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+            <circle cx={RC.x} cy={RC.y} r="175" className="r3" />
+            <circle cx={RC.x} cy={RC.y} r="108" className="r2" />
+            <circle cx={RC.x} cy={RC.y} r="61" className="r1" />
+            <line x1={RC.x} y1={RC.y - 175 + 4} x2={CENTER.x} y2={CENTER.y - CENTER.s / 2 - 8} className="ln" />
+            <circle cx={RC.x} cy={RC.y - 175} r="3.5" className="dot" />
           </svg>
-          <Spot p={t.center} x={240} y={170} s={76} center />
+          <Spot p={t.center} {...CENTER} center />
           {t.people.slice(0, SPOTS.length).map((p, i) => (
             <Spot key={i} p={p} {...SPOTS[i]} />
           ))}
@@ -144,7 +166,7 @@ export function TeamPanel(t: TeamSpec) {
         <div className="auth-trows">
           {t.rows.map((r) => (
             <div key={r.name} className="auth-trow">
-              <span className="ic">{r.hash || !r.icon ? '#' : <Ic n={r.icon} size={15} />}</span>
+              <span className="ic">{r.hash || !r.icon ? '#' : <Ic n={r.icon} size={13} />}</span>
               <span className="tx">
                 <b>{r.name}</b>
                 <small>{r.desc}</small>
@@ -160,10 +182,10 @@ export function TeamPanel(t: TeamSpec) {
 
 /** Phones and narrow windows: a compact card with five faces and the pill, above the form. */
 const MINI = [
-  { x: 52, y: 80 },
-  { x: 188, y: 80 },
   { x: 80, y: 26 },
   { x: 160, y: 26 },
+  { x: 52, y: 80 },
+  { x: 188, y: 80 },
 ];
 export function TeamMini(t: TeamSpec) {
   const others = t.people.slice(0, 4);
@@ -189,27 +211,43 @@ export function TeamMini(t: TeamSpec) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
-   What each page shows. Sample people are clearly made up (no stock photos); real people come from the page's data.
+   What each page shows. Sample people have made-up names; real people come from the page's data. Sample photos next
+   to real people are faded and unnamed (kind 'deco').
    --------------------------------------------------------------------------------------------------------------- */
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const firstName = (s: string) => s.trim().split(/\s+/)[0] ?? '';
+const ph = (n: number) => `/people/p${n}.webp`;
 
-/** Made-up sample people (an agency, its team and two clients), for screens with no real people yet. */
-const SAMPLE_CENTER: TeamPerson = { name: 'Sara Kim', role: 'Design lead', tone: 'au' };
+/** Made-up sample people for the illustrative screens (sign in, sign up, the demo). */
+const SAMPLE_CENTER: TeamPerson = { name: 'Alex', role: 'Admin', photo: ph(4), tone: 'au' };
+/** Sign in (the Figma's "Welcome back"): in SPOTS order. */
 const SAMPLE: TeamPerson[] = [
-  { name: 'Priya Nair', role: 'Developer', tone: 'te' },
-  { name: 'Daniel Reyes', role: 'Client · Acme Co.', tone: 'co' },
-  { name: 'Marcus Osei', role: 'Strategy', tone: 'sl' },
-  { name: 'Lena Park', role: 'Design', tone: 'pk' },
-  { name: 'Omar Haddad', role: 'Developer', tone: 'vi' },
-  { name: 'Jess Lowe', role: 'Client · Lumen', tone: 'am' },
-  { name: 'Tom Ruiz', role: 'Account lead', tone: 'au' },
+  { name: 'Priya', role: 'Design', photo: ph(5) },
+  { name: 'Kenji', role: 'Dev', photo: ph(2) },
+  { name: 'Sana', role: 'Strategy', photo: ph(6) },
+  { name: 'Amara', role: 'Content', photo: ph(3) },
+  { name: 'Daniel', role: 'Client · Acme Co.', photo: ph(9) },
+  { name: 'Marcus', role: 'Dev', photo: ph(8) },
+  { name: 'Mei', role: 'Clients', photo: ph(7) },
+];
+/** Sign up (the Figma's workspace setup): the same people, arranged as there. */
+const SAMPLE_TEAM: TeamPerson[] = [
+  { name: 'Sara', role: 'Design', photo: ph(1) },
+  { name: 'Priya', role: 'Design', photo: ph(5) },
+  { name: 'Kenji', role: 'Dev', photo: ph(2) },
+  { name: 'Amara', role: 'Content', photo: ph(3) },
+  { name: 'Marcus', role: 'Dev', photo: ph(8) },
+  { name: 'Sana', role: 'Strategy', photo: ph(6) },
+  { name: 'Mei', role: 'Clients', photo: ph(7) },
 ];
 
-/** Unnamed placeholders for people the page can count but not name. */
-const ghosts = (n: number, label = 'Teammate', role = ''): TeamPerson[] =>
-  Array.from({ length: Math.max(0, n) }, (_, i) => ({ name: label, role, kind: 'ghost', tone: TONES[(i + 1) % TONES.length] }));
+/** Faded, unnamed sample photos for the places real people don't fill. */
+const DECO_ORDER = [1, 5, 2, 3, 8, 6, 7, 9, 4];
+const deco = (n: number, skip = 0): TeamPerson[] =>
+  Array.from({ length: Math.max(0, n) }, (_, i) => ({ name: '', kind: 'deco' as const, photo: ph(DECO_ORDER[(i + skip) % DECO_ORDER.length]) }));
+/** Real people first, then sample photos to fill the circle's 7 places. */
+const fill = (real: TeamPerson[]) => [...real.slice(0, SPOTS.length), ...deco(SPOTS.length - real.length)];
 
 export function signInTeam(): TeamSpec {
   return {
@@ -217,12 +255,11 @@ export function signInTeam(): TeamSpec {
     sub: 'Your team, your clients and every conversation, in one app.',
     center: SAMPLE_CENTER,
     people: SAMPLE,
-    pill: 'Northwind Studio · 9 people',
-    quote: { name: 'Daniel', org: 'Acme Co.', text: 'Approving so dev can start on Monday.', tone: 'co' },
+    pill: 'Northwind Studio · 8 people',
     rows: [
-      { hash: true, name: '#acme-website', desc: 'Shared channel', tag: '1 new', tone: 'ok' },
-      { icon: 'task', name: 'Approvals', desc: 'Nothing pending', tag: 'Clear', tone: 'li' },
-      { icon: 'video', name: 'Meetings', desc: 'Acme review at 3:00 PM', tag: 'Today', tone: 'am' },
+      { hash: true, name: 'acme-website', desc: 'Shared channel', tag: '1 new', tone: 'li' },
+      { icon: 'check', name: 'Approvals', desc: 'Nothing pending', tag: 'Clear', tone: 'ok' },
+      { icon: 'play', name: 'Meetings', desc: 'Kick-off this week', tag: 'Thu', tone: 'am' },
     ],
   };
 }
@@ -232,33 +269,37 @@ export function signUpTeam(): TeamSpec {
     title: 'Bring every team together',
     sub: 'Design, dev and client teams, each in their own channels.',
     center: SAMPLE_CENTER,
-    people: SAMPLE,
-    pill: 'Your agency · getting started',
+    people: SAMPLE_TEAM,
+    pill: 'Northwind Studio · 8 people',
     rows: [
-      { hash: true, name: '#general', desc: 'Everyone at your agency', tag: 'Ready', tone: 'ok' },
-      { hash: true, name: '#design', desc: 'Your design team', tag: 'Add later', tone: 'am' },
-      { hash: true, name: '#acme-website', desc: 'Client channel', tag: 'Add later', tone: 'am' },
+      { hash: true, name: 'design', desc: 'Sara, Priya', tag: '2 invited', tone: 'li' },
+      { hash: true, name: 'dev', desc: 'Marcus', tag: '1 invited', tone: 'li' },
+      { hash: true, name: 'acme-website', desc: 'Client channel', tag: 'Add later', tone: 'am' },
     ],
   };
 }
 
-/** Workspace setup: you in the centre, the teammates you're inviting around you, empty places to invite more. */
+/** Workspace setup: you in the centre, the teammates you're inviting around you, sample photos in the other places. */
 export function setupTeam({ name, you, photo, invites }: { name: string; you: string; photo?: string | null; invites: string[] }): TeamSpec {
   const n = name.trim() || 'Your workspace';
   const invited: TeamPerson[] = invites.map((e) => ({ name: e.split('@')[0] || e, ini: facesInitials(e), role: 'Invited', tone: toneFor(e) }));
-  const shown = invited.slice(0, SPOTS.length);
-  while (shown.length < 4) shown.push({ name: 'Invite', kind: 'slot' });
   const total = 1 + invites.length;
   return {
-    title: 'This is what your team will see.',
-    sub: 'It updates as you type.',
+    title: 'Bring every team together',
+    sub: 'Design, dev and client teams, each in their own channels.',
     center: { name: you.trim() ? you.replace(/@.*/, '') : 'You', ini: facesInitials(you || 'You'), role: 'You · Admin', photo, tone: 'au' },
-    people: shown,
+    people: fill(invited),
     pill: `${n} · ${plural(total, 'person', 'people')}`,
     rows: [
-      { hash: true, name: '#general', desc: 'Everyone at ' + n, tag: 'Ready', tone: 'ok' },
-      { icon: 'mail', name: 'Invite your team', desc: invites.length ? invites.slice(0, 2).join(', ') + (invites.length > 2 ? ` +${invites.length - 2}` : '') : 'Teammates join by email', tag: invites.length ? `${invites.length} invited` : 'Add later', tone: invites.length ? 'li' : 'am' },
-      { icon: 'users', name: 'First client channel', desc: 'Files, feedback and approvals', tag: 'Add later', tone: 'am' },
+      { hash: true, name: 'general', desc: 'Everyone at ' + n, tag: 'Ready', tone: 'ok' },
+      {
+        icon: 'mail',
+        name: 'Invite your team',
+        desc: invites.length ? invites.slice(0, 2).join(', ') + (invites.length > 2 ? ` +${invites.length - 2}` : '') : 'Teammates join by email',
+        tag: invites.length ? `${invites.length} invited` : 'Add later',
+        tone: invites.length ? 'li' : 'am',
+      },
+      { hash: true, name: 'first-client', desc: 'Client channel', tag: 'Add later', tone: 'am' },
     ],
   };
 }
@@ -271,12 +312,12 @@ export function welcomeTeam({ name, title, tz, photo, workspace, sample }: { nam
     title: 'You’re now part of a bigger team',
     sub: `Everyone working with ${ws}, in one place.`,
     center: { name: name.trim() || 'Your name', role: title.trim() || 'Your role', extra: tz || undefined, photo, tone: 'au', kind: 'you' },
-    people: sample ? SAMPLE : ghosts(6, 'Teammate', workspace?.trim() || ''),
+    people: sample ? SAMPLE : fill([]),
     pill: first ? `Welcome to the team, ${first}` : `Welcome to ${ws}`,
     rows: [
-      { hash: true, name: '#general', desc: 'Everyone at ' + ws, tag: 'Ready', tone: 'ok' },
+      { hash: true, name: 'general', desc: 'Everyone at ' + ws, tag: 'Ready', tone: 'ok' },
       { icon: 'user', name: 'Your profile', desc: [title.trim() || 'Your role', tz].filter(Boolean).join(' · '), tag: 'Preview', tone: 'li' },
-      { icon: 'task', name: 'Approvals', desc: 'Nothing pending', tag: 'Clear', tone: 'li' },
+      { icon: 'check', name: 'Approvals', desc: 'Nothing pending', tag: 'Clear', tone: 'ok' },
     ],
   };
 }
@@ -290,17 +331,17 @@ export function clientTeam({ agency, inviter, space, name, logo }: { agency: str
     title: 'You’re now part of a bigger team',
     sub: `Everyone working with ${who || ag}, in one place.`,
     center: who ? { name: who, role: ag, tone: 'au' } : { name: ag, role: 'Agency', photo: logo, tone: 'au' },
-    people: [...ghosts(5, 'Teammate', ag), { name: name.trim() || 'You', role: name.trim() ? 'You' : 'Joining', kind: 'you', tone: 'co' }],
+    people: fill([{ name: name.trim() || 'You', role: name.trim() ? 'You' : 'Joining', kind: 'you', tone: 'co' }]),
     pill: first ? `Welcome to the team, ${first}` : space.trim() || ag,
     rows: [
-      { hash: true, name: space.trim() || 'Your project space', desc: 'Shared with ' + ag, tag: 'New', tone: 'ok' },
-      { icon: 'task', name: 'Approvals', desc: 'Nothing pending', tag: 'Clear', tone: 'li' },
-      { icon: 'video', name: 'Meetings', desc: 'Nothing scheduled', tag: '—', tone: 'mu' },
+      { hash: true, name: space.trim() || 'your-project', desc: 'Shared with ' + ag, tag: 'New', tone: 'li' },
+      { icon: 'check', name: 'Approvals', desc: 'Nothing pending', tag: 'Clear', tone: 'ok' },
+      { icon: 'play', name: 'Meetings', desc: 'Nothing scheduled', tag: '—', tone: 'mu' },
     ],
   };
 }
 
-/** Team invite link (/join): the team (as many placeholders as it has people, up to 8) and you. */
+/** Team invite link (/join): the team's workspace in the centre, you, and sample photos in the other places. */
 export function joinTeam({ name, logo, members }: { name: string; logo: string | null; members: number }): TeamSpec {
   const n = name.trim() || 'your team';
   const count = Math.max(1, members);
@@ -308,17 +349,17 @@ export function joinTeam({ name, logo, members }: { name: string; logo: string |
     title: `Join ${n} on Seek`,
     sub: `Everyone at ${n}, in one place. No password needed.`,
     center: { name: n, role: 'Workspace', photo: logo, ini: (n[0] || 'S').toUpperCase(), tone: 'au' },
-    people: [...ghosts(Math.min(count, 6), 'Teammate', n), { name: 'You', role: 'Joining', kind: 'you', tone: 'co' }],
+    people: fill([{ name: 'You', role: 'Joining', kind: 'you', tone: 'co' }]),
     pill: `${n} · ${plural(count, 'person', 'people')}`,
     rows: [
-      { hash: true, name: '#general', desc: 'Everyone at ' + n, tag: 'Ready', tone: 'ok' },
+      { hash: true, name: 'general', desc: 'Everyone at ' + n, tag: 'Ready', tone: 'ok' },
       { icon: 'user', name: 'Your profile', desc: 'Set up after you join', tag: 'Next', tone: 'li' },
       { icon: 'users', name: 'Client channels', desc: 'Work with clients alongside', tag: 'Later', tone: 'am' },
     ],
   };
 }
 
-/** An invitation (/connect): the inviter in the centre, the channel's people as placeholders, and you. */
+/** An invitation (/connect): the inviter in the centre, you, and sample photos in the other places. */
 export function connectTeam({
   agency,
   inviter,
@@ -342,26 +383,25 @@ export function connectTeam({
   const named = you.trim();
   const first = firstName(named);
   const rows: TeamRowSpec[] = [
-    { hash: true, name: h ? '#' + h : 'Shared channel', desc: 'Shared channel', tag: 'New', tone: 'ok' },
-    { icon: 'task', name: 'Approvals', desc: 'Nothing pending', tag: 'Clear', tone: 'li' },
-    { icon: 'video', name: 'Meetings', desc: 'Nothing scheduled', tag: '—', tone: 'mu' },
+    { hash: true, name: h || 'shared-channel', desc: 'Shared channel', tag: 'New', tone: 'li' },
+    { icon: 'check', name: 'Approvals', desc: 'Nothing pending', tag: 'Clear', tone: 'ok' },
+    { icon: 'play', name: 'Meetings', desc: 'Nothing scheduled', tag: '—', tone: 'mu' },
   ];
   if (muted || !ag)
     return {
       title: ag ? `${ag} works with clients in Seek` : 'Work together in Seek',
       sub: ag ? 'Ask for a new invitation to join the shared channel.' : 'Files, feedback and approvals in one shared channel.',
       center: { name: ag || 'Agency', role: ag ? 'Agency' : '', kind: 'ghost', tone: 'au' },
-      people: ghosts(4, 'Teammate'),
+      people: fill([]),
       pill: h ? '#' + h : 'Shared channel',
       rows,
       muted: true,
     };
-  const others = Math.min(Math.max((members ?? 0) - 1, 0), 6);
   return {
     title: landing ? `Work with ${ag} in Seek` : 'You’re now part of a bigger team',
     sub: `Everyone working with ${who}, in one place.`,
     center: { name: who, role: who === ag ? 'Agency' : ag, tone: 'au' },
-    people: [...ghosts(others, 'Member', ag), { name: named || 'You', role: named ? 'You' : 'Joining', kind: 'you', tone: 'co' }],
+    people: fill([{ name: named || 'You', role: named ? 'You' : 'Joining', kind: 'you', tone: 'co' }]),
     pill: first ? `Welcome to the team, ${first}` : `${h ? '#' + h : ag} · ${plural(Math.max(members ?? 0, 1), 'person', 'people')}`,
     rows,
   };

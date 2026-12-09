@@ -130,3 +130,21 @@ html.dark .inv-show{--won:color-mix(in srgb,var(--v) 38%,transparent);--wacc:col
 /* loading, invalid, expired: the same picture, greyed out and still */
 .inv-muted .auth-stage{filter:grayscale(1);opacity:.6}
 .inv-muted .auth-feats{opacity:.8}
+
+/* Style F, the Figma's "Accept your invitation": a centred column, the agency's tile above the heading, a grey card
+   with who invited you and the channel */
+.auth-mid.c .cp-h,.auth-mid.c .cp-card .sub{text-align:center}
+.auth-mid.c .cp-org,.auth-mid.c .cp-ico{align-self:center}
+.cp-tile{align-self:center;display:block;line-height:0;margin-bottom:4px;border-radius:12px;box-shadow:0 6px 16px -8px rgba(74,21,75,.5)}
+.cp-c{text-align:center}
+.cp-c a{font-weight:600}
+.cp-facts.cp-inv{border:0;background:var(--soft);box-shadow:none;border-radius:10px}
+.cp-inv li{padding:10px 12px;align-items:center}
+.cp-inv li+li{border-top:1px solid color-mix(in srgb,var(--ln) 70%,transparent)}
+.cp-inv li>span:nth-child(2){flex:1;min-width:0}
+.cp-inv .cp-who .auth-av{width:28px;height:28px;font-size:10.5px;box-shadow:0 0 0 2px var(--card)}
+.cp-inv .cp-fi{width:28px;height:auto;font-weight:700;color:var(--sb)}
+.cp-inv li:last-child{font-size:var(--fs-13,13px);color:var(--mu)}
+.cp-tag{flex:none;padding:2px 8px;border-radius:6px;font-style:normal;font-size:11px;font-weight:600;line-height:1.4;background:color-mix(in srgb,var(--v) 12%,var(--card));color:var(--v)}
+html.dark .cp-tag{background:color-mix(in srgb,var(--v) 35%,var(--card));color:#e6cdef}
+@media (prefers-color-scheme:dark){html:not([style]) .cp-tag{background:color-mix(in srgb,var(--v) 35%,var(--card));color:#e6cdef}}

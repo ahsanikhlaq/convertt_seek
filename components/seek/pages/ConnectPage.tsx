@@ -441,31 +441,35 @@ export function ConnectPage() {
   } else if (phase === 'landing' && inv) {
     body = (
       <div className="cp-land">
-        {org}
+        <span className="cp-tile">
+          <Mark inv={inv} color={accent} size={48} />
+        </span>
         <H ref={heading}>Accept your invitation</H>
         <p className="sub">
-          <b>{inv.invitedBy || inv.inviterEmail}</b> from <b>{inv.agency}</b> invited you to work together.
+          <b>{inv.invitedBy || inv.inviterEmail}</b> from <b>{inv.agency}</b> invited you to work together in a shared channel.
         </p>
-        <ul className="cp-facts">
+        <ul className="cp-facts cp-inv">
           <li className="cp-who">
             <span className={'auth-av ' + toneFor(inv.invitedBy || inv.inviterEmail || inv.agency)} aria-hidden="true">
               {facesInitials(inv.invitedBy || inv.inviterEmail || inv.agency)}
             </span>
             <span>
-              <b>
-                {inv.invitedBy || inv.inviterEmail} {isLink ? 'shared a link with you' : 'invited you'}
-              </b>
-              <small>
-                #{handle} · Shared channel{inv.project ? ' · ' + inv.project : ''}
-              </small>
+              <b>{inv.invitedBy || inv.inviterEmail}</b>
+              {inv.invitedBy && inv.inviterEmail && (
+                <small>
+                  <a href={'mailto:' + inv.inviterEmail}>{inv.inviterEmail}</a> · {inv.agency}
+                </small>
+              )}
             </span>
+            <em className="cp-tag">{isLink ? 'Shared a link' : 'Invited you'}</em>
           </li>
           <li>
             <span className="cp-fi" aria-hidden="true">
-              <Ic n="send" size={15} />
+              #
             </span>
             <span>
-              {isLink ? 'Link shared by' : 'Invited by'} {inv.inviterEmail ? <a href={'mailto:' + inv.inviterEmail}>{inv.inviterEmail}</a> : inv.invitedBy} from <b>{inv.agency}</b>
+              {handle} · shared with {inv.invitedBy || inv.agency}
+              {inv.project ? ' · ' + inv.project : ''}
             </span>
           </li>
         </ul>
@@ -483,9 +487,11 @@ export function ConnectPage() {
         )}
         <Err text={err} />
         <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => void accept()} disabled={busy}>
-          {busy ? 'One moment…' : 'Accept invitation'}
+          {busy ? 'One moment…' : `Join #${handle}`}
         </button>
-        <p className="cp-small">
+        <p className="cp-small cp-c">
+          By joining, you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+          <br />
           Free, with no password or setup. {expiresLine(inv.expiresAt, isLink ? 'link' : 'invitation')}
         </p>
       </div>
@@ -764,6 +770,7 @@ export function ConnectPage() {
     <AuthFrame
       wide={phase === 'review'}
       team={team}
+      center
       top={me && phase !== 'loading' ? <>Signed in as {me}</> : null}
       foot={
         <p>
