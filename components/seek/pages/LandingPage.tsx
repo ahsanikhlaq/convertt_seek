@@ -52,8 +52,9 @@ export function Home() {
 }
 
 /* ------------------------------------------------------------------------------------------------------------------
-   The landing page. Everything on it is HTML/CSS (no images). Sample people and companies are made up; there are no
-   testimonials, logos, stats or ratings. Styles: app/seek-landing.css (classes: lp-).
+   The landing page. Everything on it is HTML/CSS/SVG (no images): bold type, flat colour shapes from the logo's
+   palette (aubergine, Seek purple, coral, pink and soft tints) and small HTML pictures of the product. Sample people
+   and companies are made up; there are no testimonials, logos, stats or ratings. Styles: app/seek-landing.css (lp-).
    ------------------------------------------------------------------------------------------------------------------ */
 
 const AGENCY = '#4b154a';
@@ -90,22 +91,77 @@ function go(id: string, after?: () => void) {
   };
 }
 
-/** Section heading: small eyebrow, big heading, one supporting line. */
-function Head({ id, eyebrow, title, line, center }: { id: string; eyebrow: string; title: ReactNode; line: ReactNode; center?: boolean }) {
-  return (
-    <div className={'lp-head' + (center ? ' c' : '')} data-reveal="">
-      <p className="lp-eyebrow">{eyebrow}</p>
-      <h2 id={id}>{title}</h2>
-      <p className="lp-sub">{line}</p>
-    </div>
-  );
+const d = (ms: number) => ({ '--d': ms + 'ms' }) as CSSProperties;
+
+/** Flat colour shapes behind a picture (decorative). Colours come from CSS so dark mode can soften them. */
+function Shapes({ kind }: { kind: 'hero' | 'p1' | 'p2' | 'p3' | 'cta-a' | 'cta-b' }) {
+  const common = { className: 'lp-shapes ' + kind, 'aria-hidden': true, focusable: false } as const;
+  switch (kind) {
+    case 'hero':
+      return (
+        <svg {...common} viewBox="0 0 640 560" preserveAspectRatio="xMidYMid slice">
+          <rect className="f-lilac" x="56" y="36" width="560" height="470" rx="56" />
+          <circle className="f-coral" cx="560" cy="92" r="112" />
+          <rect className="f-pink" x="0" y="330" width="230" height="230" rx="56" />
+          <path className="f-purple" d="M640 380a150 150 0 0 0-150 150v30h150Z" />
+          <circle className="f-deep" cx="96" cy="70" r="26" />
+          <rect className="f-blush" x="380" y="0" width="120" height="44" rx="22" />
+        </svg>
+      );
+    case 'p1':
+      return (
+        <svg {...common} viewBox="0 0 600 480" preserveAspectRatio="xMidYMid slice">
+          <circle className="f-coral" cx="580" cy="40" r="110" />
+          <rect className="f-purple" x="-40" y="370" width="220" height="160" rx="40" />
+          <circle className="f-pink" cx="70" cy="64" r="24" />
+        </svg>
+      );
+    case 'p2':
+      return (
+        <svg {...common} viewBox="0 0 600 480" preserveAspectRatio="xMidYMid slice">
+          <circle className="f-pink" cx="590" cy="470" r="140" />
+          <path className="f-deep" d="M0 0h150A150 150 0 0 1 0 150Z" />
+          <rect className="f-coral" x="440" y="44" width="120" height="40" rx="20" />
+        </svg>
+      );
+    case 'p3':
+      return (
+        <svg {...common} viewBox="0 0 600 480" preserveAspectRatio="xMidYMid slice">
+          <circle className="f-purple" cx="20" cy="30" r="120" />
+          <rect className="f-coral" x="430" y="350" width="200" height="160" rx="44" />
+          <circle className="f-pink" cx="540" cy="70" r="28" />
+        </svg>
+      );
+    case 'cta-a':
+      return (
+        <svg {...common} viewBox="0 0 240 240">
+          <circle className="f-coral" cx="40" cy="40" r="110" />
+          <circle className="f-pink" cx="190" cy="40" r="26" />
+        </svg>
+      );
+    case 'cta-b':
+      return (
+        <svg {...common} viewBox="0 0 240 240">
+          <rect className="f-purple" x="60" y="80" width="220" height="220" rx="56" />
+          <circle className="f-coral" cx="50" cy="200" r="22" />
+        </svg>
+      );
+  }
 }
 
-const VALUES: { icon: IconKey; title: string; line: string }[] = [
-  { icon: 'users', title: 'Clients next to your team', line: 'Each client gets a shared channel beside your team’s own.' },
-  { icon: 'lock', title: 'No passwords for clients', line: 'They join with their email and a 6-digit code.' },
-  { icon: 'decision', title: 'Decisions on record', line: 'Approvals are logged right where they were given.' },
-  { icon: 'monitor', title: 'On every device', line: 'Windows, Mac, the browser, iPhone and Android.' },
+const VALUES: { icon: IconKey; tone: string; title: string; line: string }[] = [
+  { icon: 'hash', tone: 'coral', title: 'One channel per client', line: 'Each client gets a shared channel next to your team’s own, and sees nothing else.' },
+  { icon: 'task', tone: 'pink', title: 'Approvals in the thread', line: 'Clients sign off where the work was shared, and every decision stays on record.' },
+  { icon: 'video', tone: 'lilac', title: 'Meetings with notes', line: 'Join calls from the channel and keep what was decided right beside the work.' },
+];
+
+const GRID: { icon: IconKey; tone: string; title: string; line: string }[] = [
+  { icon: 'hash', tone: 'purple', title: 'Team channels & DMs', line: 'A channel for every project, and direct messages for everything else.' },
+  { icon: 'link', tone: 'coral', title: 'Share links', line: 'Invite people with a link instead of typing out emails.' },
+  { icon: 'huddle', tone: 'pink', title: 'Huddles', line: 'Jump on a quick audio call without scheduling one.' },
+  { icon: 'search', tone: 'deep', title: 'Search', line: 'Find any message, file or decision across your channels.' },
+  { icon: 'bell', tone: 'lilac', title: 'Notifications on every device', line: 'On the desktop, in the browser and on your phone.' },
+  { icon: 'system', tone: 'blush', title: 'Light & dark', line: 'Seek follows your system, or pick the look you prefer.' },
 ];
 
 export function LandingPage() {
@@ -124,7 +180,7 @@ export function LandingPage() {
     };
   }, []);
 
-  // the nav gets its blurred background and hairline once the page has scrolled (the page scrolls inside .lp)
+  // the nav gets a hairline once the page has scrolled (the page scrolls inside .lp)
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -174,11 +230,11 @@ export function LandingPage() {
   const dlLabel = dev === 'windows' ? 'Download for Windows' : dev === 'mac' ? 'Download for Mac' : phone ? 'Get the app' : 'Download the app';
   const close = () => setMenu(false);
 
-  const apps: { key: Device; name: string; line: string; href: string; cta: string; external?: boolean; icon: IconKey }[] = [
-    { key: 'windows', name: 'Windows', line: 'Desktop app for Windows 10 and 11.', href: links.win, cta: 'Download', external: true, icon: 'monitor' },
-    { key: 'mac', name: 'Mac', line: 'For Intel and Apple silicon Macs.', href: links.mac, cta: 'Download', external: true, icon: 'monitor' },
-    { key: 'iphone', name: 'iPhone', line: 'Add Seek to your Home Screen from Safari.', href: ROUTES.download, cta: 'How to install', icon: 'phone' },
-    { key: 'android', name: 'Android', line: 'Install Seek from Chrome in a couple of taps.', href: ROUTES.download, cta: 'How to install', icon: 'phone' },
+  const apps: { key: Device; name: string; line: string; href: string; cta: string; external?: boolean; icon: IconKey; tone: string }[] = [
+    { key: 'windows', name: 'Windows', line: 'Desktop app for Windows 10 and 11.', href: links.win, cta: 'Download', external: true, icon: 'monitor', tone: 'purple' },
+    { key: 'mac', name: 'Mac', line: 'For Intel and Apple silicon Macs.', href: links.mac, cta: 'Download', external: true, icon: 'monitor', tone: 'deep' },
+    { key: 'iphone', name: 'iPhone', line: 'Add Seek to your Home Screen from Safari.', href: ROUTES.download, cta: 'How to install', icon: 'phone', tone: 'coral' },
+    { key: 'android', name: 'Android', line: 'Install Seek from Chrome in a couple of taps.', href: ROUTES.download, cta: 'How to install', icon: 'phone', tone: 'pink' },
   ];
 
   return (
@@ -187,7 +243,7 @@ export function LandingPage() {
       <header className="lp-nav">
         <div className="lp-wrap lp-nav-in">
           <Link href="/" className="lp-logo" aria-label="Seek by Convertt, home">
-            <BrandLogo size={24} />
+            <BrandLogo size={28} />
           </Link>
           <nav className="lp-links" aria-label="Sections">
             <a href="#features" onClick={go('features')}>
@@ -201,14 +257,17 @@ export function LandingPage() {
             </a>
           </nav>
           <div className="lp-nav-end">
-            <Link href={ROUTES.signin} className="lp-b ghost sm lp-hide-s">
+            <Link href={ROUTES.signin} className="lp-signin lp-hide-s">
               Sign in
+            </Link>
+            <Link href={ROUTES.download} className="lp-b out sm lp-hide-m">
+              Download
             </Link>
             <Link href={ROUTES.signup} className="lp-b pri sm">
               Get started
             </Link>
             <button type="button" className="lp-menu-b" aria-expanded={menu} aria-controls="lp-sheet" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu((m) => !m)}>
-              <Ic n={menu ? 'close' : 'menu'} size={18} />
+              <Ic n={menu ? 'close' : 'menu'} size={20} />
             </button>
           </div>
         </div>
@@ -225,10 +284,10 @@ export function LandingPage() {
                 Download
               </a>
               <div className="lp-sheet-ctas">
-                <Link href={ROUTES.signup} className="lp-b pri lg">
+                <Link href={ROUTES.signup} className="lp-b pri">
                   Get started — it’s free
                 </Link>
-                <Link href={ROUTES.signin} className="lp-b sec lg">
+                <Link href={ROUTES.signin} className="lp-b out">
                   Sign in
                 </Link>
               </div>
@@ -240,56 +299,71 @@ export function LandingPage() {
       <main>
         {/* 2. hero */}
         <section className="lp-hero" aria-labelledby="lp-h1">
-          <div className="lp-wrap lp-hero-copy">
-            <Link href={ROUTES.download} className="lp-pill" data-reveal="">
-              <span className="new">New</span>
-              <span>Seek for Windows and Mac</span>
-              <Ic n="chevron" size={14} />
-            </Link>
-            <h1 id="lp-h1" data-reveal="" style={{ '--d': '60ms' } as CSSProperties}>
-              Your team and your clients, in one place.
-            </h1>
-            <p className="lp-lead" data-reveal="" style={{ '--d': '120ms' } as CSSProperties}>
-              Team chat, a shared channel for every client, approvals and meetings. One app, built for agencies.
-            </p>
-            <div className="lp-ctas" data-reveal="" style={{ '--d': '180ms' } as CSSProperties}>
-              <Link href={ROUTES.signup} className="lp-b pri lg">
-                Get started — it’s free
-              </Link>
-              <Link href={ROUTES.download} className="lp-b sec lg">
-                <Ic n="download" size={16} />
-                {dlLabel}
-              </Link>
+          <div className="lp-wrap lp-hero-in">
+            <div className="lp-hero-copy">
+              <h1 id="lp-h1" data-reveal="">
+                Where your agency and clients work together
+              </h1>
+              <p className="lp-lead" data-reveal="" style={d(80)}>
+                Team chat, a shared channel for every client, approvals and meetings, all in one app built for agencies.
+              </p>
+              <div className="lp-ctas" data-reveal="" style={d(140)}>
+                <Link href={ROUTES.signup} className="lp-b pri">
+                  Get started — it’s free
+                </Link>
+                <Link href={ROUTES.download} className="lp-b out">
+                  <Ic n="download" size={17} />
+                  {dlLabel}
+                </Link>
+              </div>
+              <p className="lp-alt" data-reveal="" style={d(200)}>
+                <Link href={ROUTES.signin}>
+                  or use Seek in your browser <Ic n="chevron" size={14} />
+                </Link>
+              </p>
+              <p className="lp-fine" data-reveal="" style={d(240)}>
+                Free to start · Windows, Mac, iPhone and Android
+              </p>
             </div>
-            <p className="lp-alt" data-reveal="" style={{ '--d': '220ms' } as CSSProperties}>
-              <Link href={ROUTES.signin}>
-                or use Seek in your browser <Ic n="chevron" size={13} />
-              </Link>
-            </p>
-          </div>
-          <div className="lp-wrap lp-shot-wrap" data-reveal="" style={{ '--d': '260ms' } as CSSProperties}>
-            <div className="lp-shot" aria-hidden="true">
-              <div className="lp-shot-win">
+            <div className="lp-art" aria-hidden="true" data-reveal="" style={d(160)}>
+              <Shapes kind="hero" />
+              <div className="lp-art-win">
                 <SignInStage />
               </div>
-              <ApprovalFloat />
-              <PhoneFrame />
+              <div className="lp-fc lp-fc-appr">
+                <span className="ok">
+                  <Ic n="check" size={14} />
+                </span>
+                <span className="tx">
+                  <b>Homepage v3</b>
+                  <small>Approved by client</small>
+                </span>
+              </div>
+              <div className="lp-fc lp-fc-msg">
+                <p className="h">
+                  <OrgMark name="Acme" size={22} color="#b4581f" />
+                  <b>Daniel · Acme Co.</b>
+                </p>
+                <p className="t">Love the new hero. Approved, ship it Monday!</p>
+              </div>
             </div>
           </div>
         </section>
 
         {/* 3. built for agencies */}
-        <section className="lp-values" aria-label="Built for agencies">
+        <section className="lp-band" aria-labelledby="lp-why">
           <div className="lp-wrap">
-            <p className="lp-values-k" data-reveal="">
-              Built for agencies and the clients they work with
-            </p>
-            <ul data-reveal="">
-              {VALUES.map((v) => (
-                <li key={v.title}>
-                  <Ic n={v.icon} size={18} />
-                  <b>{v.title}</b>
-                  <span>{v.line}</span>
+            <h2 id="lp-why" data-reveal="">
+              Built for agencies that work closely with clients
+            </h2>
+            <ul className="lp-why">
+              {VALUES.map((v, i) => (
+                <li key={v.title} data-reveal="" style={d(i * 90)}>
+                  <span className={'lp-tile ' + v.tone}>
+                    <Ic n={v.icon} size={22} />
+                  </span>
+                  <h3>{v.title}</h3>
+                  <p>{v.line}</p>
                 </li>
               ))}
             </ul>
@@ -300,113 +374,137 @@ export function LandingPage() {
         <section id="features" className="lp-sec" aria-label="Product">
           <div className="lp-wrap lp-rows">
             <article className="lp-row" aria-labelledby="lp-f1">
-              <div className="lp-row-copy">
-                <Head id="lp-f1" eyebrow="Client channels" title="A shared channel for every client" line="Work with each client in their own channel, right beside your team’s. They see only what you share with them." />
-                <Points items={['Invite clients by email or with a link', 'Guests are marked with their company', 'Files, threads and reactions, like any channel']} />
+              <div className="lp-row-copy" data-reveal="">
+                <p className="lp-eyebrow">Client channels</p>
+                <h2 id="lp-f1">A shared channel for every client</h2>
+                <p className="lp-sub">Work with each client in their own channel, right beside your team’s. Invite them by email or link; they see only what you share.</p>
+                <a href="#for-clients" className="lp-more" onClick={go('for-clients')}>
+                  See how clients join <Ic n="chevron" size={15} />
+                </a>
               </div>
-              <ChannelMock />
+              <div className="lp-panel lilac" data-reveal="" style={d(100)}>
+                <Shapes kind="p1" />
+                <ChannelMock />
+              </div>
             </article>
 
             <article className="lp-row flip" aria-labelledby="lp-f2">
-              <div className="lp-row-copy">
-                <Head id="lp-f2" eyebrow="Approvals & decisions" title="Sign-off happens in the thread" line="Clients approve work where it was shared, and every decision lands in one list you can point back to." />
-                <Points items={['Approve or ask for changes in one click', 'A running list of decisions per client', 'Who agreed, and when, always on record']} />
+              <div className="lp-row-copy" data-reveal="">
+                <p className="lp-eyebrow">Approvals & decisions</p>
+                <h2 id="lp-f2">Sign-off happens in the thread</h2>
+                <p className="lp-sub">Clients approve work where it was shared, and every decision lands in one list you can point back to: who agreed, and when.</p>
               </div>
-              <ApprovalMock />
+              <div className="lp-panel blush" data-reveal="" style={d(100)}>
+                <Shapes kind="p2" />
+                <ApprovalMock />
+              </div>
             </article>
 
             <article className="lp-row" aria-labelledby="lp-f3">
-              <div className="lp-row-copy">
-                <Head id="lp-f3" eyebrow="Meetings & AI" title="Meetings, and what came out of them" line="Join Google Meet, Zoom or Seek video from the channel, then let AI catch you up on what was decided." />
-                <Points items={['Upcoming calls shown in the channel', 'Summaries of what you missed', 'You choose what AI agents may do']} />
+              <div className="lp-row-copy" data-reveal="">
+                <p className="lp-eyebrow">Meetings & AI</p>
+                <h2 id="lp-f3">Meetings, and what came out of them</h2>
+                <p className="lp-sub">Join Google Meet, Zoom or Seek video from the channel, then let AI catch you up on what was decided. You choose what AI may do.</p>
               </div>
-              <MeetingMock />
+              <div className="lp-panel pink" data-reveal="" style={d(100)}>
+                <Shapes kind="p3" />
+                <MeetingMock />
+              </div>
             </article>
           </div>
         </section>
 
         {/* 5. for clients */}
-        <section id="for-clients" className="lp-sec lp-tint" aria-labelledby="lp-cl">
+        <section id="for-clients" className="lp-sec lp-soft" aria-labelledby="lp-cl">
           <div className="lp-wrap">
-            <Head
-              id="lp-cl"
-              center
-              eyebrow="For clients"
-              title="Bring clients in without another password"
-              line="They confirm their email with a code and land in the channel you shared, and nowhere else in your workspace."
-            />
+            <div className="lp-head" data-reveal="">
+              <p className="lp-eyebrow">For clients</p>
+              <h2 id="lp-cl">Bring clients in without another password</h2>
+              <p className="lp-sub">They confirm their email with a code and land in the channel you shared, and nowhere else in your workspace.</p>
+            </div>
             <ClientSteps />
           </div>
         </section>
 
-        {/* 6. bento */}
+        {/* 6. everything else */}
         <section className="lp-sec" aria-labelledby="lp-more">
           <div className="lp-wrap">
-            <Head id="lp-more" center eyebrow="And the rest" title="Everything your team uses every day" line="The essentials of team chat, shaped around working with clients." />
-            <Bento />
+            <div className="lp-head" data-reveal="">
+              <p className="lp-eyebrow">And the rest</p>
+              <h2 id="lp-more">Everything your team uses every day</h2>
+            </div>
+            <ul className="lp-grid">
+              {GRID.map((g, i) => (
+                <li key={g.title} data-reveal="" style={d((i % 3) * 80)}>
+                  <span className={'lp-tile ' + g.tone}>
+                    <Ic n={g.icon} size={22} />
+                  </span>
+                  <h3>{g.title}</h3>
+                  <p>{g.line}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
         {/* 7. download */}
-        <section id="get-the-app" className="lp-sec lp-sec-dl" aria-labelledby="lp-dl">
+        <section id="get-the-app" className="lp-sec lp-warm" aria-labelledby="lp-dl">
           <div className="lp-wrap">
-            <div className="lp-dl" data-reveal="">
-              <div className="lp-dl-head">
-                <p className="lp-eyebrow">Download</p>
-                <h2 id="lp-dl">Seek on every device</h2>
-                <p className="lp-sub">Desktop apps for Windows and Mac keep Seek one click away, with notifications. On phones, Seek installs from your browser.</p>
-              </div>
-              <ul className="lp-apps">
-                {apps.map((a) => (
-                  <li key={a.key} className={dev === a.key ? 'mine' : undefined}>
-                    <span className="lp-ic">
-                      <Ic n={a.icon} size={18} />
-                    </span>
-                    <h3>
-                      {a.name}
-                      {dev === a.key && <em>This device</em>}
-                    </h3>
-                    <p>{a.line}</p>
-                    {a.external ? (
-                      <a href={a.href} className={'lp-b sm ' + (dev === a.key ? 'pri' : 'sec')}>
-                        <Ic n="download" size={14} />
-                        {a.cta}
-                      </a>
-                    ) : (
-                      <Link href={a.href} className={'lp-b sm ' + (dev === a.key ? 'pri' : 'sec')}>
-                        {a.cta}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <p className="lp-dl-under">
-                <span>
-                  <Ic n="globe" size={14} /> No install needed:
-                </span>
-                <Link href={ROUTES.signin}>
-                  Use Seek in your browser <Ic n="chevron" size={13} />
-                </Link>
-                <span className="v">Desktop v{links.version}</span>
-              </p>
+            <div className="lp-head" data-reveal="">
+              <p className="lp-eyebrow">Download</p>
+              <h2 id="lp-dl">Seek is everywhere you work</h2>
+              <p className="lp-sub">Desktop apps for Windows and Mac keep Seek one click away, with notifications. On phones, Seek installs from your browser.</p>
             </div>
+            <ul className="lp-apps">
+              {apps.map((a, i) => (
+                <li key={a.key} className={dev === a.key ? 'mine' : undefined} data-reveal="" style={d(i * 70)}>
+                  <span className={'lp-tile ' + a.tone}>
+                    <Ic n={a.icon} size={22} />
+                  </span>
+                  <h3>
+                    {a.name}
+                    {dev === a.key && <em>This device</em>}
+                  </h3>
+                  <p>{a.line}</p>
+                  {a.external ? (
+                    <a href={a.href} className={'lp-b sm ' + (dev === a.key ? 'pri' : 'out')}>
+                      <Ic n="download" size={15} />
+                      {a.cta}
+                    </a>
+                  ) : (
+                    <Link href={a.href} className={'lp-b sm ' + (dev === a.key ? 'pri' : 'out')}>
+                      {a.cta}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="lp-dl-under">
+              <span>
+                <Ic n="globe" size={16} /> No install needed:
+              </span>
+              <Link href={ROUTES.signin}>
+                Use Seek in your browser <Ic n="chevron" size={14} />
+              </Link>
+              <span className="v">Desktop v{links.version}</span>
+            </p>
           </div>
         </section>
 
         {/* 8. final call to action */}
-        <section className="lp-sec lp-sec-cta" aria-labelledby="lp-cta">
-          <div className="lp-wrap">
-            <div className="lp-band" data-reveal="">
-              <h2 id="lp-cta">Bring your team and clients together</h2>
-              <p>Set up your agency workspace and open your first client channel today.</p>
-              <div className="lp-ctas">
-                <Link href={ROUTES.signup} className="lp-b inv lg">
-                  Get started — it’s free
-                </Link>
-                <Link href={ROUTES.signin} className="lp-b line lg">
-                  Sign in
-                </Link>
-              </div>
+        <section className="lp-cta" aria-labelledby="lp-cta">
+          <Shapes kind="cta-a" />
+          <Shapes kind="cta-b" />
+          <div className="lp-wrap" data-reveal="">
+            <h2 id="lp-cta">Bring your team and clients together</h2>
+            <p>Set up your agency workspace and open your first client channel today.</p>
+            <div className="lp-ctas">
+              <Link href={ROUTES.signup} className="lp-b inv">
+                Get started — it’s free
+              </Link>
+              <Link href={ROUTES.signin} className="lp-b line">
+                Sign in
+              </Link>
             </div>
           </div>
         </section>
@@ -417,7 +515,7 @@ export function LandingPage() {
         <div className="lp-wrap lp-foot-in">
           <div className="lp-foot-brand">
             <Link href="/" className="lp-logo" aria-label="Seek by Convertt, home">
-              <BrandLogo size={22} by />
+              <BrandLogo size={28} by />
             </Link>
             <p>Team chat and client channels, built for agencies.</p>
           </div>
@@ -445,115 +543,6 @@ export function LandingPage() {
   );
 }
 
-function Points({ items }: { items: string[] }) {
-  return (
-    <ul className="lp-points" data-reveal="" style={{ '--d': '80ms' } as CSSProperties}>
-      {items.map((t) => (
-        <li key={t}>
-          <Ic n="check" size={14} />
-          {t}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/* ---------------------------------------------- hero extras ---------------------------------------------------- */
-
-/** A client's approval request, floating over the window's top-right corner. */
-function ApprovalFloat() {
-  return (
-    <div className="lp-float lp-float-appr">
-      <div className="hd">
-        <span className="ic">
-          <Ic n="task" size={14} />
-        </span>
-        <span className="tx">
-          <b>Brand guidelines v2</b>
-          <small>Approval requested · #lumen-launch</small>
-        </span>
-      </div>
-      <div className="ft">
-        <span className="lp-mini pri">
-          <Ic n="check" size={12} /> Approve
-        </span>
-        <span className="lp-mini">Request changes</span>
-      </div>
-    </div>
-  );
-}
-
-/** Seek on a phone: a simple phone outline with the channel list. */
-function PhoneFrame() {
-  return (
-    <div className="lp-phone">
-      <div className="lp-phone-scr">
-        <div className="lp-phone-sb">
-          <b>9:41</b>
-          <span className="isl" />
-          <span className="sig">
-            <i />
-            <i />
-            <i />
-          </span>
-        </div>
-        <div className="lp-phone-hd">
-          <OrgMark name="Northwind" size={24} color={AGENCY} />
-          <b>Northwind Studio</b>
-          <Ic n="compose" size={15} />
-        </div>
-        <div className="lp-phone-find">
-          <Ic n="search" size={12} />
-          Search
-        </div>
-        <p className="lbl">Channels</p>
-        <div className="r">
-          <Ic n="hash" size={13} />
-          <span>general</span>
-        </div>
-        <div className="r un">
-          <Ic n="hash" size={13} />
-          <span>website-redesign</span>
-          <em>3</em>
-        </div>
-        <p className="lbl">Clients</p>
-        <div className="r on">
-          <Pair a="N" c="A" />
-          <span>acme-website</span>
-        </div>
-        <div className="r un">
-          <Pair a="N" c="L" />
-          <span>lumen-launch</span>
-          <em>1</em>
-        </div>
-        <p className="lbl">Direct messages</p>
-        <div className="r">
-          <Face t="SK" size={18} on />
-          <span>Sara Kim</span>
-        </div>
-        <div className="r">
-          <Face t="PN" tone="t" size={18} on />
-          <span>Priya Nair</span>
-        </div>
-        <div className="lp-phone-tabs">
-          <span className="on">
-            <Ic n="hash" size={16} />
-          </span>
-          <span>
-            <Ic n="message" size={16} />
-          </span>
-          <span>
-            <Ic n="bell" size={16} />
-          </span>
-          <span>
-            <Ic n="user" size={16} />
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* ---------------------------------------------- feature mocks -------------------------------------------------- */
 
 function Msg({ face, name, tag, time, children }: { face: ReactNode; name: string; tag?: string; time: string; children: ReactNode }) {
@@ -574,54 +563,45 @@ function Msg({ face, name, tag, time, children }: { face: ReactNode; name: strin
 
 function ChannelMock() {
   return (
-    <div className="lp-stage" aria-hidden="true" data-reveal="" style={{ '--d': '100ms' } as CSSProperties}>
-      <div className="lp-ui">
-        <header className="lp-ui-hd">
-          <Pair a="N" c="A" size={20} />
-          <b>acme-website</b>
-          <span className="lp-shared">
-            <Ic n="users" size={12} />
-            Shared with Acme Co.
-          </span>
-        </header>
-        <div className="lp-ui-body">
-          <Msg face={<Face t="SK" size={30} />} name="Sara Kim" time="10:12 AM">
-            Morning! Final homepage copy is below. Comments welcome right here.
-            <span className="lp-file">
-              <span className="ic">
-                <Ic n="summary" size={14} />
-              </span>
-              <span>
-                <b>Homepage copy</b>
-                <small>Document · v3</small>
-              </span>
-            </span>
-          </Msg>
-          <Msg face={<Face t="DR" tone="o" size={30} />} name="Daniel Reyes" tag="Acme Co." time="10:40 AM">
-            Read it on the train. Two small notes on the hero, otherwise it’s great.
-            <span className="lp-reacts">
-              <span className="on">
-                <Ic n="check" size={11} /> 2
-              </span>
-              <span>
-                <Ic n="react" size={12} />
-              </span>
-            </span>
-          </Msg>
-        </div>
-        <div className="lp-ui-comp">
-          Message #acme-website
-          <i>
-            <Ic n="send" size={12} />
-          </i>
-        </div>
-      </div>
-      <div className="lp-note">
-        <Ic n="eye" size={14} />
-        <span>
-          <b>Acme Co. sees this channel only</b>
-          <small>Not your team’s other channels</small>
+    <div className="lp-ui lp-chan" aria-hidden="true">
+      <header className="lp-ui-hd">
+        <Pair a="N" c="A" size={20} />
+        <b>acme-website</b>
+        <span className="lp-shared">
+          <Ic n="users" size={12} />
+          Shared with Acme Co.
         </span>
+      </header>
+      <div className="lp-ui-body">
+        <Msg face={<Face t="SK" size={32} />} name="Sara Kim" time="10:12 AM">
+          Morning! Final homepage copy is below. Comments welcome right here.
+          <span className="lp-file">
+            <span className="ic">
+              <Ic n="summary" size={14} />
+            </span>
+            <span>
+              <b>Homepage copy</b>
+              <small>Document · v3</small>
+            </span>
+          </span>
+        </Msg>
+        <Msg face={<Face t="DR" tone="o" size={32} />} name="Daniel Reyes" tag="Acme Co." time="10:40 AM">
+          Read it on the train. Two small notes on the hero, otherwise it’s great.
+          <span className="lp-reacts">
+            <span className="on">
+              <Ic n="check" size={11} /> 2
+            </span>
+            <span>
+              <Ic n="react" size={12} />
+            </span>
+          </span>
+        </Msg>
+      </div>
+      <div className="lp-ui-comp">
+        Message #acme-website
+        <i>
+          <Ic n="send" size={12} />
+        </i>
       </div>
     </div>
   );
@@ -629,7 +609,7 @@ function ChannelMock() {
 
 function ApprovalMock() {
   return (
-    <div className="lp-stage" aria-hidden="true" data-reveal="" style={{ '--d': '100ms' } as CSSProperties}>
+    <div className="lp-stack" aria-hidden="true">
       <div className="lp-ui lp-appr">
         <div className="hd">
           <span className="ic">
@@ -689,7 +669,7 @@ function ApprovalMock() {
 
 function MeetingMock() {
   return (
-    <div className="lp-stage" aria-hidden="true" data-reveal="" style={{ '--d': '100ms' } as CSSProperties}>
+    <div className="lp-stack" aria-hidden="true">
       <div className="lp-ui lp-meet">
         <div className="hd">
           <span className="ic">
@@ -742,7 +722,9 @@ function ClientSteps() {
   return (
     <ol className="lp-steps">
       <li data-reveal="">
-        <span className="lp-num">1</span>
+        <span className="lp-num coral">1</span>
+        <h3>Invite by email or link</h3>
+        <p>Send an invitation from the client channel, or share a link yourself.</p>
         <div className="lp-step-card" aria-hidden="true">
           <p className="from">
             <Face t="SK" size={20} />
@@ -753,11 +735,11 @@ function ClientSteps() {
           <b className="subj">Join #acme-website with Northwind Studio</b>
           <span className="lp-mini pri">Accept invitation</span>
         </div>
-        <h3>Invite by email or link</h3>
-        <p>Send an invitation from the client channel, or share a link yourself.</p>
       </li>
-      <li data-reveal="" style={{ '--d': '100ms' } as CSSProperties}>
-        <span className="lp-num">2</span>
+      <li data-reveal="" style={d(100)}>
+        <span className="lp-num pink">2</span>
+        <h3>Confirm with a code</h3>
+        <p>They enter a 6-digit code. No password to create or remember.</p>
         <div className="lp-step-card" aria-hidden="true">
           <b>Confirm your email</b>
           <small>Code sent to daniel@acme.co</small>
@@ -770,11 +752,11 @@ function ClientSteps() {
             <i className="cur" />
           </span>
         </div>
-        <h3>They enter a 6-digit code</h3>
-        <p>No password to create or remember.</p>
       </li>
-      <li data-reveal="" style={{ '--d': '200ms' } as CSSProperties}>
-        <span className="lp-num">3</span>
+      <li data-reveal="" style={d(200)}>
+        <span className="lp-num purple">3</span>
+        <h3>You’re in #channel</h3>
+        <p>Clients land in the channel you shared, and see only that.</p>
         <div className="lp-step-card in" aria-hidden="true">
           <span className="lp-tick">
             <Ic n="check" size={14} />
@@ -784,118 +766,7 @@ function ClientSteps() {
             <small>Files, feedback and approvals with Northwind</small>
           </span>
         </div>
-        <h3>They’re in the channel</h3>
-        <p>Clients see only the channels you share with them.</p>
       </li>
     </ol>
-  );
-}
-
-/* ---------------------------------------------- bento ---------------------------------------------------------- */
-
-function Bento() {
-  return (
-    <ul className="lp-bento">
-      <li className="w2" data-reveal="">
-        <Cell icon="hash" title="Team channels & DMs" line="A channel for every project, and direct messages for everything else." />
-        <div className="lp-bx lp-bx-ch" aria-hidden="true">
-          <span className="on">
-            <Ic n="hash" size={12} />
-            general
-          </span>
-          <span className="un">
-            <Ic n="hash" size={12} />
-            website-redesign<em>3</em>
-          </span>
-          <span>
-            <Ic n="hash" size={12} />
-            brand-refresh
-          </span>
-          <span>
-            <Face t="PN" tone="t" size={16} on />
-            Priya Nair
-          </span>
-        </div>
-      </li>
-      <li data-reveal="" style={{ '--d': '60ms' } as CSSProperties}>
-        <Cell icon="link" title="Share links" line="Invite people with a link instead of typing emails." />
-        <div className="lp-bx lp-bx-link" aria-hidden="true">
-          <span className="url">seek.app/join/northwind</span>
-          <span className="lp-mini">
-            <Ic n="copy" size={11} /> Copy
-          </span>
-        </div>
-      </li>
-      <li data-reveal="" style={{ '--d': '120ms' } as CSSProperties}>
-        <Cell icon="huddle" title="Huddles" line="Jump on a quick audio call without scheduling one." />
-        <div className="lp-bx lp-bx-hud" aria-hidden="true">
-          <span className="faces">
-            <Face t="SK" size={22} />
-            <Face t="MO" tone="s" size={22} />
-          </span>
-          <span className="wave">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="lp-mini">
-            <Ic n="mic" size={11} />
-          </span>
-        </div>
-      </li>
-      <li data-reveal="">
-        <Cell icon="search" title="Search" line="Find any message, file or decision across channels." />
-        <div className="lp-bx lp-bx-search" aria-hidden="true">
-          <span className="q">
-            <Ic n="search" size={12} /> homepage
-          </span>
-          <span className="res">
-            <Ic n="hash" size={11} /> acme-website · <b>Homepage</b> v3 is up
-          </span>
-        </div>
-      </li>
-      <li data-reveal="" style={{ '--d': '60ms' } as CSSProperties}>
-        <Cell icon="bell" title="Notifications on every device" line="On the desktop, in the browser and on your phone." />
-        <div className="lp-bx lp-bx-note" aria-hidden="true">
-          <span className="n">
-            <Face t="DR" tone="o" size={20} />
-            <span>
-              <b>Daniel Reyes</b>
-              <small>Approved Homepage v3</small>
-            </span>
-          </span>
-          <span className="n back" />
-        </div>
-      </li>
-      <li className="w2" data-reveal="" style={{ '--d': '120ms' } as CSSProperties}>
-        <Cell icon="system" title="Light & dark" line="Seek follows your system, or pick the look you prefer." />
-        <div className="lp-bx lp-bx-theme" aria-hidden="true">
-          <span className="lt">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="dk">
-            <i />
-            <i />
-            <i />
-          </span>
-        </div>
-      </li>
-    </ul>
-  );
-}
-
-function Cell({ icon, title, line }: { icon: IconKey; title: string; line: string }) {
-  return (
-    <div className="lp-cell">
-      <span className="lp-ic sm">
-        <Ic n={icon} size={16} />
-      </span>
-      <h3>{title}</h3>
-      <p>{line}</p>
-    </div>
   );
 }
