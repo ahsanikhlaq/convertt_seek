@@ -232,7 +232,7 @@ export function LandingPage() {
 
   const apps: { key: Device; name: string; line: string; href: string; cta: string; external?: boolean; icon: IconKey; tone: string }[] = [
     { key: 'windows', name: 'Windows', line: 'Desktop app for Windows 10 and 11.', href: links.win, cta: 'Download', external: true, icon: 'monitor', tone: 'purple' },
-    { key: 'mac', name: 'Mac', line: 'For Intel and Apple silicon Macs.', href: links.mac, cta: 'Download', external: true, icon: 'monitor', tone: 'deep' },
+    { key: 'mac', name: 'Mac', line: 'For Intel and Apple silicon Macs.', href: '/download?for=mac', cta: 'Download', external: false, icon: 'monitor', tone: 'deep' },
     { key: 'iphone', name: 'iPhone', line: 'Add Seek to your Home Screen from Safari.', href: ROUTES.download, cta: 'How to install', icon: 'phone', tone: 'coral' },
     { key: 'android', name: 'Android', line: 'Install Seek from Chrome in a couple of taps.', href: ROUTES.download, cta: 'How to install', icon: 'phone', tone: 'pink' },
   ];

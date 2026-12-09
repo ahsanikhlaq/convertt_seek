@@ -49,6 +49,31 @@ export function detect(): Device {
   return 'other';
 }
 
+/** A command shown in a box with a Copy button. */
+function CopyLine({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="dl-copy">
+      <code>{text}</code>
+      <button
+        type="button"
+        className="btn"
+        onClick={() => {
+          navigator.clipboard?.writeText(text).then(
+            () => {
+              setDone(true);
+              setTimeout(() => setDone(false), 1800);
+            },
+            () => {},
+          );
+        }}
+      >
+        {done ? 'Copied' : 'Copy'}
+      </button>
+    </div>
+  );
+}
+
 type Prompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 export function DownloadPage() {
@@ -60,7 +85,9 @@ export function DownloadPage() {
   const [standalone, setStandalone] = useState(false);
 
   useEffect(() => {
-    setDev(detect());
+    // /download?for=mac (or windows / iphone / android): show that device's steps, e.g. from the landing page's cards
+    const asked = new URLSearchParams(location.search).get('for');
+    setDev(asked === 'mac' || asked === 'windows' || asked === 'iphone' || asked === 'android' ? asked : detect());
     setInDesktop(!!(window as unknown as { seekDesktop?: unknown }).seekDesktop);
     setStandalone(window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
     const onPrompt = (e: Event) => {
@@ -127,11 +154,25 @@ export function DownloadPage() {
                 Open the downloaded file and drag <b>Seek</b> into <b>Applications</b>.
               </li>
               <li>
-                First time only: if macOS can’t verify the developer, open <b>System Settings → Privacy &amp; Security</b> and click{' '}
-                <b>Open Anyway</b> next to Seek.
+                In <b>Applications</b>, <b>right-click Seek → Open</b>, then click <b>Open</b>.
               </li>
-              <li>Sign in with your work email or Google.</li>
+              <li>
+                If macOS says it can’t verify the developer, click <b>Done</b>, then open <b>System Settings → Privacy &amp; Security</b>,
+                scroll down and click <b>Open Anyway</b> next to Seek.
+              </li>
+              <li>Sign in with your work email or Google. After this first time, Seek opens normally.</li>
             </ol>
+            <div className="dl-warn" role="note">
+              <b>Don’t click “Move to Bin”.</b> macOS shows it the first time because Seek isn’t signed by Apple yet. If you already
+              did, delete Seek from the Bin and from the Dock, then install it again.
+            </div>
+            <details className="dl-help">
+              <summary>macOS says “Seek is damaged and can’t be opened”</summary>
+              <p>
+                Open <b>Terminal</b> (in Applications → Utilities), paste this line, press Return, then open Seek again:
+              </p>
+              <CopyLine text="xattr -cr /Applications/Seek.app" />
+            </details>
           </>
         );
       case 'android':
