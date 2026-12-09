@@ -35,8 +35,8 @@ import { applyAccount, setMakingAnother, setMe, useSeek } from '@/lib/seek/store
 import { CodeInput, codeComplete } from '../CodeInput';
 import { OrgMark } from '../ui';
 import { AuthFrame, GoogleG } from '../AuthFrame';
-import { JoinShowcase, ProfileShowcase, SignInShowcase, SignUpShowcase, WorkspaceShowcase } from '../AuthShowcase';
-import { THEMES } from '@/lib/seek/data';
+import { clientTeam, facesInitials, joinTeam, setupTeam, signInTeam, signUpTeam, toneFor, welcomeTeam } from '../AuthTeam';
+import { PEOPLE, THEMES } from '@/lib/seek/data';
 import { usableAccent } from '@/lib/seek/theme';
 import { Ic } from '../icons';
 import { TimeZoneSelect } from '../TimeZoneSelect';
@@ -231,7 +231,7 @@ export function SignupPage() {
   };
 
   return (
-    <AuthFrame colRef={formRef} showcase={<SignUpShowcase />}>
+    <AuthFrame colRef={formRef} team={signUpTeam()}>
           {step === 'email' ? (
             <>
               <h1>Set up Seek for your agency</h1>
@@ -380,7 +380,7 @@ export function SignInPage() {
   };
 
   return (
-    <AuthFrame colRef={formRef} showcase={<SignInShowcase />}>
+    <AuthFrame colRef={formRef} team={signInTeam()}>
           {step === 'email' ? (
             <>
               <h1>Sign in to Seek</h1>
@@ -603,26 +603,52 @@ export function SetupPage() {
     if (bad.length) toast(`${bad.length === 1 ? bad[0] + ' isn’t' : bad.length + ' of those aren’t'} a valid email`);
   };
 
-  /** One step, as in the prototype: create the workspace (unless a reload resumed after that), send the invites, open #general. */
-  const submit = async () => {
-    const n = w.name.trim();
-    if (!created) {
-      if (n.length < 2 || n.length > 50) {
-        toast('Enter your workspace name (2 to 50 characters)');
-        return;
-      }
-      if (backendOn && !/^[a-z0-9]{2,40}$/.test(slug)) {
-        toast('Use at least 2 letters or numbers in the name');
-        return;
-      }
-      if (backendOn && free === false) {
-        toast(slug + '.seek.app is taken. Try another name');
-        return;
-      }
+  // two screens on the same page: the workspace's details, then "Invite your team" (nothing is created until the second)
+  const [view, setView] = useState<'details' | 'invite'>('details');
+  const inviting = view === 'invite' || created;
+  // the role the invites are sent with (the invite API takes member or admin)
+  const [role, setRole] = useState<'member' | 'admin'>('member');
+  const headRef = useRef<HTMLHeadingElement>(null);
+  const firstView = useRef(true);
+  useEffect(() => {
+    // a new screen: focus its heading (not on the first render)
+    if (firstView.current) {
+      firstView.current = false;
+      return;
     }
-    // an email still being typed counts too
-    const typed = invite.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(isEmail);
-    const list = [...new Set([...w.invites, ...typed])];
+    headRef.current?.focus();
+  }, [inviting]);
+
+  /** The details screen's checks (name, address free), before moving on or creating the workspace. */
+  const detailsOk = () => {
+    const n = w.name.trim();
+    if (n.length < 2 || n.length > 50) {
+      toast('Enter your workspace name (2 to 50 characters)');
+      return false;
+    }
+    if (backendOn && !/^[a-z0-9]{2,40}$/.test(slug)) {
+      toast('Use at least 2 letters or numbers in the name');
+      return false;
+    }
+    if (backendOn && free === false) {
+      toast(slug + '.seek.app is taken. Try another name');
+      return false;
+    }
+    return true;
+  };
+
+  // an email still being typed counts too
+  const typedInvites = invite.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(isEmail);
+  const inviteCount = new Set([...w.invites, ...typedInvites]).size;
+
+  /** Create the workspace (unless a reload resumed after that), send the invites (none when skipped), open #general. */
+  const submit = async (skip = false) => {
+    const n = w.name.trim();
+    if (!created && !detailsOk()) {
+      setView('details');
+      return;
+    }
+    const list = skip ? [] : [...new Set([...w.invites, ...typedInvites])];
     if (!backendOn) {
       update((d) => {
         d.session = 'in';
@@ -681,7 +707,7 @@ export function SetupPage() {
         });
       });
     if (id && list.length)
-      void Promise.all(list.map((e) => sendInvite(id, e, { role: 'member' }).then((r) => r.ok, () => false))).then((res) => {
+      void Promise.all(list.map((e) => sendInvite(id, e, { role }).then((r) => r.ok, () => false))).then((res) => {
         const failed = res.filter((ok) => !ok).length;
         toast(
           failed
@@ -694,12 +720,21 @@ export function SetupPage() {
   return (
     <AuthFrame
       wide
-      showcase={<WorkspaceShowcase name={w.name} slug={slug} logo={logo} accent={accent} size={w.size} you={s.me.name || s.email} invites={w.invites} />}
+      team={setupTeam({
+        name: w.name,
+        you: s.me.name || s.email,
+        photo: PEOPLE.AH?.photo ?? s.google?.picture ?? null,
+        invites: [...new Set([...w.invites, ...typedInvites])],
+      })}
       top={s.email ? <>Signed in as {s.email}</> : null}
     >
-          <p className="acct-step">Step 3 of 3</p>
-          <h1>Set up your workspace</h1>
-          <p className="sub">Name it and invite your team. You can change all of this later in Workspace settings.</p>
+      {!inviting ? (
+        <>
+          <p className="acct-step">Step 2 of 3</p>
+          <h1 ref={headRef} tabIndex={-1}>
+            Set up your workspace
+          </h1>
+          <p className="sub">Name it and pick a few defaults. You can change all of this later in Workspace settings.</p>
 
           {!created && orgs.length > 0 && (
             <div className="card">
@@ -832,14 +867,39 @@ export function SetupPage() {
               </div>
             </>
           )}
-
+          <button
+            type="button"
+            className="btn lg pri"
+            disabled={saving}
+            onClick={() => {
+              if (detailsOk()) setView('invite');
+            }}
+          >
+            Continue
+          </button>
+        </>
+      ) : (
+        <>
+          {!created && (
+            <button type="button" className="acct-back" onClick={() => setView('details')} disabled={saving}>
+              <Ic n="back" size={14} /> Workspace details
+            </button>
+          )}
+          <p className="acct-step">Step 3 of 3 · Invite your team</p>
+          <h1 ref={headRef} tabIndex={-1}>
+            Invite your team
+          </h1>
+          <p className="sub">
+            {w.name.trim() ? `Bring your teammates into ${w.name.trim()}.` : 'Bring your teammates in.'} Each person gets an email invite.
+          </p>
           <div className="fld">
-            <label htmlFor="invIn">
-              Invite teammates <span style={{ color: 'var(--sb)', fontWeight: 400 }}>(optional)</span>
-            </label>
-            <div className="tagin">
+            <label htmlFor="invIn">Email addresses</label>
+            <div className="tagin auth-chips">
               {w.invites.map((e, i) => (
                 <span key={e}>
+                  <i className={'auth-av ' + toneFor(e)} aria-hidden="true">
+                    {facesInitials(e)}
+                  </i>
                   {e}
                   <button
                     type="button"
@@ -876,11 +936,40 @@ export function SetupPage() {
                 onBlur={() => invite.trim() && addInvites(invite)}
               />
             </div>
-            <em>Each person gets an email invite. You can also invite people later.</em>
+            <em>Separate with commas or paste a list.</em>
+          </div>
+          <div className="fld">
+            <span className="cp-lbl" id="invRole">
+              Role
+            </span>
+            <div className="chips seg auth-seg" role="group" aria-labelledby="invRole">
+              {(
+                [
+                  ['member', 'Member'],
+                  ['admin', 'Admin'],
+                ] as const
+              ).map(([k, l]) => (
+                <button key={k} type="button" aria-pressed={role === k} className={'chip' + (role === k ? ' on' : '')} onClick={() => setRole(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
           </div>
           <button type="button" className="btn lg pri" onClick={() => void submit()} disabled={saving}>
-            {saving ? 'Setting up your workspace…' : created ? 'Continue to #general' : 'Create workspace'}
+            {saving
+              ? 'Setting up your workspace…'
+              : inviteCount
+                ? `Send ${inviteCount} invite${inviteCount === 1 ? '' : 's'}`
+                : created
+                  ? 'Continue to #general'
+                  : 'Create workspace'}
           </button>
+          <button type="button" className="btn lg" onClick={() => void submit(true)} disabled={saving}>
+            Skip for now
+          </button>
+          <p className="fine">You can also invite people later.</p>
+        </>
+      )}
     </AuthFrame>
   );
 }
@@ -1163,7 +1252,11 @@ export function WelcomePage() {
     // the agency's colour drives the primary button and its focus ring (as a token, so dark mode keeps it too)
     const btnStyle = accent ? ({ '--v': accent } as React.CSSProperties) : undefined;
     return (
-      <AuthFrame colRef={formRef} top={email && phase === 'profile' ? <>Signed in as {email}</> : null}>
+      <AuthFrame
+        colRef={formRef}
+        top={email && phase === 'profile' ? <>Signed in as {email}</> : null}
+        team={clientTeam({ agency, inviter: cinv?.invitedBy ?? '', space, name, logo: cinv?.agencyLogo })}
+      >
             {phase === 'loading' ? (
               <p className="acct-loading" role="status">Loading…</p>
             ) : (
@@ -1245,7 +1338,7 @@ export function WelcomePage() {
       colRef={formRef}
       wide={phase === 'profile'}
       top={email && phase === 'profile' ? <>Signed in as {email}</> : null}
-      showcase={phase === 'profile' ? <ProfileShowcase name={name} title={title} tz={tz} workspace={ws} logo={invite?.logo} /> : undefined}
+      team={phase === 'profile' ? welcomeTeam({ name, title, tz, photo: PEOPLE.AH?.photo ?? null, workspace: ws, sample: !backendOn }) : undefined}
     >
           {phase === 'loading' && <p className="acct-loading" role="status">Loading…</p>}
 
@@ -1457,11 +1550,8 @@ export function JoinPage() {
 
   return (
     <AuthFrame
-      showcase={
-        phase === 'bad' ? undefined : (
-          <JoinShowcase name={org?.name ?? ''} logo={org?.logo ?? null} members={org?.members ?? 1} step={phase === 'join' ? 1 : 0} />
-        )
-      }
+      team={phase === 'bad' ? undefined : joinTeam({ name: org?.name ?? '', logo: org?.logo ?? null, members: org?.members ?? 1 })}
+      top={phase === 'join' && email ? <>Signed in as {email}</> : null}
     >
           {phase === 'loading' && <p className="acct-loading" role="status">Loading…</p>}
 

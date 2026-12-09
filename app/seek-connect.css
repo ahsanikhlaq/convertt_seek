@@ -12,7 +12,7 @@
 
 /* shared pieces */
 .acf .cp-h{margin:0;font-size:var(--fs-28,28px);line-height:1.2;letter-spacing:-.02em;font-weight:600;color:var(--ink);outline:none;overflow-wrap:anywhere;text-wrap:balance}
-.auth-split .cp-h{font-size:30px;line-height:1.15}
+.auth-split .cp-h{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em}
 .cp-h:focus-visible{outline:2px solid var(--v);outline-offset:4px;border-radius:4px}
 .cp-hl{color:inherit}
 .cp-card .sub+.sub{margin-top:-14px}
@@ -84,11 +84,21 @@
 .cp-rows .orgmark{flex:none;margin-top:1px}
 .cp-you{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:5px;border:1px solid var(--ln);background:var(--soft);color:var(--mu);font-size:var(--fs-11,11px);font-weight:600;line-height:1}
 
+/* Style F: who invited you, first and last name side by side */
+.cp-facts li.cp-who{align-items:center}
+.cp-who .auth-av{width:34px;height:34px;font-size:12px;box-shadow:none}
+.cp-who b{display:block}
+.cp-names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:340px){.cp-names{grid-template-columns:1fr}}
+
 /* the small print: who it was sent to, then Terms · Privacy */
 .cp-sent{min-width:0;overflow-wrap:anywhere}
 
 @media (max-width:999.98px){
-  .auth-split .cp-h{font-size:var(--fs-28,28px)}
+  .auth-split .cp-h{font-size:28px}
+}
+@media (max-width:600px){
+  .auth-split .cp-h{font-size:26px}
 }
 @media (max-width:600px){
   .cp-rows>div{grid-template-columns:1fr;gap:4px}

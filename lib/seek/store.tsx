@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { agencyKey, backendOn, clientViewPref, currentAccount, dropAccountSnapshot, forgetAccount, sb, snapshotAccount, type Account } from './backend';
 import { DEFAULT_THEME, initialState, PEOPLE, STATE_VERSION, STATUSES, type State } from './data';
+import { BrandMark } from '@/components/seek/BrandMark';
 import { initialsOf } from './format';
 import { applyTheme, usableAccent } from './theme';
 
@@ -331,7 +332,7 @@ function Splash() {
   return (
     <div className="splash" aria-label="Loading Seek">
       <span className="slogo">
-        <i>S</i>
+        <BrandMark size={28} className="slogo-mark" />
         <b>Seek</b>
       </span>
     </div>

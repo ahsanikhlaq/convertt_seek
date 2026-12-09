@@ -13,7 +13,7 @@ import { CodeInput } from '../CodeInput';
 import { Ic } from '../icons';
 import { OrgMark } from '../ui';
 import { AuthFrame } from '../AuthFrame';
-import { InviteShowcase } from '../AuthShowcase';
+import { connectTeam, facesInitials, toneFor } from '../AuthTeam';
 
 /** Seek's own purple: the agency mark and buttons use it when the agency has no readable brand colour. */
 const SEEK_PURPLE = '#4b154a';
@@ -82,6 +82,14 @@ export function ConnectPage() {
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useCountdown();
   const [name, setName] = useState('');
+  // the name step shows first and last name side by side; together they are `name` ("First Last")
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const setParts = (f: string, l: string) => {
+    setFirst(f);
+    setLast(l);
+    setName([f.trim(), l.trim()].filter(Boolean).join(' '));
+  };
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const token = useRef('');
@@ -126,6 +134,14 @@ export function ConnectPage() {
     if (phase === 'loading' || phase === 'code' || phase === 'profile' || phase === 'email') return;
     heading.current?.focus();
   }, [phase]);
+
+  // the name step: split the name you already have (from your account) into the two fields
+  useEffect(() => {
+    if (phase !== 'profile') return;
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    setFirst(parts[0] ?? '');
+    setLast(parts.slice(1).join(' '));
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!photo) {
@@ -426,17 +442,22 @@ export function ConnectPage() {
     body = (
       <div className="cp-land">
         {org}
-        <H ref={heading}>
-          <span className="cp-hl">{inv.invitedBy || inv.inviterEmail}</span> from <span className="cp-hl">{inv.agency}</span> invited you to work together
-        </H>
+        <H ref={heading}>Accept your invitation</H>
+        <p className="sub">
+          <b>{inv.invitedBy || inv.inviterEmail}</b> from <b>{inv.agency}</b> invited you to work together.
+        </p>
         <ul className="cp-facts">
-          <li>
-            <span className="cp-fi" aria-hidden="true">
-              <Ic n="hash" size={15} />
+          <li className="cp-who">
+            <span className={'auth-av ' + toneFor(inv.invitedBy || inv.inviterEmail || inv.agency)} aria-hidden="true">
+              {facesInitials(inv.invitedBy || inv.inviterEmail || inv.agency)}
             </span>
             <span>
-              You’ll be working in <b>#{handle}</b>
-              {inv.project && <small>{inv.project}</small>}
+              <b>
+                {inv.invitedBy || inv.inviterEmail} {isLink ? 'shared a link with you' : 'invited you'}
+              </b>
+              <small>
+                #{handle} · Shared channel{inv.project ? ' · ' + inv.project : ''}
+              </small>
             </span>
           </li>
           <li>
@@ -448,6 +469,12 @@ export function ConnectPage() {
             </span>
           </li>
         </ul>
+        {!isLink && inv.email && (
+          <div className="fld">
+            <label htmlFor="cp-to">Email</label>
+            <input id="cp-to" className="inp cp-ro" type="email" value={inv.email} readOnly />
+          </div>
+        )}
         {inv.note && (
           <blockquote className="cp-note">
             <p>{inv.note}</p>
@@ -598,20 +625,27 @@ export function ConnectPage() {
         {org}
         <H ref={heading}>What’s your name?</H>
         <p className="sub">This is how people in #{handle} will see you.</p>
-        <div className="fld">
-          <label htmlFor="cp-name">Full name</label>
-          <input
-            id="cp-name"
-            className="inp"
-            autoComplete="name"
-            placeholder="e.g. Jane Doe"
-            maxLength={60}
-            required
-            aria-invalid={err && !shown ? true : undefined}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoFocus
-          />
+        {/* two fields on screen, one name underneath: "First Last" is what gets saved */}
+        <div className="cp-names">
+          <div className="fld">
+            <label htmlFor="cp-name">First name</label>
+            <input
+              id="cp-name"
+              className="inp"
+              autoComplete="given-name"
+              placeholder="e.g. Jane"
+              maxLength={30}
+              required
+              aria-invalid={err && !shown ? true : undefined}
+              value={first}
+              onChange={(e) => setParts(e.target.value, last)}
+              autoFocus
+            />
+          </div>
+          <div className="fld">
+            <label htmlFor="cp-last">Last name</label>
+            <input id="cp-last" className="inp" autoComplete="family-name" placeholder="e.g. Doe" maxLength={29} value={last} onChange={(e) => setParts(first, e.target.value)} />
+          </div>
         </div>
         <div className="fld">
           <span className="cp-lbl" id="cp-photo-l">
@@ -705,7 +739,7 @@ export function ConnectPage() {
         </div>
         <Err text={err} />
         <button type="button" className="btn lg pri cp-btn" style={btn} onClick={() => void join()} disabled={busy}>
-          {busy ? 'Joining…' : 'Accept and Join Channel'}
+          {busy ? 'Joining…' : `Join #${handle}`}
         </button>
         <button type="button" className="btn lg cp-btn" onClick={() => setPhase('landing')} disabled={busy}>
           Not now
@@ -714,28 +748,22 @@ export function ConnectPage() {
     );
   }
 
-  // the picture on the right (wide screens): the channel being joined, greyed out when there's nothing to join
-  const showMode = !inv || phase === 'loading' || phase === 'bad' || phase === 'gone' ? 'muted' : phase === 'accepted' ? 'joined' : phase === 'review' || phase === 'profile' ? 'review' : 'invite';
-  const showcase = (
-    <InviteShowcase
-      key={inv ? 'inv' : 'none'}
-      mode={showMode}
-      agency={inv?.agency}
-      logo={inv?.agencyLogo}
-      accent={inv ? accent : undefined}
-      handle={inv?.handle}
-      project={inv?.project}
-      inviter={inv?.invitedBy}
-      members={inv?.members}
-      note={inv?.note}
-      you={phase === 'profile' || phase === 'review' ? name.trim() || (backendOn ? '' : s.me.name) : ''}
-    />
-  );
+  // the panel on the right (wide screens; a compact card above the form on phones): the inviter, the channel's people
+  // and you; greyed out when there's nothing to join
+  const team = connectTeam({
+    agency: inv?.agency,
+    inviter: inv?.invitedBy,
+    handle: inv?.handle,
+    members: inv?.members,
+    you: phase === 'profile' || phase === 'review' ? name.trim() || (backendOn ? '' : s.me.name) : '',
+    landing: phase === 'landing',
+    muted: !inv || phase === 'loading' || phase === 'bad' || phase === 'gone',
+  });
 
   return (
     <AuthFrame
       wide={phase === 'review'}
-      showcase={showcase}
+      team={team}
       top={me && phase !== 'loading' ? <>Signed in as {me}</> : null}
       foot={
         <p>
@@ -748,6 +776,8 @@ export function ConnectPage() {
           <a href="/terms">Terms</a>
           <span aria-hidden="true">·</span>
           <a href="/privacy">Privacy</a>
+          <span aria-hidden="true">·</span>
+          <span>Seek by Convertt</span>
         </p>
       }
     >

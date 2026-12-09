@@ -2,11 +2,13 @@
 
 import type { ReactNode, Ref } from 'react';
 import { BrandMark } from './BrandMark';
+import { TeamMini, TeamPanel, type TeamSpec } from './AuthTeam';
 
 /**
  * The one frame every account screen uses (sign in, sign up, code, workspace setup, profile, /join, /welcome,
  * /connect): a plain full-window background, the Seek mark top-left, who is signed in top-right, and a single
- * centred column. Styles: app/seek-account.css (classes: acct-).
+ * centred column. With `team` (Style F) it is two columns: the form on the left and the team-circle panel on the
+ * right (components/seek/AuthTeam.tsx). Styles: app/seek-account.css (classes: acct-, auth-).
  */
 export function AuthFrame({
   top,
@@ -14,6 +16,7 @@ export function AuthFrame({
   wide,
   colRef,
   showcase,
+  team,
   children,
 }: {
   /** small muted text at the top right, e.g. "Signed in as …" */
@@ -28,11 +31,16 @@ export function AuthFrame({
    * (components/seek/AuthShowcase.tsx; hidden below 1000px). Classes: auth-.
    */
   showcase?: ReactNode;
+  /**
+   * Style F (components/seek/AuthTeam.tsx): the rounded team-circle panel on the right, and below 1000px a compact
+   * version of it above the form. Takes the place of showcase.
+   */
+  team?: TeamSpec;
   children: ReactNode;
 }) {
-  if (showcase)
+  if (showcase || team)
     return (
-      <main className="acf auth-split">
+      <main className={'acf auth-split' + (team ? ' auth-f' : '')}>
         <div className="auth-pane">
           <header className="acct-bar">
             <span className="acct-logo">
@@ -43,6 +51,7 @@ export function AuthFrame({
           </header>
           <div className="auth-mid">
             <div ref={colRef} className={'acct-col auth-col' + (wide ? ' wide' : '')}>
+              {team && <TeamMini {...team} />}
               {children}
             </div>
           </div>
@@ -58,9 +67,15 @@ export function AuthFrame({
             )}
           </footer>
         </div>
-        <aside className="auth-show" aria-hidden="true">
-          {showcase}
-        </aside>
+        {team ? (
+          <aside className="auth-side" aria-hidden="true">
+            <TeamPanel {...team} />
+          </aside>
+        ) : (
+          <aside className="auth-show" aria-hidden="true">
+            {showcase}
+          </aside>
+        )}
       </main>
     );
   return (
