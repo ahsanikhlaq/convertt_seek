@@ -1551,11 +1551,11 @@ function ChannelMenu({ handle, onLeave }: { handle: string; onLeave: () => void 
 /** "＋ New client": opens the invite pop-up where it can, otherwise goes to the invite screen. */
 function NewClientButton({ className, onNew, children }: { className: string; onNew?: () => void; children: React.ReactNode }) {
   return onNew ? (
-    <button type="button" className={className} onClick={onNew}>
+    <button type="button" className={className} onClick={onNew} title="New client space">
       {children}
     </button>
   ) : (
-    <Link className={className} href={ROUTES.invite}>
+    <Link className={className} href={ROUTES.invite} title="New client space">
       {children}
     </Link>
   );

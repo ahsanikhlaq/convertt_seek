@@ -116,7 +116,7 @@ export function applyAccount(d: State, acc: Account | null) {
     groups.set(k, g);
   }
   d.clientOrgs = [...groups.values()];
-  d.orgs = acc.orgs.map((o) => ({ id: o.id, name: o.name, logo: o.logo ?? undefined }));
+  d.orgs = acc.orgs.map((o) => ({ id: o.id, name: o.name, logo: o.logo ?? undefined, role: o.role }));
   d.orgId = acc.workspace?.id;
   d.meId = acc.id;
   d.email = acc.email;

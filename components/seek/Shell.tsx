@@ -62,7 +62,21 @@ const NAV: [RouteKey, IconName | 'people', string][] = [
 /** On phones the tab bar keeps five: these move into More (the desktop rail shows them all). */
 const IN_MORE: RouteKey[] = ['decisions', 'people', 'files', 'agents'];
 
-type WsItem = { key: string; name: string; mark: React.ReactNode; on: boolean; open: () => void; unread?: number; /** an agency you're a client of */ client?: boolean };
+type WsItem = {
+  key: string;
+  /** the organisation's own name */
+  name: string;
+  logo?: string | null;
+  /** your role there, as the switcher shows it: Owner, Admin, Member or Client */
+  role: string;
+  on: boolean;
+  open: () => void;
+  unread?: number;
+  /** an agency you're a client of */
+  client?: boolean;
+};
+
+const roleLabel = (r?: string) => (r === 'owner' ? 'Owner' : r === 'admin' ? 'Admin' : 'Member');
 
 // the last counts, kept across screens (the rail is on every screen), so moving around doesn't ask again each time
 let lastOther: { key: string; sync: number; at: number; counts: Map<string, number> } | null = null;
@@ -101,19 +115,21 @@ function useWorkspaceList(): { items: WsItem[] } {
   const other = useOtherOrgUnread(backendOn ? (s.orgs ?? []).filter((o) => s.session === 'client' || o.id !== s.orgId).map((o) => o.id) : []);
   if (!backendOn)
     return {
-      items: (Object.keys(WORKSPACES) as WorkspaceId[]).map((w) => ({ key: w, name: WORKSPACES[w].name, mark: w, on: s.wsId === w, open: () => sw(w) })),
+      // the sample: you own Convertt and are a member of Kites Studio
+      items: (Object.keys(WORKSPACES) as WorkspaceId[]).map((w) => ({ key: w, name: WORKSPACES[w].name, role: w === 'C' ? 'Owner' : 'Member', on: s.wsId === w, open: () => sw(w) })),
     };
   // your own workspaces (none when you're only a client), then one tile per agency you're a client of
   const asClient = s.session === 'client';
-  const orgs = s.orgs?.length ? s.orgs : asClient ? [] : [{ id: s.orgId ?? 'current', name: s.ws.name || 'Workspace', logo: s.ws.logo }];
+  const orgs: { id: string; name: string; logo?: string; role?: string }[] = s.orgs?.length ? s.orgs : asClient ? [] : [{ id: s.orgId ?? 'current', name: s.ws.name || 'Workspace', logo: s.ws.logo }];
   const agencies = s.clientOrgs ?? [];
   const clientItems: WsItem[] = agencies.map((g) => {
     const on = asClient && (g.spaces.includes(s.cs) || agencies.length === 1);
     return {
       key: 'client:' + g.id,
-      name: g.name + ' · client',
+      name: g.name,
+      role: 'Client',
       client: true,
-      mark: <OrgMark name={g.name} logo={on ? (s.ws.logo ?? g.logo) : g.logo} />,
+      logo: on ? (s.ws.logo ?? g.logo) : g.logo,
       on,
       open: () => {
         if (on) {
@@ -136,7 +152,8 @@ function useWorkspaceList(): { items: WsItem[] } {
         unread: on ? 0 : (other.get(o.id) ?? 0),
         key: o.id,
         name: o.name,
-        mark: <OrgMark name={o.name} logo={on ? s.ws.logo ?? o.logo : o.logo} />,
+        role: roleLabel(o.role),
+        logo: on ? s.ws.logo ?? o.logo : o.logo,
         on,
         open: () => {
           if (on) {
@@ -157,44 +174,179 @@ function useWorkspaceList(): { items: WsItem[] } {
   };
 }
 
-/** A workspace tile in the rail; an agency you're a client of carries a small corner mark (like Slack Connect's). */
-function WsTile({ w }: { w: WsItem }) {
-  return (
-    <button key={w.key} type="button" className={'wsb' + (w.on ? ' on' : '') + (w.client ? ' ext' : '')} onClick={w.open} title={w.name + (w.unread ? ' · ' + w.unread + ' unread' : '')} aria-label={(w.client ? 'Agency ' : 'Workspace ') + w.name + (w.unread ? ', ' + w.unread + ' unread' : '')}>
-      {w.mark}
-      {w.client && (
-        <span className="wsext" aria-hidden="true">
-          <Ic n="globe" size={10} />
-        </span>
-      )}
-      {!!w.unread && <span className="wsun">{w.unread > 99 ? '99+' : w.unread}</span>}
-    </button>
-  );
+/** Set up another workspace of your own (a full page load, so setup opens with ?new=1 already in the address:
+ * signed-in people may only open it so). */
+function addWorkspace(toast: (m: string) => void) {
+  if (!backendOn) return toast('Create or join another workspace');
+  location.assign(ROUTES.setup + '?new=1');
 }
 
-/** "+": set up another workspace of your own (a full page load, so setup opens with ?new=1 already in the address:
- * signed-in people may only open it so). */
-function AddWorkspace() {
-  const { toast } = useSeek();
-  return (
-    <button
-      type="button"
-      className="wsb add"
-      onClick={() => {
-        if (!backendOn) return toast('Create or join another workspace');
-        location.assign(ROUTES.setup + '?new=1');
-      }}
-      aria-label="Add a workspace"
-      title="Create another workspace"
+/**
+ * The company switcher (Space's): the open workspace's mark, name and your role, opening a menu of every workspace
+ * and agency you belong to, "New agency" and search. At the top of the list column on every screen (and of the
+ * drawer on phones); `compact` is the rail's mark-only version, for the wide screens without a list column.
+ */
+export function WsSwitcher({ compact }: { compact?: boolean }) {
+  const { s, setUI, toast } = useSeek();
+  const { items } = useWorkspaceList();
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const cur = items.find((w) => w.on);
+  const name = cur?.name ?? (backendOn ? s.ws.name || 'Seek' : WORKSPACES[s.wsId].name);
+  const role = cur?.role ?? (s.session === 'client' ? 'Client' : 'Member');
+  const logo = cur ? cur.logo : s.ws.logo;
+  const otherUnread = items.reduce((a, w) => a + (w.on ? 0 : (w.unread ?? 0)), 0);
+  // a client of a single agency has nowhere else to go (as before: no "+" for them)
+  const canAdd = s.session !== 'client' || (backendOn && items.length > 1);
+  const close = (refocus = true) => {
+    setOpen(false);
+    if (refocus) btn.current?.focus();
+  };
+  const toggle = () => {
+    if (open) return close(false);
+    if (compact && btn.current) {
+      const r = btn.current.getBoundingClientRect();
+      setAt({ top: Math.max(8, r.top), left: r.right + 8 });
+    }
+    setOpen(true);
+  };
+  // opened: focus the current workspace; a click anywhere else closes it
+  useEffect(() => {
+    if (!open) return;
+    const m = menu.current;
+    (m?.querySelector<HTMLElement>('[aria-checked="true"]') ?? m?.querySelector<HTMLElement>('[role^="menuitem"]'))?.focus();
+    const away = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!menu.current?.contains(t) && !btn.current?.contains(t)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  const onKey = (e: React.KeyboardEvent) => {
+    const list = [...(menu.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    const go = (n: number) => list[(n + list.length) % list.length]?.focus();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      go(i + 1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      go(i - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      go(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      go(list.length - 1);
+    }
+  };
+  const run = (f: () => void) => () => {
+    close();
+    f();
+  };
+  const body = open && (
+    <div
+      ref={menu}
+      className={'wsmenu' + (compact ? ' fixed' : '')}
+      role="menu"
+      aria-label="Switch workspace"
+      onKeyDown={onKey}
+      style={compact && at ? { top: at.top, left: at.left } : undefined}
     >
-      <Ic n="plus" size={18} />
-    </button>
+      <div className="wsm-h" role="presentation">
+        Your agencies
+      </div>
+      {items.map((w) => (
+        <button
+          key={w.key}
+          type="button"
+          role="menuitemradio"
+          aria-checked={w.on}
+          tabIndex={-1}
+          className={'wsm-i' + (w.on ? ' on' : '')}
+          onClick={run(w.open)}
+          aria-label={(w.client ? 'Agency ' : 'Workspace ') + w.name + ', ' + w.role + (w.unread ? ', ' + w.unread + ' unread' : '')}
+        >
+          <OrgMark name={w.name} logo={w.logo} size={26} radius={7} />
+          <span className="x">
+            <b>{w.name}</b>
+            <small>{w.role}</small>
+          </span>
+          {w.client && <Ic n="globe" size={14} className="wsm-ext" />}
+          {!!w.unread && <span className="badge">{w.unread > 99 ? '99+' : w.unread}</span>}
+          {w.on && <Ic n="check" size={16} className="wsm-ck" />}
+        </button>
+      ))}
+      <span className="wsm-sep" role="separator"></span>
+      {canAdd && (
+        <button type="button" role="menuitem" tabIndex={-1} className="wsm-i add" onClick={run(() => addWorkspace(toast))}>
+          <span className="wsm-ic" aria-hidden="true">
+            <Ic n="plus" size={16} />
+          </span>
+          <span className="x">
+            <b>New agency</b>
+            <small>Set up another workspace. You&apos;ll be its owner.</small>
+          </span>
+        </button>
+      )}
+      <button type="button" role="menuitem" tabIndex={-1} className="wsm-i srch" onClick={run(() => setUI({ palette: true, sideOpen: false }))}>
+        <span className="wsm-ic" aria-hidden="true">
+          <Ic n="search" size={16} />
+        </span>
+        <span className="x">
+          <b>Search or jump to…</b>
+        </span>
+        <kbd>⌘K</kbd>
+      </button>
+    </div>
+  );
+  return (
+    <div className={'wsw' + (compact ? ' mini' : '')}>
+      <button
+        ref={btn}
+        type="button"
+        className="wsw-b"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={'Workspace ' + name + ', ' + role + (otherUnread ? ', ' + otherUnread + ' unread elsewhere' : '') + '. Switch workspace'}
+        title={compact ? name + ' · ' + role : undefined}
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !open) {
+            e.preventDefault();
+            toggle();
+          }
+        }}
+      >
+        <span className="wsw-mk">
+          <OrgMark name={name} logo={logo} size={compact ? 36 : 28} radius={compact ? 10 : 8} />
+        </span>
+        {!compact && (
+          <>
+            <span className="wsw-t">
+              <b>{name}</b>
+              <small>Seek · {role}</small>
+            </span>
+            <Ic n="caret" size={16} className="wsw-cv" />
+          </>
+        )}
+        {otherUnread > 0 && <span className="wsw-dot" aria-hidden="true"></span>}
+      </button>
+      {body && (compact ? createPortal(body, document.body) : body)}
+    </div>
   );
 }
 
 function Rail({ active }: { active: RouteKey }) {
   const { s, ui, setUI } = useSeek();
-  const { items } = useWorkspaceList();
   const [more, setMore] = useState(false);
   const dot: Partial<Record<RouteKey, boolean>> = {
     dms: Object.values(s.dms).some((d) => d && d.unread > 0),
@@ -213,11 +365,9 @@ function Rail({ active }: { active: RouteKey }) {
   const inMore = IN_MORE.includes(active) || active === 'apps' || active === 'account';
   return (
     <nav className="rail" aria-label="Main">
-      {items.map((w) => (
-        <WsTile key={w.key} w={w} />
-      ))}
-      <AddWorkspace />
-      <span className="sep"></span>
+      {/* the workspaces live in the list column's switcher; screens without one (Account) get the mark here */}
+      <WsSwitcher compact />
+      <span className="sep wsw-sep"></span>
       {NAV.map(([r, i, l]) => {
         const on = r === 'channels' ? active === 'channels' || (active === 'dms' && ui.home) : r === 'dms' ? active === 'dms' && !ui.home : active === r || (r === 'agents' && active === 'apps');
         return (
@@ -348,7 +498,6 @@ export function Sidebar({
   titleHint?: string;
 }) {
   const { s, ui, setUI } = useSeek();
-  const { items } = useWorkspaceList();
   const pop = usePopovers();
   // phones: the list is a drawer. Closed, it is inert (no Tab stops off-screen); opened, focus moves to its Close button
   const phone = usePhone();
@@ -373,25 +522,17 @@ export function Sidebar({
   return (
     <aside ref={sideRef} className="side" aria-label={title} inert={closed || undefined}>
       <div className="sh">
-        <div className="dbrand">
-          <Logo />
-          <button type="button" className="btn sm" style={{ marginLeft: 'auto' }} onClick={(e) => pop.toggleTheme(e.currentTarget)}>
-            <Ic n="palette" /> Theme
+        {/* Space's company row: the workspace switcher, then this list's own action as a square button */}
+        <div className="corow">
+          <WsSwitcher />
+          {action && <span className="coact">{action}</span>}
+          <button ref={closeBtn} type="button" className="btn sm ghost close" style={{ display: 'none' }} onClick={() => setUI({ sideOpen: false })} aria-label="Close menu">
+            <Ic n="close" />
           </button>
         </div>
-        <div className="mrow">
-          <ModeSeg />
-        </div>
-        <div className="wsrow">
-          {items.map((w) => (
-            <button key={w.key} type="button" className={'si' + (w.on ? ' on' : '')} style={{ flex: 1, justifyContent: 'center', border: '1px solid var(--sln)' }} onClick={w.open}>
-              <span className={'wsb' + (w.on ? ' on' : '')} style={{ width: 24, height: 24, fontSize: 13, borderRadius: 7 }}>
-                {w.mark}
-              </span>
-              {w.name}
-            </button>
-          ))}
-        </div>
+        <button type="button" className="search" onClick={() => setUI({ palette: true, sideOpen: false })} style={{ width: '100%', textAlign: 'left' }} title={'Search ' + (backendOn ? s.ws.name || 'Seek' : WORKSPACES[s.wsId].name)}>
+          <Ic n="search" /> <span className="sq">Search or jump to…</span> <kbd>⌘K</kbd>
+        </button>
         <div className="t">
           <b role="heading" aria-level={1}>
             {onTitle ? (
@@ -415,15 +556,17 @@ export function Sidebar({
               </>
             )}
           </b>
-          {action}
-          <button ref={closeBtn} type="button" className="btn sm ghost close" style={{ display: 'none' }} onClick={() => setUI({ sideOpen: false })} aria-label="Close menu">
-            <Ic n="close" />
-          </button>
         </div>
         <small>{sub}</small>
-        <button type="button" className="search" onClick={() => setUI({ palette: true, sideOpen: false })} style={{ width: '100%', textAlign: 'left' }}>
-          <Ic n="search" /> Search {backendOn ? s.ws.name || 'Seek' : WORKSPACES[s.wsId].name} <kbd>⌘K</kbd>
-        </button>
+        <div className="dbrand">
+          <Logo />
+          <button type="button" className="btn sm" style={{ marginLeft: 'auto' }} onClick={(e) => pop.toggleTheme(e.currentTarget)}>
+            <Ic n="palette" /> Theme
+          </button>
+        </div>
+        <div className="mrow">
+          <ModeSeg />
+        </div>
       </div>
       <div className="sl">{children}</div>
     </aside>
@@ -488,27 +631,14 @@ export function Pane({ title, sub, icon, onClose, children, className }: { title
   );
 }
 
-/** The left rail for a client: their agency's mark and their profile, nothing of the agency's team. */
+/** The left rail for a client: their profile, nothing of the agency's team (the agency, and any other places they
+ * belong to, are in the list column's switcher; the wide screens get its mark here). */
 export function ClientRail() {
-  const { s, setUI } = useSeek();
-  const { items } = useWorkspaceList();
-  // more than one place (your own workspace, or several agencies): the same switcher as the team's rail
-  const many = backendOn && items.length > 1;
+  const { setUI } = useSeek();
   return (
     <nav className="rail" aria-label="Main">
-      {many ? (
-        <>
-          {items.map((w) => (
-            <WsTile key={w.key} w={w} />
-          ))}
-          <AddWorkspace />
-        </>
-      ) : (
-        <span className="wsb on" title={s.ws.name} aria-label={s.ws.name}>
-          <OrgMark name={s.ws.name} logo={s.ws.logo} />
-        </span>
-      )}
-      <span className="sep"></span>
+      <WsSwitcher compact />
+      <span className="sep wsw-sep"></span>
       <span className="ri on" aria-current="page">
         <Icon name="cl" />
         Project

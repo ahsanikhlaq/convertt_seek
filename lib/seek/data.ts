@@ -180,7 +180,7 @@ export type State = {
   /** backend mode: whose data (account and organization) the saved chats belong to */
   owner?: string;
   /** backend mode: every organisation you belong to, and the open one */
-  orgs?: { id: string; name: string; logo?: string }[];
+  orgs?: { id: string; name: string; logo?: string; /** your role there: owner, admin or member (the switcher shows it) */ role?: string }[];
   orgId?: string;
   /** agencies you are a client of (one switcher tile each), with their client channels (backend mode) */
   clientOrgs?: { id: string; name: string; logo?: string; spaces: string[] }[];

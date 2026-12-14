@@ -69,7 +69,7 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
       title="Clients"
       sub="one space per client"
       action={
-        <Link className="btn sm" href={ROUTES.invite}>
+        <Link className="btn sm" href={ROUTES.invite} title="New client space">
           <Ic n="plus" size={14} /> New
         </Link>
       }

@@ -20,6 +20,8 @@ import './seek-landing.css';
 import './seek-type.css';
 // after everything: the calmer, roomier pass over Apps, Account settings and Clients
 import './seek-calm.css';
+// very last: Space's design system (switcher, sidebar, cards, chips, inputs, buttons) in Seek's colours
+import './seek-space.css';
 
 // Geist for text, Geist Mono for times, counts, shortcuts and versions (self-hosted by Next.js at build time).
 // The CSS reads them through --font-sans / --font-mono (app/seek-type.css).

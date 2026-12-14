@@ -1,0 +1,189 @@
+/* ===== Space design system, in Seek's colours =====
+   Loaded LAST (app/layout.tsx). Brings Seek in line with its sister product Space (tmp/space-design-spec.md): the
+   company switcher and its menu, the sidebar glow, search, rows, labels and badges, the page wash, cards, chips,
+   inputs and buttons. Colours stay Seek's: wherever Space uses its blue (#537fe0, grad-brand, grad-primary, the blue
+   glow, sidebar-active-bg) this uses the theme's accent (--v) and sidebar colours (--sbg/--sfg/--son…), so every theme
+   variant and agency colour still applies; Space's neutral tokens (ink, muted, shadows, focus, radii, spacing,
+   motion) are adopted. `html:not(#_)` lifts a rule over the older layers' `:root …` / `!important` rules. */
+
+/* ---------- tokens ---------- */
+:root{
+  /* Space neutrals (dark mode and themes still set --ink/--mu/--sb inline, which wins) */
+  --ink:#0e0e10;--mu:#494f5c;--sb:#5d626d;
+  --line:var(--ln);--line-2:var(--ln2);--line-strong:color-mix(in srgb,var(--ln2),var(--ink) 12%);
+  --surface-3:color-mix(in srgb,var(--bg),var(--ink) 4%);
+  --shadow-card:0 1px 2px #090b0f0a,0 12px 32px -20px #090b0f2e;
+  --shadow-btn:0 1px 2px #090b0f0d;
+  --shadow-pop:0 24px 60px -20px #090b0f59,0 2px 6px #090b0f0f;
+  --shadow-primary:inset 0 1px 0 #ffffff59,0 1px 2px color-mix(in srgb,color-mix(in srgb,var(--v),#000 40%) 30%,transparent),0 8px 18px -10px color-mix(in srgb,var(--v) 80%,transparent);
+  --focus-ring:0 0 0 2px var(--card),0 0 0 4px var(--v);
+  --focus-halo:0 0 0 3px color-mix(in srgb,var(--v) 18%,transparent);
+  /* Space's blue gradients, in the accent */
+  --grad-primary:linear-gradient(180deg,color-mix(in srgb,var(--v),#fff 12%),var(--v));
+  --grad-brand:linear-gradient(135deg,color-mix(in srgb,var(--v),#fff 24%),color-mix(in srgb,var(--v),#000 18%));
+  /* sidebar accents, mixed toward the sidebar's text colour so they read on dark and light sidebars alike:
+     light (Space's --sidebar-active, icons and checks), mid (--blue-accent: badges), and the menu's selected tint */
+  --sp-acc-light:color-mix(in srgb,var(--v) 25%,var(--sfg));
+  --sp-acc-mid:color-mix(in srgb,var(--v) 45%,var(--sfg));
+  --sp-active-bg:color-mix(in srgb,var(--sp-acc-mid) 20%,transparent);
+  /* the decorative glow: the accent pushed toward pink-violet */
+  --sp-glow-c:color-mix(in srgb,var(--v) 60%,#ff6fd8);
+  --sp-glow:color-mix(in srgb,var(--sp-glow-c) 30%,transparent);
+  --sp-glow-soft:color-mix(in srgb,var(--sp-glow-c) 18%,transparent);
+  /* radii, spacing, motion */
+  --r-6:6px;--r-8:8px;--r-10:10px;--r-12:12px;--r-14:14px;--r-16:16px;--r-full:999px;
+  --sp-4:4px;--sp-6:6px;--sp-8:8px;--sp-10:10px;--sp-12:12px;--sp-14:14px;--sp-16:16px;--sp-20:20px;--sp-24:24px;--sp-32:32px;--sp-40:40px;
+  --dur-fast:.12s;--dur-base:.18s;--dur-in:.28s;--ease:cubic-bezier(.2,.7,.2,1);
+}
+html.dark{
+  --line-strong:color-mix(in srgb,var(--ln2),#fff 12%);
+  --surface-3:color-mix(in srgb,var(--bg),#fff 5%);
+  --shadow-card:0 1px 2px rgba(0,0,0,.3),0 12px 32px -20px rgba(0,0,0,.7);
+  --shadow-btn:0 1px 2px rgba(0,0,0,.35);
+  --shadow-pop:0 24px 60px -20px rgba(0,0,0,.8),0 2px 6px rgba(0,0,0,.4);
+  --shadow-primary:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.4),0 8px 18px -10px rgba(0,0,0,.7);
+  --focus-ring:0 0 0 2px var(--card),0 0 0 4px var(--vtext);
+  --focus-halo:0 0 0 3px color-mix(in srgb,var(--vtext) 28%,transparent);
+  --sp-glow:color-mix(in srgb,var(--sp-glow-c) 24%,transparent);
+  --sp-glow-soft:color-mix(in srgb,var(--sp-glow-c) 14%,transparent);
+}
+
+/* ---------- sidebar: glow, header, search ---------- */
+/* Space's .glow: a 360px circle centred 60px/40px from the top-left corner, fading out by 65% */
+html:not(#_) .side{background:radial-gradient(circle 255px at 60px 40px,var(--sp-glow),transparent 65%),var(--sbg)!important}
+@media (min-width:761px){
+  html:not(#_) .rail{background:radial-gradient(circle 150px at 0 0,var(--sp-glow-soft),transparent 70%),var(--rbg)!important}
+}
+html:not(#_) .side .sh{position:relative;z-index:3;padding:14px 10px 6px!important;gap:6px;border-bottom:0!important}
+html:not(#_) .side .sl{padding:4px 10px 12px!important}
+
+.corow{display:flex;align-items:center;gap:6px;position:relative;margin-bottom:4px}
+.corow .wsw{flex:1;min-width:0}
+/* the page's own action ("New channel", "New" client, "New message"): Space's 34px square icon button */
+.corow .coact{display:flex;flex:none}
+html:not(#_) .side .corow :is(.coact>.btn,.close){width:34px;height:34px;min-width:34px;padding:0;gap:0;font-size:0;border-radius:var(--r-10);background:color-mix(in srgb,var(--sfg) 4%,transparent)!important;border:1px solid var(--sln)!important;color:var(--sfg)!important;box-shadow:none!important;transition:background var(--dur-fast) var(--ease)}
+html:not(#_) .side .corow :is(.coact>.btn,.close):hover{background:color-mix(in srgb,var(--sfg) 9%,transparent)!important}
+html:not(#_) .side .corow :is(.coact>.btn,.close) svg{width:16px;height:16px}
+
+/* Space's .search: "Search or jump to…" and ⌘K */
+html:not(#_) .side .sh .search{display:flex!important;height:auto;min-height:32px;padding:7px 10px;gap:8px;border-radius:var(--r-10);background:color-mix(in srgb,var(--sfg) 3%,transparent)!important;border:1px solid color-mix(in srgb,var(--sfg) 8%,transparent)!important;color:var(--sfg2)!important;font-size:12px;font-weight:500;margin-bottom:6px;transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+html:not(#_) .side .sh .search:hover{background:color-mix(in srgb,var(--sfg) 6%,transparent)!important;color:var(--sfg)!important}
+html:not(#_) .side .sh .search svg{width:14px;height:14px;flex:none}
+html:not(#_) .side .sh .search .sq{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#_) .side .sh .search kbd{margin-left:auto;font:500 11px var(--font-mono);color:var(--sfg2);border:1px solid color-mix(in srgb,var(--sfg) 14%,transparent);border-radius:5px;padding:1px 5px;background:none}
+
+/* the list's own heading (and the workspace-settings button on Home) under the switcher, quieter */
+html:not(#_) .side .sh .t{padding:0 10px;min-height:24px}
+html:not(#_) .side .sh .t b{font-size:13px;font-weight:600;letter-spacing:-.01em}
+html:not(#_) .side .sh .t b .wmk{display:none}
+html:not(#_) .side .sh>small{padding:0 10px;margin-top:-6px;font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- company switcher ---------- */
+.wsw{position:static}
+.wsw-b{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--sln);border-radius:var(--r-12);background:color-mix(in srgb,var(--sfg) 4%,transparent);color:var(--sfg);font:inherit;text-align:left;cursor:pointer;position:relative;transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+.wsw-b:hover,.wsw-b[aria-expanded="true"]{background:color-mix(in srgb,var(--sfg) 7%,transparent)}
+.wsw-b:focus-visible{outline:2px solid var(--sp-acc-light);outline-offset:2px}
+.wsw-mk{display:grid;flex:none}
+html:not(#_) :is(.wsw-mk,.wsmenu) .orgmark{background:var(--grad-brand);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);font-weight:700}
+.wsw-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.25}
+.wsw-t b{font-size:13px;font-weight:600;color:var(--sfg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.005em}
+html:not(#_) .side .wsw-t small,.wsw-t small{display:block;margin:0;font-size:11px;font-weight:500;color:var(--sfg2)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsw-cv{flex:none;color:var(--sfg2);transition:transform var(--dur-base) var(--ease)}
+.wsw-b[aria-expanded="true"] .wsw-cv{transform:rotate(180deg)}
+/* unread somewhere else (the rail's tiles used to carry these counts; the menu still lists them) */
+.wsw-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#f5b14c;box-shadow:0 0 0 2px var(--sbg)}
+
+/* the rail's mark-only switcher: only on the wide screens that have no list column (Account) */
+html:not(#_) .rail :is(.wsw.mini,.wsw-sep){display:none}
+@media (min-width:761px){
+  html:not(#_) .app.wide .rail .wsw.mini{display:block;margin:2px 0 0}
+  html:not(#_) .app.wide .rail .wsw-sep{display:block}
+}
+.wsw.mini .wsw-b{width:44px;height:44px;padding:3px;justify-content:center;border-radius:var(--r-12)}
+.wsw.mini .wsw-dot{top:2px;right:2px;box-shadow:0 0 0 2px var(--rbg)}
+
+/* the menu (Space's .menu/.head/.item) */
+@keyframes sp-pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.wsmenu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:40;padding:4px;display:flex;flex-direction:column;border:1px solid var(--sln);border-radius:var(--r-12);background:var(--sbg);color:var(--sfg);box-shadow:var(--shadow-pop);transform-origin:top left;animation:sp-pop var(--dur-base) var(--ease)}
+.wsmenu.fixed{position:fixed;right:auto;width:272px;z-index:120;max-height:calc(100vh - 16px);overflow:auto}
+.wsm-h{padding:6px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sfg2)}
+.wsm-i{width:100%;min-height:44px;padding:6px 10px;display:flex;align-items:center;gap:8px;border:0;border-radius:var(--r-8);background:none;color:var(--sfg);font:inherit;text-align:left;cursor:pointer;transition:background var(--dur-fast) var(--ease)}
+.wsm-i:hover,.wsm-i.on,.wsm-i:focus-visible{background:var(--sp-active-bg)}
+.wsm-i:focus-visible{outline:2px solid var(--sp-acc-light);outline-offset:-2px}
+.wsm-i .x{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.3}
+.wsm-i .x b{font-size:13px;font-weight:600;color:var(--sfg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#_) .wsm-i .x small{display:block;margin:0;font-size:12px;font-weight:400;color:var(--sfg2)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#_) .wsm-i.add .x small{white-space:normal}
+.wsm-ck{flex:none;color:var(--sp-acc-light)}
+.wsm-ext{flex:none;color:var(--sfg2)}
+.wsm-ic{width:26px;height:26px;flex:none;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--sfg) 6%,transparent);color:var(--sfg)}
+.wsm-i.add .wsm-ic{background:none;border:1px dashed color-mix(in srgb,var(--sfg) 28%,transparent)}
+.wsm-sep{height:1px;margin:4px 6px;background:var(--sln)}
+.wsm-i kbd{margin-left:auto;font:500 11px var(--font-mono);color:var(--sfg2);border:1px solid color-mix(in srgb,var(--sfg) 14%,transparent);border-radius:5px;padding:1px 5px}
+@media (prefers-reduced-motion:reduce){.wsmenu{animation:none}.wsw-cv{transition:none}}
+
+/* ---------- sidebar rows, labels, badges (Space's .navItem/.groupLabel/.badge) ---------- */
+html:not(#_) .side .sl .si{min-height:34px;padding:7px 10px;gap:10px;border-radius:var(--r-8);font-size:13px;font-weight:500;color:color-mix(in srgb,var(--sfg) 78%,transparent)!important;transition:background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+html:not(#_) .side .sl .si .x b{font-size:13px}
+html:not(#_) .side .sl .si .x small{font-size:12px}
+html:not(#_) .side .sl .si .h{color:color-mix(in srgb,var(--sfg) 58%,transparent)!important;opacity:1}
+html:not(#_) .side .sl .si .h>svg{width:16px;height:16px}
+html:not(#_) .side .sl .si:hover{background:var(--shov)!important;color:var(--sfg)!important}
+html:not(#_) .side .sl .si.unread{color:var(--sfg)!important;font-weight:600}
+/* selected: Space's white-on-tint with a hairline ring, the tint taken from the theme's selected colour */
+html:not(#_) .side .sl .si.on{background:color-mix(in srgb,var(--son) 55%,transparent)!important;color:var(--sonfg)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sfg) 9%,transparent)}
+html:not(#_) .side .sl .si.on .h{color:var(--sp-acc-light)!important}
+html:not(#_) .side .sl .si.on small{color:var(--sonfg)!important;opacity:.78}
+html:not(#_) .side .sl .si.on:before{display:none}
+html:not(#_) .side .sl .si:focus-visible{outline:2px solid var(--sp-acc-light);outline-offset:-2px}
+html:not(#_) .side :is(.sg,.lbl,.sgb){font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--sfg2)!important}
+html:not(#_) .side .sl .sg.lbl:not(.sgb){padding:14px 10px 6px}
+html:not(#_) .side .sgb:hover{color:var(--sfg)!important}
+html:not(#_) :is(.side,.wsmenu) .badge{min-width:18px;height:18px;line-height:18px;padding:0 6px;border-radius:var(--r-6);background:var(--sp-acc-mid)!important;color:var(--sbg)!important;font-size:11px;font-weight:600}
+
+/* ---------- main area: Space's page wash, in the accent ---------- */
+html:not(#_) body .main{
+  background:
+    radial-gradient(1100px 420px at 100% -10%,color-mix(in srgb,var(--v) 10%,transparent),transparent 70%),
+    radial-gradient(800px 300px at 0% 110%,color-mix(in srgb,var(--v) 5%,transparent),transparent 70%),
+    var(--card)!important
+}
+html.dark:not(#_) body .main{
+  background:
+    radial-gradient(1100px 420px at 100% -10%,color-mix(in srgb,var(--v) 15%,transparent),transparent 70%),
+    radial-gradient(800px 300px at 0% 110%,color-mix(in srgb,var(--v) 8%,transparent),transparent 70%),
+    var(--card)!important
+}
+@media (min-width:761px){
+  html:not(#_) :is(.main,.pane){border-radius:var(--r-14)!important;border-color:var(--ln)!important;box-shadow:var(--shadow-card)!important}
+}
+.pg{animation-duration:var(--dur-in)!important;animation-timing-function:var(--ease)!important}
+
+/* page headings: 20px/600, sub 13px muted */
+html:not(#_) .pg .intro h2{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+html:not(#_) .pg .intro p{font-size:13px;color:var(--sb)}
+
+/* ---------- cards ---------- */
+html:not(#_) :is(.card,.stat,.agc,.cp-panel,.cs-card,.pp-card){border-radius:var(--r-14);border-color:var(--ln);box-shadow:var(--shadow-card);transition:border-color var(--dur-fast) var(--ease),box-shadow var(--dur-base) var(--ease)}
+html:not(#_) :is(.card,.stat,.agc,.cp-panel,.cs-card,.pp-card):not(.on):hover{border-color:var(--line-strong)!important}
+
+/* ---------- chips, counts ---------- */
+html:not(#_) .chip:not(.chips.seg .chip){border-radius:var(--r-full);transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+html:not(#_) .chip.on:not(.chips.seg .chip){background:var(--ink)!important;border-color:var(--ink)!important;color:var(--card)!important}
+.count{display:inline-flex;align-items:center;padding:1px 8px;border-radius:var(--r-full);background:var(--surface-3);color:var(--sb);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- inputs: 40px, accent border and halo ---------- */
+html:not(#_) :is(input.inp,select.inp){height:40px;border-radius:var(--r-10)}
+html:not(#_) :is(.inp:focus,.tagin:focus-within){border-color:var(--v);box-shadow:var(--focus-halo)}
+html.dark:not(#_) :is(.inp:focus,.tagin:focus-within){border-color:var(--vtext)}
+
+/* ---------- buttons ---------- */
+/* primary keeps Seek's glossy accent gradient (seek-type.css), on Space's 10px radius and shadow-primary */
+html:not(#_) .btn.pri:not(.sm){border-radius:var(--r-10)}
+/* secondary / icon buttons: card surface, line-2 hairline, 10px radius, shadow-btn (not in the dark bars) */
+html:not(#_) .btn:not(.pri):not(.ghost):not(.gold):not(.ink):not(.side .btn):not(.tbar .btn){background-color:var(--card);border-color:var(--ln2);box-shadow:var(--shadow-btn);transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+html:not(#_) .btn:not(.pri):not(.ghost):not(.gold):not(.ink):not(.side .btn):not(.tbar .btn):not(:disabled):hover{border-color:var(--line-strong)}
+html:not(#_) .btn:not(.sm):not(.lg){border-radius:var(--r-10)}
+
+/* ---------- top bar (kept): its square buttons on Space's 10px radius ---------- */
+html:not(#_) .tbar :is(.tmode,.tme){border-radius:var(--r-10)}
