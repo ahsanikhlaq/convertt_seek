@@ -18,6 +18,8 @@ import './seek-clients-polish.css';
 import './seek-landing.css';
 // last: the shared type scale, gradients and surfaces (Geist, accent-gradient buttons, cards, washes)
 import './seek-type.css';
+// after everything: the calmer, roomier pass over Apps, Account settings and Clients
+import './seek-calm.css';
 
 // Geist for text, Geist Mono for times, counts, shortcuts and versions (self-hosted by Next.js at build time).
 // The CSS reads them through --font-sans / --font-mono (app/seek-type.css).

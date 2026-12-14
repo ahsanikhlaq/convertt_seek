@@ -116,9 +116,13 @@ function ClientList({ live, current, onOpen, waits, onNew }: { live: LiveClients
           const p = progress(x);
           const w = waitFor(waits?.get(x.id), x.replyTarget, tzLabel);
           const n = unreadIn(x.id);
+          // the wait and onboarding progress live in the tooltip; only a past-target wait shows (as a small amber dot)
+          const tip = [x.name, w ? 'Waiting for a reply · ' + w.label + ' of working time' + (w.over ? ' (past the reply target)' : '') : '', !w && x.status === 'onboarding' && p.total > 0 ? `Onboarding · ${p.done}/${p.total} steps done` : '']
+            .filter(Boolean)
+            .join('\n');
           return (
-            <button key={x.id} type="button" className={'si' + (x.id === current?.id ? ' on' : '') + (n ? ' unread' : '')} aria-current={x.id === current?.id ? 'page' : undefined} onClick={() => onOpen(x.id)}>
-              <SpaceMark sp={x} />
+            <button key={x.id} type="button" title={tip} className={'si csi' + (x.id === current?.id ? ' on' : '') + (n ? ' unread' : '')} aria-current={x.id === current?.id ? 'page' : undefined} onClick={() => onOpen(x.id)}>
+              <SpaceMark sp={x} size={28} />
               <span className="x">
                 <b>{x.name}</b>
                 <small>{sameName(x.name) ? '#' + channelHandle(x.name, x.project) + (!x.project.trim() && x.code ? ' · ' + x.code : '') : x.project || 'Client space'}</small>
@@ -129,12 +133,10 @@ function ClientList({ live, current, onOpen, waits, onNew }: { live: LiveClients
                   <span className="sr-only"> unread</span>
                 </span>
               )}
-              {w ? (
-                <span className={'tag' + (w.over ? ' red' : '')} title={'Waiting for a reply · ' + w.label + ' of working time'}>
-                  {w.label}
+              {w?.over && (
+                <span className="csi-wait">
+                  <span className="sr-only">{', waiting ' + w.label + ', past the reply target'}</span>
                 </span>
-              ) : (
-                x.status === 'onboarding' && p.total > 0 && <span className="tag">{`${p.done}/${p.total}`}</span>
               )}
             </button>
           );
@@ -1175,7 +1177,7 @@ function ClientPortal({ live }: { live: LiveClients }) {
     );
   } else if (tab === 'settings') {
     body = (
-      <div className="pg">
+      <div className="pg csset">
         <ClientSettings agency={agency} />
         <div className="card" style={{ maxWidth: 560 }}>
           <SoundSettings />

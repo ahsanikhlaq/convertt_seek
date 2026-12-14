@@ -186,10 +186,10 @@ function ProfileTab() {
     <>
       <Group>
         <div className="srow sphoto">
-          <Avatar k="AH" size={56} />
+          <Avatar k="AH" size={64} />
           <div className="srow-l">
-            <b>Profile photo</b>
-            <small>{backendOn ? 'PNG, JPG or WebP, up to 5 MB.' : 'Photos need a signed-in account.'}</small>
+            <b>{s.me.name}</b>
+            <small>Profile photo · {backendOn ? 'PNG, JPG or WebP, up to 5 MB.' : 'Photos need a signed-in account.'}</small>
           </div>
           {backendOn && (
             <div className="srow-c">
@@ -199,7 +199,7 @@ function ProfileTab() {
                 </button>
               )}
               <button type="button" className="btn sm" disabled={busy} onClick={() => photoIn.current?.click()}>
-                {hasPhoto ? 'Change' : 'Upload'}
+                {hasPhoto ? 'Change photo' : 'Upload photo'}
               </button>
             </div>
           )}

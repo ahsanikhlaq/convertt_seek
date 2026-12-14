@@ -79,8 +79,10 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
         <button
           key={x.id}
           type="button"
-          className={'si' + (x.id === sp.id ? ' on' : '')}
+          className={'si csi' + (x.id === sp.id ? ' on' : '')}
           aria-current={x.id === sp.id ? 'page' : undefined}
+          // the wait lives in the tooltip; only a past-target wait shows (a small amber dot)
+          title={x.name + '\n' + (x.id === 'HB' && s.replied ? 'Replied' : x.wait === 'onboarding' ? 'Onboarding' : 'Waiting for a reply · ' + x.wait + (x.id === 'HB' ? ' (past the reply target)' : ''))}
           onClick={() => {
             update((d) => {
               d.cs = x.id;
@@ -88,14 +90,18 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
             setUI({ sideOpen: false });
           }}
         >
-          <span className="av" style={{ width: 30, height: 30, borderRadius: 8, background: x.color, fontSize: 12 }}>
+          <span className="av" style={{ width: 28, height: 28, borderRadius: 8, background: x.color, fontSize: 11 }}>
             {x.id}
           </span>
           <span className="x">
             <b>{x.name}</b>
             <small>{x.desc}</small>
           </span>
-          <span className={'tag' + (x.id === 'HB' && !s.replied ? ' red' : '')}>{x.id === 'HB' && s.replied ? 'replied' : x.wait}</span>
+          {x.id === 'HB' && !s.replied && (
+            <span className="csi-wait">
+              <span className="sr-only">{', waiting ' + x.wait + ', past the reply target'}</span>
+            </span>
+          )}
         </button>
       ))}
       <div className="sg lbl">Overview</div>

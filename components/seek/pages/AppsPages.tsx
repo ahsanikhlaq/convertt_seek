@@ -659,10 +659,11 @@ export function AppsPage() {
   const pane =
     a && ui.paneOpen ? (
       <Pane
+        className="apl-pane"
         title={a.n}
         sub={'Installed by ' + a.by}
         icon={
-          <span className="lg" style={{ background: a.c, width: 34, height: 34, borderRadius: 9, display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 13, color: '#fff', flex: 'none' }}>
+          <span className="lg" style={{ background: a.c, width: 44, height: 44, borderRadius: 12, display: 'grid', placeItems: 'center', fontWeight: 600, fontSize: 15, color: '#fff', flex: 'none' }}>
             {a.id}
           </span>
         }
@@ -742,15 +743,18 @@ export function AppsPage() {
 
   const installed = s.apps.filter((x) => x.on).length;
   const digest = s.apps.filter((x) => x.on && x.tier === 'Digest').length;
-  // one quiet line instead of stat cards
-  const summary = backendOn
-    ? 'Every connected tool, where it posts and on which tier. Apps never post to clients.'
-    : `${installed} ${installed === 1 ? 'app' : 'apps'} installed · ${digest} on Digest · ${s.reqs.length ? s.reqs.length + (s.reqs.length === 1 ? ' request' : ' requests') + ' to review' : 'no requests'} · none post to clients`;
+  // one calm line under the title; the counts sit in three quiet tiles below it
+  const summary = 'Connect the tools your team already uses. Updates arrive in Seek, never in client spaces.';
+  const stats: [string, number, string][] = [
+    ['Installed', installed, `${installed} ${installed === 1 ? 'app' : 'apps'} on · ${digest} on Digest`],
+    ['Requests', s.reqs.length, s.reqs.length ? 'To review below' : 'Nothing to review'],
+    ['Reaching clients', 0, 'Apps never post to clients'],
+  ];
 
   return (
     <Shell active="apps" side={<AppsSide active="apps" />} pane={pane}>
       <MainHeader
-        title="All apps"
+        title="Apps"
         sub={summary}
         right={
           backendOn ? undefined : (
@@ -763,18 +767,29 @@ export function AppsPage() {
       <div className="pg apl">
         {backendOn && <LiveApps />}
         {!backendOn && (
+          <ul className="apl-stats" aria-label="Summary">
+            {stats.map(([l, n, d]) => (
+              <li key={l} className="apl-stat">
+                <span className="apl-stat-l">{l}</span>
+                <b className="apl-stat-n">{n}</b>
+                <span className="apl-stat-d">{d}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!backendOn && (
           <section className="apl-sec" aria-labelledby="apl-installed">
             <div className="apl-gh">
               <h2 id="apl-installed">
                 Installed <span className="apl-n">{apps.length}</span>
               </h2>
             </div>
-            <ul className="apl-list">
+            <ul className="apl-grid">
               {apps.map((x) => (
-                <li key={x.id} className={'apl-row' + (x.id === s.app ? ' sel' : '') + (x.on ? '' : ' dim')}>
+                <li key={x.id} className={'apl-card' + (x.id === s.app ? ' sel' : '') + (x.on ? '' : ' dim')}>
                   <button
                     type="button"
-                    className="apl-main"
+                    className="apl-cb"
                     aria-pressed={x.id === s.app}
                     onClick={() => {
                       update((d) => {
@@ -783,29 +798,23 @@ export function AppsPage() {
                       setUI({ paneOpen: true });
                     }}
                   >
-                    <span className="apl-ic" style={x.on ? { background: x.c } : undefined} aria-hidden="true">
-                      {x.id}
+                    <span className="apl-ch">
+                      <span className="apl-ic" style={x.on ? { background: x.c } : undefined} aria-hidden="true">
+                        {x.id}
+                      </span>
+                      <span className={'apl-on' + (x.on ? '' : ' off')}>{x.on ? 'On' : 'Off'}</span>
                     </span>
-                    <span className="apl-tx">
-                      <b className="apl-nm">{x.n}</b>
-                      <span className="apl-ln">{x.d}</span>
+                    <b className="apl-nm">{x.n}</b>
+                    <span className="apl-ln">{x.d}</span>
+                    <span className="apl-ft">
+                      Posts to {x.to} · <span className={'apl-tier ' + (x.on ? x.tier.toLowerCase() : 'off')}>{x.tier}</span>
                     </span>
-                    <span className="apl-to">
-                      Posts to <b>{x.to}</b>
-                    </span>
-                    <span className={'apl-tier ' + (x.on ? x.tier.toLowerCase() : 'off')}>{x.on ? x.tier : 'Off'}</span>
                   </button>
                 </li>
               ))}
             </ul>
           </section>
         )}
-        <p className="apl-note">
-          <Ic n="shield" size={14} />
-          <span>
-            Apps can't be given access to client spaces. Anything automatic that reaches a client is listed in <b>What reaches clients</b>.
-          </span>
-        </p>
         <section className="apl-sec" aria-labelledby="apl-reqs">
           <div className="apl-gh">
             <h2 id="apl-reqs">
@@ -840,6 +849,14 @@ export function AppsPage() {
             <p className="apl-empty">No requests to review.</p>
           )}
         </section>
+        <p className="apl-note" role="note">
+          <span className="apl-note-ic" aria-hidden="true">
+            <Ic n="shield" size={16} />
+          </span>
+          <span>
+            Apps can't be given access to client spaces. Anything automatic that reaches a client is listed in <b>What reaches clients</b>.
+          </span>
+        </p>
       </div>
     </Shell>
   );
