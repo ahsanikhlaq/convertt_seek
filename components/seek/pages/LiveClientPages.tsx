@@ -98,6 +98,8 @@ function ClientList({ live, current, onOpen, waits, onNew }: { live: LiveClients
   const { s } = useSeek();
   const tzLabel = s.ws.tz;
   const unreadIn = (id: string) => (s.spUnread?.[laneKey(id, 'client')] ?? 0) + (s.spUnread?.[laneKey(id, 'team')] ?? 0);
+  // two spaces with the same client name: their second line says which channel each is
+  const sameName = (name: string) => live.spaces.filter((y) => y.name.trim().toLowerCase() === name.trim().toLowerCase()).length > 1;
   return (
     <Sidebar
       title="Clients"
@@ -119,7 +121,7 @@ function ClientList({ live, current, onOpen, waits, onNew }: { live: LiveClients
               <SpaceMark sp={x} />
               <span className="x">
                 <b>{x.name}</b>
-                <small>{x.project || 'Client space'}</small>
+                <small>{sameName(x.name) ? '#' + channelHandle(x.name, x.project) + (!x.project.trim() && x.code ? ' · ' + x.code : '') : x.project || 'Client space'}</small>
               </span>
               {n > 0 && (
                 <span className="badge" title={n + ' unread in Client chat and Team notes'}>

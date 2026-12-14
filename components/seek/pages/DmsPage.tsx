@@ -20,7 +20,7 @@ import { FEATURES, SOON_TOAST } from '@/lib/seek/features';
 const soonBtn = (base: string, toast: (t: string) => void) =>
   FEATURES.huddles ? null : { className: base + ' is-soon', 'aria-disabled': true as const, title: 'Coming soon', onClick: () => toast(SOON_TOAST.huddles) };
 import dynamic from 'next/dynamic';
-import { ChannelList, DmList } from '../HomeSide';
+import { ChannelList, ClientChannelList, DmList } from '../HomeSide';
 import { useRouter } from 'next/navigation';
 import { ROUTES } from '@/lib/seek/routes';
 import { dmFiles, type SharedFile } from '@/lib/seek/liveFiles';
@@ -316,6 +316,7 @@ function LiveDmsPage() {
       <button type="button" className="si" onClick={() => setPicking(true)}>
         <Ic n="compose" size={14} /> New message
       </button>
+      <ClientChannelList canCreate={s.session === 'in'} />
     </Sidebar>
   ) : null;
 

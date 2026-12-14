@@ -1070,15 +1070,6 @@ html.dark .dz-av0{background:var(--ln2);color:var(--ink)!important}
 .pp-chips .chip{height:32px;padding:0 12px;font-size:var(--fs-base);background:var(--card)}
 .pp-chips .chip.on{background:var(--v)}
 .pp-n{font-size:var(--fs-sm);font-weight:600;opacity:.72}
-.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:14px;align-content:start}
-.pp-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-width:0;padding:18px;border:1px solid var(--ln);border-radius:14px;background:var(--card);color:var(--ink);text-align:left;font:inherit;transition:border-color .15s,box-shadow .15s}
-.pp-card:hover{border-color:var(--ln2);box-shadow:0 1px 2px rgba(38,19,37,.05),0 12px 26px -18px rgba(38,19,37,.3)}
-.pp-card:focus-visible{outline:2px solid var(--v);outline-offset:2px}
-.pp-card.on{border-color:var(--v);box-shadow:0 0 0 3px var(--vs)}
-.pp-ph{display:inline-flex;line-height:0}
-.pp-ph .av{border-radius:16px!important}
-.pp-ph .pdot{width:16px!important;height:16px!important;right:-4px;bottom:-4px;box-shadow:inset 0 0 0 2.5px #9a8f9a,0 0 0 3px var(--card)}
-.pp-ph .pdot.on{box-shadow:0 0 0 3px var(--card)}
 .pp-body{display:flex;flex-direction:column;gap:2px;min-width:0;width:100%}
 .pp-nm{display:flex;align-items:baseline;gap:6px;min-width:0}
 .pp-nm b{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1086,19 +1077,13 @@ html.dark .dz-av0{background:var(--ln2);color:var(--ink)!important}
 .pp-ti{color:var(--mu);font-size:var(--fs-base);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-ti i{font-style:normal;color:var(--sb)}
 .pp-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
-.pp-ft{display:flex;flex-direction:column;gap:5px;width:100%;margin-top:12px;padding-top:12px;border-top:1px solid var(--ln);font-size:var(--fs-md);color:var(--mu)}
 .pp-st{display:inline-flex;align-items:center;gap:6px;min-width:0}
-.pp-ft .pp-st{white-space:nowrap;overflow:hidden}
-.pp-ft .pp-seen{overflow:hidden;text-overflow:ellipsis}
 .pp-seen{color:var(--sb)}
 .pp-seen.on{color:var(--ok);font-weight:600}
 html.dark .pp-seen.on{color:#7fd3a5}
-.pp-tm{display:inline-flex;align-items:center;gap:6px;color:var(--sb)}
 .pp-tm .lic{vertical-align:0}
 .pp-sk{pointer-events:none}
-.pp-skav{display:block;width:72px;height:72px;border-radius:16px;background:var(--soft)}
 .pp-skl{display:block;height:11px;margin:5px 0;border-radius:6px;background:var(--soft)}
-.pp-sk .pp-skav,.pp-sk .pp-skl{animation:pp-pulse 1.2s ease-in-out infinite}
 @keyframes pp-pulse{50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.pp-sk .pp-skav,.pp-sk .pp-skl{animation:none}}
 .pp-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:56px 20px}
@@ -1143,13 +1128,7 @@ html.dark .pp-mail{color:var(--vd)}
  .pp-search{flex-basis:100%;max-width:none}
  .pp-chips{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
  .pp-chips::-webkit-scrollbar{display:none}
- .pp-grid{grid-template-columns:1fr;gap:8px}
- .pp-card{flex-direction:row;align-items:center;gap:14px;padding:12px 14px;border-radius:12px}
- .pp-ph .av{width:56px!important;height:56px!important;font-size:20px!important;border-radius:14px!important}
- .pp-ph .pdot{width:14px!important;height:14px!important}
- .pp-skav{width:56px;height:56px;border-radius:14px}
  .pp-tags{margin-top:4px}
- .pp-ft{flex-direction:row;flex-wrap:wrap;gap:2px 10px;margin-top:6px;padding-top:0;border-top:0;font-size:var(--fs-md)}
  .pp-hero .av{width:96px!important;height:96px!important;font-size:34px!important}
  .pp-prof{padding-bottom:12px}
 }
@@ -1687,3 +1666,73 @@ html.dark .pd-st button .lic{color:var(--vtext)}
 /* ===== numbers: fixed-width digits wherever figures line up or tick (times, counts, badges, tables) ===== */
 .msg .nm small,.ni .t,.dz-time,.dz-cnt,.dz-n,.mtg-when,.mtg-n,.whenhint,.mcal-g,.slot,.slots,.timer,.stat b,.badge,.wsun,.unread,.pp-n,.tag,
 .agl-count,.agl-tbl,table,.cx-count,.codes input,.bpc code,.ag-num,kbd{font-variant-numeric:tabular-nums}
+
+/* ===== People: Slack-style profile cards (photo or tinted initials on top, details below) ===== */
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-content:start}
+.pp-card{position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid var(--ln);border-radius:var(--r-card,14px);overflow:hidden;background:var(--card);background-image:var(--g-card);color:var(--ink);text-align:left;transition:transform .15s,box-shadow .15s,border-color .15s}
+.pp-card:hover,.pp-card:focus-within{transform:translateY(-1px);border-color:var(--ln2);box-shadow:0 1px 2px rgba(38,19,37,.05),0 14px 28px -18px rgba(38,19,37,.35)}
+.pp-card.on{border-color:var(--v);box-shadow:0 0 0 3px var(--vs)}
+html.dark .pp-card:hover,html.dark .pp-card:focus-within{box-shadow:0 1px 2px rgba(0,0,0,.4),0 14px 28px -16px rgba(0,0,0,.7)}
+html.dark .pp-card.on{border-color:var(--vtext,var(--v));box-shadow:0 0 0 3px color-mix(in srgb,var(--v) 35%,transparent)}
+/* the whole card opens the profile; links and the Message button sit above it */
+.pp-hit{position:absolute;inset:0;z-index:1;width:100%;border:0;padding:0;background:none;cursor:pointer;border-radius:inherit}
+.pp-hit:focus-visible{outline:2px solid var(--v);outline-offset:-2px}
+html.dark .pp-hit:focus-visible{outline-color:var(--vtext,var(--v))}
+.pp-cover{display:grid;place-items:center;aspect-ratio:4/3;width:100%;overflow:hidden;background:var(--soft)}
+.pp-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.pp-ini{font-size:40px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.pp-t0{background:#f1e4f1;color:#611f69}.pp-t1{background:#fde6df;color:#b4472a}.pp-t2{background:#fbe3ec;color:#b0305f}
+.pp-t3{background:#ebe5fb;color:#5b3fb8}.pp-t4{background:#dff1ee;color:#1d7468}.pp-t5{background:#fbefd8;color:#93600d}.pp-t6{background:#e7eaf0;color:#46526a}
+html.dark .pp-t0{background:#3a1a3d;color:#e7c4ea}html.dark .pp-t1{background:#43231c;color:#f6b9a6}html.dark .pp-t2{background:#43202d;color:#f3b3c9}
+html.dark .pp-t3{background:#2c2548;color:#c9bcf6}html.dark .pp-t4{background:#16332f;color:#9fdccf}html.dark .pp-t5{background:#3b2c14;color:#f0cd8b}html.dark .pp-t6{background:#262b35;color:#c3cbda}
+.pp-body{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;width:100%;padding:14px 16px}
+.pp-nm{display:flex;align-items:baseline;gap:5px;min-width:0;max-width:100%}
+.pp-nm b{font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-card .pp-you{font-size:var(--fs-ui,13px)}
+.pp-ti{max-width:100%;color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-addti{position:relative;z-index:2;font-size:13px;font-weight:500!important;color:var(--sb)}
+.pp-addti:hover{color:var(--v);text-decoration:underline}
+.pp-cst{margin-top:5px;max-width:100%;font-size:13px;color:var(--sb);white-space:nowrap;overflow:hidden}
+.pp-cst>span{overflow:hidden;text-overflow:ellipsis}
+.pp-cst.on{color:var(--ok);font-weight:600}
+html.dark .pp-cst.on{color:#7fd3a5}
+.pp-cst .smark{width:8px;height:8px}
+.pp-dot{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #9a8f9a}
+.pp-dot.on{background:#2eb67d;box-shadow:none}
+.pp-tm{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:12px;color:var(--sb);letter-spacing:0}
+.pp-card .pp-tags{margin-top:6px}
+.pp-msg{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;padding:10px 16px 14px;background:linear-gradient(180deg,transparent,var(--card) 34%);opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .15s,transform .15s}
+.pp-msg .btn{flex:1}
+.pp-card:hover .pp-msg,.pp-card:focus-within .pp-msg{opacity:1;transform:none;pointer-events:auto}
+@media (hover:none){.pp-msg{position:static;opacity:1;transform:none;pointer-events:auto;padding:0 16px 14px;background:none}}
+.pp-sk .pp-skav{display:block;aspect-ratio:4/3}
+.pp-sk .pp-skav,.pp-sk .pp-skl{animation:pp-pulse 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pp-card,.pp-msg{transition:none}.pp-card:hover,.pp-card:focus-within{transform:none}.pp-sk .pp-skav,.pp-sk .pp-skl{animation:none}}
+@media (max-width:760px){.pp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pp-body{padding:12px 12px}.pp-ini{font-size:34px}.pp-msg{padding-left:12px;padding-right:12px}}
+@media (max-width:359.98px){.pp-grid{grid-template-columns:1fr}}
+
+/* ===== Home sidebar: direct message and client rows ===== */
+html.sec-cl-closed .side .sgb[data-sec=cl]:before{transform:rotate(-90deg)}
+html.sec-cl-closed .side .si[data-sec=cl]:not(.on):not(.unread){display:none}
+.side .sl .si.dmi,.side .sl .si.cli{gap:10px}
+.side .sl .si.dmi .x b{font-size:15px}
+.side .sl .si.dmi .h.dmav{width:22px;height:20px;display:grid;place-items:center}
+.side .sl .si.dmi .h.dmav>.av,.side .sl .si.dmi .h.dmav .pav .av{width:20px!important;height:20px!important;border-radius:5px!important;font-size:9px!important;font-weight:600}
+.side .sl .si.dmi .pav .pdot{width:9px!important;height:9px!important;right:-3px;bottom:-3px}
+/* the presence dot's ring is the row's own background, so it cuts out cleanly in every state */
+.side .sl .si.dmi .pdot{box-shadow:inset 0 0 0 2px #9a8f9a,0 0 0 2px var(--sbg)}
+.side .sl .si.dmi .pdot.on{box-shadow:0 0 0 2px var(--sbg)}
+.side .sl .si.dmi.on .pdot{box-shadow:inset 0 0 0 2px #9a8f9a,0 0 0 2px var(--son)}
+.side .sl .si.dmi.on .pdot.on{box-shadow:0 0 0 2px var(--son)}
+.side .sl .si.dmi.away:not(.on):not(.unread) .x b{opacity:.72}
+.side .sl .si.dmi.away:not(.on):not(.unread) .h.dmav .av{opacity:.8}
+.side .sl .si .badge{font-family:var(--font-mono)}
+.side .sl .si.cli .h{width:22px;height:20px;display:grid;place-items:center}
+.side .climk{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:var(--v);color:#fff;font-size:8.5px;font-weight:700;letter-spacing:0;line-height:1;overflow:hidden}
+.side .clcode{font-family:var(--font-mono);font-size:var(--fs-sm);font-weight:500;opacity:.7}
+.side .clext{flex:none;display:inline-grid;place-items:center;opacity:.55}
+.side .si.cli:hover .clext,.side .si.cli.unread .clext{opacity:.85}
+
+/* People cards: use the person's own avatar colour (same as their avatar elsewhere) */
+.pp-tc{background:color-mix(in srgb,var(--pc) 13%,#fff);color:var(--pc)}
+html.dark .pp-tc{background:color-mix(in srgb,var(--pc) 42%,#17151a);color:color-mix(in srgb,var(--pc) 30%,#fff)}

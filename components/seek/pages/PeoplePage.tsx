@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { backendOn, orgPeople, sb } from '@/lib/seek/backend';
 import { PEOPLE, WORKSPACES, type PersonKey } from '@/lib/seek/data';
 import { colorFor, displayName, initialsOf, keyFor, learnProfiles } from '@/lib/seek/live';
@@ -236,48 +236,79 @@ function RoleTag({ role }: { role: Role }) {
   return <span className={'tag pp-role ' + role + (role === 'owner' ? ' gold' : role === 'admin' ? ' v' : '')}>{ROLE_LABEL[role]}</span>;
 }
 
-function Card({ p, on, now, onOpen }: { p: Person; on: boolean; now: number; onOpen: () => void }) {
+// soft tints for a card without a photo, picked from the name (aubergine, coral, pink, violet, teal, amber, slate)
+const TINTS = 7;
+function tintOf(name: string) {
+  let h = 0;
+  for (const c of name.trim().toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % TINTS;
+}
+
+/** One status line: "Active now", a custom status ("Focus time", "In a meeting"), or "Away · last seen 1 h ago". */
+function StatusLine({ p, pres }: { p: Person; pres: Pres }) {
+  const custom = p.status === 'mt' || p.status === 'fc' ? STATUS_LABEL[p.status] : null;
+  const seen = pres.label.startsWith('Last seen') ? 'last seen' + pres.label.slice('Last seen'.length) : '';
+  const label = custom ?? (pres.active ? 'Active now' : pres.label === 'Not active yet' ? 'Not active yet' : 'Away' + (seen ? ' · ' + seen : ''));
+  return (
+    <span className={'pp-st pp-cst' + (pres.active && !custom ? ' on' : '')}>
+      {custom ? <StatusMark k={p.status} /> : <i className={'pp-dot' + (pres.active ? ' on' : '')} aria-hidden="true" />}
+      <span>{label}</span>
+      {custom && !pres.active && <span className="pp-seen">· {seen || 'away'}</span>}
+    </span>
+  );
+}
+
+function Card({ p, on, now, onOpen, onMessage }: { p: Person; on: boolean; now: number; onOpen: () => void; onMessage: () => void }) {
   const pres = usePres(p, now);
   const off = offsetOf(p.timeZone);
+  const photo = PEOPLE[p.key]?.photo;
   return (
-    <button type="button" className={'pp-card' + (on ? ' on' : '')} aria-pressed={on} onClick={onOpen} aria-label={'View ' + p.name + (p.me ? ' (you)' : '') + ' profile'}>
-      <span className="pp-ph">
-        <Photo p={p} size={72} pres={pres} />
+    <div className={'pp-card' + (on ? ' on' : '')} title={p.email || undefined}>
+      <button type="button" className="pp-hit" aria-pressed={on} onClick={onOpen} aria-label={'View ' + p.name + (p.me ? ' (you)' : '') + ' profile' + (p.email ? ', ' + p.email : '')} />
+      <span className={'pp-cover' + (photo ? '' : PEOPLE[p.key]?.color ? ' pp-tc' : ' pp-t' + tintOf(p.name))} style={!photo && PEOPLE[p.key]?.color ? ({ '--pc': PEOPLE[p.key]!.color } as CSSProperties) : undefined} aria-hidden="true">
+        {photo ? <img src={photo} alt="" /> : <span className="pp-ini">{PEOPLE[p.key]?.initials || (/^[A-Z]{1,3}$/.test(p.key) ? p.key : initialsOf(p.name)) || '?'}</span>}
       </span>
       <span className="pp-body">
         <span className="pp-nm">
           <b>{p.name}</b>
           {p.me && <span className="pp-you">(you)</span>}
         </span>
-        <span className="pp-ti">{p.title || <i>No title yet</i>}</span>
-        {p.email && <span className="pp-em">{p.email}</span>}
-        <span className="pp-tags">
-          <RoleTag role={p.role} />
-        </span>
-        <span className="pp-ft">
-          <span className="pp-st">
-            <StatusMark k={p.status} />
-            <span>{STATUS_LABEL[p.status] ?? 'Available'}</span>
-            <span className={'pp-seen' + (pres.active ? ' on' : '')}>· {pres.label}</span>
+        {p.title ? (
+          <span className="pp-ti">{p.title}</span>
+        ) : p.me ? (
+          <Link href={ROUTES.account} className="pp-addti">
+            Add a title
+          </Link>
+        ) : null}
+        <StatusLine p={p} pres={pres} />
+        {off != null && (
+          <span className="pp-tm" title="Local time">
+            <Ic n="clock" size={13} />
+            {timeAt(off, now)}
+            <span className="sr-only"> local time</span>
           </span>
-          {off != null && (
-            <span className="pp-tm">
-              <Ic n="clock" size={13} />
-              {timeAt(off, now)} local time
-            </span>
-          )}
-        </span>
+        )}
+        {p.role !== 'member' && (
+          <span className="pp-tags">
+            <RoleTag role={p.role} />
+          </span>
+        )}
       </span>
-    </button>
+      {!p.me && (
+        <span className="pp-msg">
+          <button type="button" className="btn sm" onClick={onMessage}>
+            <Ic n="message" size={14} /> Message
+          </button>
+        </span>
+      )}
+    </div>
   );
 }
 
 function SkeletonCard() {
   return (
     <div className="pp-card pp-sk" aria-hidden="true">
-      <span className="pp-ph">
-        <i className="pp-skav" />
-      </span>
+      <span className="pp-cover pp-skav" />
       <span className="pp-body">
         <i className="pp-skl" style={{ width: '60%' }} />
         <i className="pp-skl" style={{ width: '40%' }} />
@@ -586,7 +617,7 @@ export function PeoplePage() {
         ) : list.length ? (
           <div className="pp-grid">
             {list.map((p) => (
-              <Card key={p.id} p={p} on={open === p.id} now={now} onOpen={() => setOpen(open === p.id ? null : p.id)} />
+              <Card key={p.id} p={p} on={open === p.id} now={now} onOpen={() => setOpen(open === p.id ? null : p.id)} onMessage={() => void message(p)} />
             ))}
           </div>
         ) : (

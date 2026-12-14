@@ -133,18 +133,19 @@ html.dark body .main{
 
 /* ---------- landing page ---------- */
 .lp{letter-spacing:var(--tr-body)}
-:root .lp h1{font-size:clamp(28px,3.4vw,40px);line-height:1.04;font-weight:600;letter-spacing:var(--tr-display)}
+:root .lp h1{font-size:clamp(36px,4.4vw,60px);line-height:1.04;font-weight:600;letter-spacing:-.04em;overflow-wrap:break-word}
+@media (max-width:390px){:root .lp h1{font-size:34px}}
 :root .lp h2{font-size:clamp(24px,2.8vw,34px);line-height:1.08;font-weight:600;letter-spacing:-.035em}
 :root .lp-cta h2{font-size:clamp(28px,3.4vw,40px);line-height:1.04;letter-spacing:var(--tr-display)}
 :root :is(.lp h3,.lp-steps h3,.lp-apps h3,.lp-grid h3){font-size:var(--fs-card);line-height:var(--lh-card);font-weight:600;letter-spacing:var(--tr-head)}
 :root .lp-eyebrow{font-size:var(--fs-meta);font-weight:600;letter-spacing:.08em}
-:root .lp-lead{font-size:17px;line-height:1.55}
+:root .lp-lead{font-size:18px;line-height:1.5}
 :root .lp-sub{font-size:16px;line-height:1.55}
 :root .lp-cta p{font-size:17px}
 :root :is(.lp-links a,.lp-signin){font-size:var(--fs-body);font-weight:600}
 :root .lp-sheet nav>a{font-size:16px;font-weight:600}
 :root .lp-foot-cols h3{font-size:var(--fs-tiny);font-weight:600;letter-spacing:var(--tr-eyebrow)}
-@media (max-width:560px){:root .lp-lead{font-size:16px}:root .lp-sub{font-size:15px}}
+@media (max-width:560px){:root .lp-lead{font-size:17px}:root .lp-sub{font-size:15px}}
 /* buttons: sentence case, 10px radius, gradients instead of flat fills */
 :root .lp-b{height:48px;padding:0 22px;border-width:1px;border-radius:var(--r-btn);font-size:var(--fs-body);font-weight:600;letter-spacing:-.005em;text-transform:none;background-origin:border-box}
 :root .lp-b.sm{height:38px;padding:0 14px;border-radius:9px;font-size:var(--fs-ui)}

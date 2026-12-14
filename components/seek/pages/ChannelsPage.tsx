@@ -16,7 +16,7 @@ import { FEATURES, SOON_TOAST } from '@/lib/seek/features';
 import { CanvasEditor, PinsList, SavedDialog, ScheduledDialog, TasksDialog, useSchedule } from '../Extras';
 import { channelFiles, type SharedFile } from '@/lib/seek/liveFiles';
 import { Ic } from '../icons';
-import { ChannelList, DmList } from '../HomeSide';
+import { ChannelList, ClientChannelList, DmList } from '../HomeSide';
 import { NotifyMenu, type Level } from '../NotifyMenu';
 import { useRouter } from 'next/navigation';
 import { ROUTES } from '@/lib/seek/routes';
@@ -164,6 +164,7 @@ export function ChannelsPage() {
         </button>
       )}
       {live && <DmList active={null} onOpen={openDm} />}
+      <ClientChannelList canCreate={s.session === 'in'} />
       {live && (
         <button type="button" className="si sinv" onClick={() => setInviting(true)}>
           <Ic n="plus" size={14} /> Invite people
