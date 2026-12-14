@@ -56,10 +56,11 @@ const NAV: [RouteKey, IconName | 'people', string][] = [
   ['decisions', 'dc', 'Decisions'],
   ['meetings', 'mt', 'Meetings'],
   ['people', 'people', 'People'],
+  ['files', 'fl', 'Files'],
   ['agents', 'ap', 'Apps'],
 ];
 /** On phones the tab bar keeps five: these move into More (the desktop rail shows them all). */
-const IN_MORE: RouteKey[] = ['decisions', 'people', 'agents'];
+const IN_MORE: RouteKey[] = ['decisions', 'people', 'files', 'agents'];
 
 type WsItem = { key: string; name: string; mark: React.ReactNode; on: boolean; open: () => void; unread?: number; /** an agency you're a client of */ client?: boolean };
 
@@ -254,6 +255,7 @@ function MoreSheet({ active, onClose }: { active: RouteKey; onClose: () => void 
   const rows: [RouteKey, React.ReactNode, string, string][] = [
     ['decisions', <Icon key="i" name="dc" />, 'Decisions', 'What was agreed, and where'],
     ['people', <PeopleIcon key="i" />, 'People', 'Your team and their local time'],
+    ['files', <Icon key="i" name="fl" />, 'Files', 'Everything shared in channels, DMs and client spaces'],
     ['agents', <Icon key="i" name="ap" />, 'Apps', 'AI agents and connected apps'],
     ['account', <Ic key="i" n="settings" size={20} />, 'Settings', 'Notifications, sounds, time zone, sign-in'],
   ];
@@ -430,11 +432,11 @@ export function Sidebar({
 
 /** Header row of the main column. */
 /** `mark`: shown instead of Seek's "S" on phones (a client sees their agency's logo). */
-export function MainHeader({ title, sub, right, below, mark }: { title: React.ReactNode; sub: React.ReactNode; right?: React.ReactNode; below?: React.ReactNode; mark?: React.ReactNode }) {
+export function MainHeader({ title, sub, right, below, mark, className }: { title: React.ReactNode; sub: React.ReactNode; right?: React.ReactNode; below?: React.ReactNode; mark?: React.ReactNode; /** extra classes (`dkh`: the 52px desktop pane header) */ className?: string }) {
   const { setUI } = useSeek();
   return (
     <>
-      <div className="mh">
+      <div className={'mh' + (className ? ' ' + className : '')}>
         <button type="button" className="menu" onClick={() => setUI((u) => ({ sideOpen: !u.sideOpen }))} aria-label="Menu">
           <Ic n="menu" size={20} />
         </button>

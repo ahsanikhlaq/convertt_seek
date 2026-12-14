@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { backendOn, DEFAULT_NOTIFY, saveNotify, sb, type NotifyPrefs, type NotifySchedule } from '@/lib/seek/backend';
 import { inSchedule } from '@/lib/seek/prefs';
 import { useSeek } from '@/lib/seek/store';
-import { ComingSoon, Switch } from './ui';
+import { ComingSoon, Switch, Tile } from './ui';
 import { Ic } from './icons';
 import { desktopAlertsOn, FEATURES, SOON_TOAST } from '@/lib/seek/features';
 
@@ -21,6 +21,7 @@ function SoonRow({ title, hint }: { title: string; hint: string }) {
   const { toast } = useSeek();
   return (
     <div className="trow" title="Coming soon">
+      <Tile n="bell" t="grey" />
       <div>
         <b>
           {title}
@@ -83,6 +84,7 @@ export function AlsoNotify() {
   return (
     <>
       <div className="trow">
+        <Tile n="thread" t="blue" />
         <div>
           <b>Replies in threads I’m in</b>
           <small>Threads you started or replied to</small>
@@ -90,6 +92,7 @@ export function AlsoNotify() {
         <Switch on={np.threads} label="Replies in threads I’m in" onClick={() => void save({ threads: !np.threads }, np.threads ? 'Thread replies won’t notify you' : 'Thread replies will notify you')} />
       </div>
       <div className="trow">
+        <Tile n="huddle" t="green" />
         <div>
           <b>
             Huddles that start in my channels
@@ -176,6 +179,7 @@ export function Schedule() {
   return (
     <>
       <div className="trow">
+        <Tile n="clock" t="teal" />
         <div>
           <b>Only notify me at certain times</b>
           <small>Outside these hours Seek stays quiet, as if paused</small>
@@ -259,6 +263,7 @@ export function DevicePush() {
   return (
     <>
       <div className="trow">
+        <Tile n="phone" t="blue" />
         <div>
           <b>Notify me on this device when I’m away</b>
           <small>
@@ -275,6 +280,7 @@ export function DevicePush() {
       </div>
       {on && (
         <div className="trow">
+          <Tile n="send" t="grey" />
           <div>
             <b>Check it works</b>
             <small>Sends a notification to every device where you turned this on</small>
@@ -305,6 +311,7 @@ export function DesktopBanners() {
   return (
     <>
       <div className="trow">
+        <Tile n="monitor" t="v" />
         <div>
           <b>Show desktop notifications</b>
           <small>A banner when Seek isn’t the window you’re looking at</small>
@@ -312,6 +319,7 @@ export function DesktopBanners() {
         <Switch on={np.desktop} label="Show desktop notifications" onClick={() => void save({ desktop: !np.desktop }, np.desktop ? 'Desktop notifications off' : 'Desktop notifications on')} />
       </div>
       <div className="trow">
+        <Tile n="eye" t="grey" />
         <div>
           <b>Include a preview of the message</b>
           <small>Off: banners say who and where, not what. Handy when sharing your screen</small>
@@ -401,6 +409,7 @@ export function ReplyReminders({ variant = 'row' }: { variant?: 'row' | 'field' 
   const hint = 'One email when a conversation you’re in has had no reply for 3 days: from you, or to you.';
   return (
     <div className={variant === 'row' ? 'trow' : 'fld'} style={variant === 'field' ? { display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between' } : undefined}>
+      {variant === 'row' && <Tile n="mail" t="amber" />}
       <div>
         <b>{label}</b>
         <small style={{ display: 'block' }}>{hint}</small>

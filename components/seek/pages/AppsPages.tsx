@@ -10,7 +10,7 @@ import { Modal, useConfirm } from '../Dialogs';
 import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
 import { MainHeader, Pane, Shell, Sidebar } from '../Shell';
-import { Avatar, RichText, Switch } from '../ui';
+import { Avatar, Icon, RichText, Switch, Tile } from '../ui';
 import { Ic, type IconKey } from '../icons';
 import { LiveApps } from '../LiveApps';
 
@@ -313,11 +313,17 @@ function Activity({ items, filter, setFilter, onOpen }: { items: Item[] | null; 
 }
 
 /** The page header: one title, Pause all AI on the right, and a slim notice while paused. */
-function AgentsHeader({ paused, admin, loaded, onPause }: { paused: boolean; admin: boolean; loaded: boolean; onPause: () => void }) {
+function AgentsHeader({ paused, admin, loaded, onPause, count }: { paused: boolean; admin: boolean; loaded: boolean; onPause: () => void; /** agents switched on */ count: number }) {
   return (
     <MainHeader
-      title="AI agents"
-      sub="Turn agents on or off and choose what each one may do."
+      className="dkh"
+      title={
+        <span className="mtl">
+          <Ic n="ai" size={16} />
+          AI agents
+        </span>
+      }
+      sub={!loaded ? 'Loading…' : paused ? 'All AI paused' : count + ' of ' + AGENTS.length + ' on'}
       right={
         <label className={'agl-pause' + (paused ? ' on' : '')} title={admin ? undefined : 'Only admins can pause AI'}>
           <span className="agl-pausel">Pause all AI</span>
@@ -446,6 +452,7 @@ function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onO
   return (
     <div className="pg agp">
       <div className="agl">
+        <div className="agl-l">
         <section className="agl-agents" aria-labelledby="agl-h">
           <div className="agl-gh">
             <h2 id="agl-h">Agents</h2>
@@ -469,6 +476,8 @@ function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onO
             ))}
           </ul>
         </section>
+        <Activity items={log} filter={filter} setFilter={setFilter} onOpen={onOpen} />
+        </div>
         {/* every agent's settings stay mounted (unsaved Teach text survives switching); only the selected one shows */}
         <div id="agl-detail" className="agl-d">
           {AGENTS.map((a) => {
@@ -505,7 +514,6 @@ function AgentsBoard({ loaded, admin, paused, state, onToggle, onLevel, log, onO
             );
           })}
         </div>
-        <Activity items={log} filter={filter} setFilter={setFilter} onOpen={onOpen} />
       </div>
       {how && <HowDialog onClose={() => setHow(false)} />}
     </div>
@@ -557,7 +565,8 @@ function LiveAgentsPage() {
 
   return (
     <Shell active="agents" side={<AppsSide active="agents" on={onMap} paused={pa} />}>
-      <AgentsHeader paused={pa} admin={admin} loaded={!!data} onPause={() => void onPause()} />
+      <AgentsHeader paused={pa} admin={admin} loaded={!!data} onPause={() => void onPause()} count={Object.values(onMap).filter(Boolean).length} />
+      <AppsTabs active="agents" />
       <AgentsBoard
         loaded={!!data}
         admin={admin}
@@ -623,7 +632,8 @@ function DemoAgentsPage() {
 
   return (
     <Shell active="agents" side={<AppsSide active="agents" on={onMap} paused={pa} />}>
-      <AgentsHeader paused={pa} admin loaded onPause={onPause} />
+      <AgentsHeader paused={pa} admin loaded onPause={onPause} count={Object.values(onMap).filter(Boolean).length} />
+      <AppsTabs active="agents" reqs={s.reqs.length} />
       <AgentsBoard
         loaded
         admin
@@ -659,7 +669,7 @@ export function AppsPage() {
   const pane =
     a && ui.paneOpen ? (
       <Pane
-        className="apl-pane"
+        className="apl-pane dk-insp"
         title={a.n}
         sub={'Installed by ' + a.by}
         icon={
@@ -741,124 +751,165 @@ export function AppsPage() {
     toast(r.n + (approve ? ' approved and installed on Digest' : ' request declined'));
   };
 
-  const installed = s.apps.filter((x) => x.on).length;
-  const digest = s.apps.filter((x) => x.on && x.tier === 'Digest').length;
-  // one calm line under the title; the counts sit in three quiet tiles below it
-  const summary = 'Connect the tools your team already uses. Updates arrive in Seek, never in client spaces.';
-  const stats: [string, number, string][] = [
-    ['Installed', installed, `${installed} ${installed === 1 ? 'app' : 'apps'} on · ${digest} on Digest`],
-    ['Requests', s.reqs.length, s.reqs.length ? 'To review below' : 'Nothing to review'],
-    ['Reaching clients', 0, 'Apps never post to clients'],
-  ];
+  const [view, setView] = useState<'installed' | 'requests'>('installed');
+  const [q, setQ] = useState('');
+  // /apps#requests (from the AI agents screen's tabs) opens Requests
+  useEffect(() => {
+    if (location.hash === '#requests') setView('requests');
+  }, []);
+  const needle = q.trim().toLowerCase();
+  const shownApps = apps.filter((x) => !needle || (x.n + ' ' + x.d + ' ' + x.to).toLowerCase().includes(needle));
+  const shownReqs = reqs.filter((r) => !needle || (r.n + ' ' + r.by).toLowerCase().includes(needle));
+  const installed = apps.filter((x) => x.on).length;
 
   return (
     <Shell active="apps" side={<AppsSide active="apps" />} pane={pane}>
       <MainHeader
-        title="Apps"
-        sub={summary}
+        className="dkh"
+        title={
+          <span className="mtl">
+            <Icon name="ap" />
+            Apps
+          </span>
+        }
+        sub={backendOn ? 'Connected apps' : `${installed} on · ${apps.length} installed`}
         right={
-          backendOn ? undefined : (
-            <button type="button" className="btn sm pri" onClick={() => toast('Opening the app directory')}>
-              Browse directory
-            </button>
-          )
+          <>
+            <label className="dk-search hide-m">
+              <Ic n="search" size={14} />
+              <input type="search" placeholder="Search apps" aria-label="Search apps" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
+            {!backendOn && (
+              <button type="button" className="btn sm" onClick={() => toast('Opening the app directory')}>
+                Browse directory
+              </button>
+            )}
+          </>
         }
       />
-      <div className="pg apl">
-        {backendOn && <LiveApps />}
-        {!backendOn && (
-          <ul className="apl-stats" aria-label="Summary">
-            {stats.map(([l, n, d]) => (
-              <li key={l} className="apl-stat">
-                <span className="apl-stat-l">{l}</span>
-                <b className="apl-stat-n">{n}</b>
-                <span className="apl-stat-d">{d}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!backendOn && (
-          <section className="apl-sec" aria-labelledby="apl-installed">
-            <div className="apl-gh">
-              <h2 id="apl-installed">
-                Installed <span className="apl-n">{apps.length}</span>
-              </h2>
-            </div>
-            <ul className="apl-grid">
-              {apps.map((x) => (
-                <li key={x.id} className={'apl-card' + (x.id === s.app ? ' sel' : '') + (x.on ? '' : ' dim')}>
-                  <button
-                    type="button"
-                    className="apl-cb"
-                    aria-pressed={x.id === s.app}
-                    onClick={() => {
-                      update((d) => {
-                        d.app = x.id;
-                      });
-                      setUI({ paneOpen: true });
-                    }}
-                  >
-                    <span className="apl-ch">
-                      <span className="apl-ic" style={x.on ? { background: x.c } : undefined} aria-hidden="true">
-                        {x.id}
-                      </span>
-                      <span className={'apl-on' + (x.on ? '' : ' off')}>{x.on ? 'On' : 'Off'}</span>
-                    </span>
-                    <b className="apl-nm">{x.n}</b>
-                    <span className="apl-ln">{x.d}</span>
-                    <span className="apl-ft">
-                      Posts to {x.to} · <span className={'apl-tier ' + (x.on ? x.tier.toLowerCase() : 'off')}>{x.tier}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <section className="apl-sec" aria-labelledby="apl-reqs">
-          <div className="apl-gh">
-            <h2 id="apl-reqs">
-              Requests {reqs.length > 0 && <span className="apl-n">{reqs.length}</span>}
-            </h2>
-          </div>
-          {reqs.length ? (
-            <ul className="apl-list">
-              {reqs.map((r) => (
-                <li key={r.id} className="apl-row req">
-                  <div className="apl-main">
-                    <span className="apl-ic" style={{ background: r.c }} aria-hidden="true">
-                      {r.id}
-                    </span>
-                    <span className="apl-tx">
-                      <b className="apl-nm">{r.n}</b>
-                      <span className="apl-ln">Requested by {r.by}</span>
-                    </span>
-                  </div>
-                  <div className="apl-acts">
-                    <button type="button" className="btn sm apl-ghost" onClick={() => decide(r.id, false)}>
-                      Decline
-                    </button>
-                    <button type="button" className="btn sm pri" onClick={() => decide(r.id, true)}>
-                      Approve
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+      <AppsTabs active={view} reqs={reqs.length} onPick={setView} />
+      <div className="pg dk apl">
+        <div className="dk-col">
+          {view === 'installed' ? (
+            backendOn ? (
+              <LiveApps filter={needle} />
+            ) : (
+              <section className="gl" aria-labelledby="apl-installed">
+                <h2 className="gl-lbl" id="apl-installed">
+                  Installed <span className="gl-n">{apps.length}</span>
+                </h2>
+                {shownApps.length ? (
+                  <ul className="gl-card">
+                    {shownApps.map((x) => (
+                      <li key={x.id} className={'gl-row ap-row' + (x.id === s.app && ui.paneOpen ? ' sel' : '') + (x.on ? '' : ' dim')}>
+                        <button
+                          type="button"
+                          className="ap-main"
+                          aria-pressed={x.id === s.app && ui.paneOpen}
+                          onClick={() => {
+                            update((d) => {
+                              d.app = x.id;
+                            });
+                            setUI({ paneOpen: true });
+                          }}
+                        >
+                          <span className="ap-logo" style={x.on ? { background: x.c } : undefined} aria-hidden="true">
+                            {x.id}
+                          </span>
+                          <span className="gl-tx">
+                            <b>{x.n}</b>
+                            <small>{x.d}</small>
+                          </span>
+                          <span className="ap-meta hide-m">
+                            {x.to} · <span className={'apl-tier ' + (x.on ? x.tier.toLowerCase() : 'off')}>{x.tier}</span>
+                          </span>
+                          <span className={'ap-st' + (x.on ? ' on' : '')}>{x.on ? 'On' : 'Off'}</span>
+                          <Ic n="chevron" size={14} className="gl-chev" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="gl-empty">No installed apps match “{q.trim()}”.</p>
+                )}
+              </section>
+            )
           ) : (
-            <p className="apl-empty">No requests to review.</p>
+            <section className="gl" aria-labelledby="apl-reqs">
+              <h2 className="gl-lbl" id="apl-reqs">
+                Requests {reqs.length > 0 && <span className="gl-n">{reqs.length}</span>}
+              </h2>
+              {shownReqs.length ? (
+                <ul className="gl-card">
+                  {shownReqs.map((r) => (
+                    <li key={r.id} className="gl-row ap-row req">
+                      <span className="ap-logo" style={{ background: r.c }} aria-hidden="true">
+                        {r.id}
+                      </span>
+                      <span className="gl-tx">
+                        <b>{r.n}</b>
+                        <small>Requested by {r.by}</small>
+                      </span>
+                      <span className="ap-acts">
+                        <button type="button" className="btn sm ghost" onClick={() => decide(r.id, false)}>
+                          Decline
+                        </button>
+                        <button type="button" className="btn sm pri" onClick={() => decide(r.id, true)}>
+                          Approve
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="gl-empty">{needle && reqs.length ? 'No requests match “' + q.trim() + '”.' : 'No requests to review.'}</p>
+              )}
+            </section>
           )}
-        </section>
-        <p className="apl-note" role="note">
-          <span className="apl-note-ic" aria-hidden="true">
-            <Ic n="shield" size={16} />
-          </span>
-          <span>
-            Apps can't be given access to client spaces. Anything automatic that reaches a client is listed in <b>What reaches clients</b>.
-          </span>
-        </p>
+          <div className="gl" role="note">
+            <div className="gl-card">
+              <div className="gl-row">
+                <Tile n="shield" t="green" />
+                <span className="gl-tx">
+                  <b>Apps can’t reach client spaces</b>
+                  <small>
+                    Anything automatic that reaches a client is listed in <b>What reaches clients</b>.
+                  </small>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </Shell>
+  );
+}
+
+/** Installed · Requests · AI agents: the segmented tabs under the Apps and AI agents headers. */
+function AppsTabs({ active, reqs, onPick }: { active: 'installed' | 'requests' | 'agents'; reqs?: number; onPick?: (v: 'installed' | 'requests') => void }) {
+  const tab = (k: 'installed' | 'requests', label: ReactNode) =>
+    onPick ? (
+      <button type="button" aria-pressed={active === k} className={active === k ? 'on' : undefined} onClick={() => onPick(k)}>
+        {label}
+      </button>
+    ) : (
+      <Link href={ROUTES.apps + (k === 'requests' ? '#requests' : '')}>{label}</Link>
+    );
+  return (
+    <div className="dk-bar">
+      <nav className="dseg dtabs" aria-label="Apps">
+        {tab('installed', 'Installed')}
+        {tab(
+          'requests',
+          <>
+            Requests{!!reqs && <span className="dseg-n">{reqs}</span>}
+          </>,
+        )}
+        <Link href={ROUTES.agents} className={active === 'agents' ? 'on' : undefined} aria-current={active === 'agents' ? 'page' : undefined}>
+          <Ic n="ai" size={13} /> AI agents
+        </Link>
+      </nav>
+    </div>
   );
 }
 

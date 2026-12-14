@@ -12,6 +12,7 @@ export const ROUTES = {
   channels: '/channels',
   dms: '/dms',
   people: '/people',
+  files: '/files',
   clients: '/clients',
   meetings: '/meetings',
   invite: '/invite',

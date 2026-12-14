@@ -74,3 +74,32 @@ export const setEnterSends = (on: boolean) => write(ENTER, on ? '1' : '0');
 /** Whether pictures in messages show as previews (otherwise as file cards). */
 export const showPreviews = () => read(PREVIEWS, '1') === '1';
 export const setShowPreviews = (on: boolean) => write(PREVIEWS, on ? '1' : '0');
+
+// Display (this device): message text size and density. Applied to <html> as data attributes the CSS reads.
+const MSGSIZE = 'seek:msgSize';
+const DENSITY = 'seek:density';
+export type MsgSize = 's' | 'm' | 'l';
+export type Density = 'comfy' | 'compact';
+export const msgSize = (): MsgSize => {
+  const v = read(MSGSIZE, 'm');
+  return v === 's' || v === 'l' ? v : 'm';
+};
+export const density = (): Density => (read(DENSITY, 'comfy') === 'compact' ? 'compact' : 'comfy');
+/** Puts this device's display settings on the page (on load, and after each change). */
+export function applyDisplay() {
+  if (typeof document === 'undefined') return;
+  const h = document.documentElement;
+  const sz = msgSize();
+  if (sz === 'm') h.removeAttribute('data-msgsize');
+  else h.setAttribute('data-msgsize', sz);
+  if (density() === 'compact') h.setAttribute('data-density', 'compact');
+  else h.removeAttribute('data-density');
+}
+export const setMsgSize = (v: MsgSize) => {
+  write(MSGSIZE, v);
+  applyDisplay();
+};
+export const setDensity = (v: Density) => {
+  write(DENSITY, v);
+  applyDisplay();
+};

@@ -4,8 +4,8 @@ import { testEmail } from '@/lib/seek/push';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { backendOn, removeAvatar, saveProfile, signInMethods, signOut, signOutOthers, uploadAvatar } from '@/lib/seek/backend';
-import { PEOPLE } from '@/lib/seek/data';
-import { enterSends, setEnterSends, setShowPreviews, showPreviews } from '@/lib/seek/prefs';
+import { PEOPLE, THEMES, type Mode } from '@/lib/seek/data';
+import { density, enterSends, msgSize, setDensity, setEnterSends, setMsgSize, setShowPreviews, showPreviews, type Density, type MsgSize } from '@/lib/seek/prefs';
 import { ROUTES } from '@/lib/seek/routes';
 import { setMe, useSeek } from '@/lib/seek/store';
 import { ConfirmDialog } from '../Dialogs';
@@ -14,8 +14,8 @@ import { AlsoNotify, ChannelExceptions, DesktopBanners, DevicePush, Keywords, Re
 import { usePopovers } from '../Popovers';
 import { ClientRail, MainHeader, Shell } from '../Shell';
 import { SoundSettings } from '../SoundSettings';
-import { Avatar, ModeSeg, Switch } from '../ui';
-import { Ic } from '../icons';
+import { Avatar, Seg, Switch, Tile, type TileTint } from '../ui';
+import { Ic, StatusMark, type IconKey } from '../icons';
 
 /**
  * Account settings: everything about you that isn't in the quick profile panel, laid out like a desktop app's
@@ -32,7 +32,14 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-/** A group of settings with an optional heading, in a bordered box. */
+/** The section list's groups, as in a desktop app's preferences sidebar. */
+const NAV_GROUPS: [string, Tab[]][] = [
+  ['Account', ['profile']],
+  ['Preferences', ['notifications', 'messages', 'appearance', 'region']],
+  ['Privacy & security', ['security']],
+];
+
+/** A group of settings (macOS-style inset grouped list): a small label, then a rounded card of rows. */
 function Group({ title, desc, children, pad }: { title?: string; desc?: React.ReactNode; children: React.ReactNode; pad?: boolean }) {
   return (
     <section className="sgrp">
@@ -47,10 +54,11 @@ function Group({ title, desc, children, pad }: { title?: string; desc?: React.Re
   );
 }
 
-/** One setting: label and helper on the left, the control on the right (stacked on narrow screens). */
-function Row({ label, hint, htmlFor, children, wide }: { label: React.ReactNode; hint?: React.ReactNode; htmlFor?: string; children?: React.ReactNode; wide?: boolean }) {
+/** One setting: icon tile, label and helper on the left, the control on the right (stacked on narrow screens). */
+function Row({ label, hint, htmlFor, children, wide, icon, tint }: { label: React.ReactNode; hint?: React.ReactNode; htmlFor?: string; children?: React.ReactNode; wide?: boolean; icon?: IconKey; tint?: TileTint }) {
   return (
     <div className={'srow' + (wide ? ' wide' : '')}>
+      {icon && <Tile n={icon} t={tint} />}
       <div className="srow-l">
         {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <b>{label}</b>}
         {hint && <small>{hint}</small>}
@@ -74,6 +82,7 @@ export function AccountPage() {
   useEffect(() => {
     document.querySelector('.set-nav [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     document.querySelector('.setpg')?.scrollTo({ top: 0 });
+    document.querySelector('.set-main')?.scrollTo({ top: 0 });
   }, [tab]);
   // arrow keys move between sections, as in any tab list
   const onKey = (e: React.KeyboardEvent) => {
@@ -87,32 +96,59 @@ export function AccountPage() {
   };
   return (
     <Shell active="account" side={null} wide rail={s.session === 'client' ? <ClientRail /> : undefined}>
-      <MainHeader title="Account settings" sub={'Signed in as ' + s.me.email} />
+      <MainHeader
+        className="dkh"
+        title={
+          <span className="mtl">
+            <Ic n="settings" size={16} />
+            Account settings
+          </span>
+        }
+        sub={cur[1]}
+      />
       <div className="pg setpg">
         <div className="set">
-          <nav className="set-nav" role="tablist" aria-label="Account settings" aria-orientation="vertical" onKeyDown={onKey}>
-            {TABS.map(([k, l, , icon]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                id={'at-' + k}
-                aria-selected={tab === k}
-                aria-controls="acct-panel"
-                tabIndex={tab === k ? 0 : -1}
-                className={tab === k ? 'on' : ''}
-                onClick={() => go(k)}
-              >
-                <Ic n={icon} size={16} />
-                <span>{l}</span>
-              </button>
-            ))}
-          </nav>
-          <div className="set-main acct" role="tabpanel" id="acct-panel" aria-labelledby={'at-' + tab}>
-            <header className="set-hd">
-              <h2>{cur[1]}</h2>
-              <p>{cur[2]}</p>
-            </header>
+          <aside className="set-side">
+            <div className="set-me">
+              <Avatar k="AH" size={32} />
+              <span>
+                <b>{s.me.name}</b>
+                <small>{s.me.email}</small>
+              </span>
+            </div>
+            <nav className="set-nav" role="tablist" aria-label="Account settings" aria-orientation="vertical" onKeyDown={onKey}>
+              {NAV_GROUPS.map(([g, keys]) => (
+                <div key={g} className="set-ng" role="presentation">
+                  <span className="set-glbl" aria-hidden="true">
+                    {g}
+                  </span>
+                  {keys.map((k) => {
+                    const [, l, , icon] = TABS.find((t) => t[0] === k)!;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        role="tab"
+                        id={'at-' + k}
+                        aria-selected={tab === k}
+                        aria-controls="acct-panel"
+                        tabIndex={tab === k ? 0 : -1}
+                        className={tab === k ? 'on' : ''}
+                        onClick={() => go(k)}
+                      >
+                        <Ic n={icon} size={16} />
+                        <span>{l}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </nav>
+          </aside>
+          <div className="set-main acct" role="tabpanel" id="acct-panel" aria-labelledby={'at-' + tab} aria-describedby="acct-desc">
+            <p className="set-desc" id="acct-desc">
+              {cur[2]}
+            </p>
             {tab === 'profile' && <ProfileTab />}
             {tab === 'notifications' && <NotificationsTab />}
             {tab === 'messages' && <MessagesTab />}
@@ -186,9 +222,14 @@ function ProfileTab() {
     <>
       <Group>
         <div className="srow sphoto">
-          <Avatar k="AH" size={64} />
+          <Avatar k="AH" size={72} />
           <div className="srow-l">
             <b>{s.me.name}</b>
+            {s.me.title && <span className="sp-title">{s.me.title}</span>}
+            <span className="sp-st">
+              <StatusMark k={s.status.k} />
+              {s.status.t}
+            </span>
             <small>Profile photo · {backendOn ? 'PNG, JPG or WebP, up to 5 MB.' : 'Photos need a signed-in account.'}</small>
           </div>
           {backendOn && (
@@ -216,16 +257,16 @@ function ProfileTab() {
         </div>
       </Group>
       <Group title="About you" desc="Shown on your profile card and next to your messages.">
-        <Row label="Display name" htmlFor="ac-n">
+        <Row label="Display name" htmlFor="ac-n" icon="user" tint="blue">
           <input className="inp" id="ac-n" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         </Row>
-        <Row label="Title" htmlFor="ac-t">
+        <Row label="Title" htmlFor="ac-t" icon="bookmark" tint="v">
           <input className="inp" id="ac-t" maxLength={80} placeholder="e.g. Account lead" value={title} onChange={(e) => setTitle(e.target.value)} />
         </Row>
-        <Row label="Pronouns" htmlFor="ac-p">
+        <Row label="Pronouns" htmlFor="ac-p" icon="smile" tint="pink">
           <input className="inp" id="ac-p" maxLength={30} placeholder="e.g. she/her" value={pronouns} onChange={(e) => setPronouns(e.target.value)} />
         </Row>
-        <Row label="Working hours" htmlFor="ac-h" hint="Shown to teammates, so they know when you'll reply.">
+        <Row label="Working hours" htmlFor="ac-h" hint="Shown to teammates, so they know when you'll reply." icon="clock" tint="green">
           <input className="inp" id="ac-h" maxLength={40} value={hours} onChange={(e) => setHours(e.target.value)} />
         </Row>
       </Group>
@@ -293,6 +334,8 @@ function NotificationsTab() {
         <Row
           label="Email me about notifications"
           htmlFor="ac-e"
+          icon="mail"
+          tint="blue"
           hint={<>Sent to {s.me.email}, only for direct messages, mentions, replies and client messages you haven’t read. Several at once come as one email. Paused and outside your schedule: no email.</>}
         >
           <select id="ac-e" className="inp" value={email} onChange={(e) => void saveEmail(e.target.value as typeof email)}>
@@ -303,7 +346,7 @@ function NotificationsTab() {
         </Row>
         <ReplyReminders />
         {backendOn && (
-          <Row label="Test email" hint="Check that emails reach your inbox.">
+          <Row label="Test email" hint="Check that emails reach your inbox." icon="send" tint="grey">
             <button
               type="button"
               className="btn sm"
@@ -332,7 +375,23 @@ function MessagesTab() {
   }, []);
   return (
     <Group title="On this device">
-      <Row label="When I press Enter" htmlFor="ac-enter" hint="In the message box.">
+      <Row
+        label="When I press Enter"
+        htmlFor="ac-enter"
+        icon="keyboard"
+        tint="grey"
+        hint={
+          enter ? (
+            <>
+              <kbd>Shift</kbd> + <kbd>Enter</kbd> starts a new line
+            </>
+          ) : (
+            <>
+              <kbd>Ctrl/⌘</kbd> + <kbd>Enter</kbd> sends
+            </>
+          )
+        }
+      >
         <select
           id="ac-enter"
           className="inp"
@@ -348,7 +407,7 @@ function MessagesTab() {
           <option value="line">Start a new line (Ctrl/⌘ + Enter sends)</option>
         </select>
       </Row>
-      <Row label="Show picture previews" hint="Off: pictures show as file cards you click to open.">
+      <Row label="Show picture previews" hint="Off: pictures show as file cards you click to open." icon="image" tint="teal">
         <Switch
           on={prev}
           label="Show picture previews"
@@ -363,19 +422,130 @@ function MessagesTab() {
   );
 }
 
-function AppearanceTab() {
-  const pop = usePopovers();
+/** A tiny drawing of the app window in light or dark (half of each for System). */
+function MiniWindow({ mode }: { mode: Mode }) {
   return (
-    <Group>
-      <Row label="Light or dark" hint="System follows your computer's setting.">
-        <ModeSeg />
-      </Row>
-      <Row label="Theme & branding" hint="Sidebar, background and accent colours. Saved to your account, so they follow you to other devices.">
-        <button type="button" className="btn sm" onClick={(e) => pop.toggleTheme(e.currentTarget)}>
-          <Ic n="palette" size={14} /> Change colours
-        </button>
-      </Row>
-    </Group>
+    <span className={'thm-win ' + mode} aria-hidden="true">
+      <span className="thm-bar">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="thm-body">
+        <span className="thm-side" />
+        <span className="thm-main">
+          <i />
+          <i />
+          <i className="acc" />
+        </span>
+      </span>
+    </span>
+  );
+}
+
+const MODES: [Mode, string][] = [
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+  ['system', 'System'],
+];
+
+function AppearanceTab() {
+  const { s, update, toast } = useSeek();
+  const pop = usePopovers();
+  const [size, setSize] = useState<MsgSize>('m');
+  const [dens, setDens] = useState<Density>('comfy');
+  useEffect(() => {
+    setSize(msgSize());
+    setDens(density());
+  }, []);
+  const setMode = (k: Mode) => {
+    update((d) => {
+      d.mode = k;
+    });
+    toast(k === 'system' ? 'Appearance follows your device' : k === 'dark' ? 'Dark mode on' : 'Light mode on');
+  };
+  // the theme picker is a radio group: arrow keys move between Light, Dark and System
+  const modeKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = Math.max(0, MODES.findIndex((m) => m[0] === s.mode));
+    const next = MODES[(i + step + MODES.length) % MODES.length][0];
+    setMode(next);
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-m="${next}"]`)?.focus();
+  };
+  return (
+    <>
+      <Group title="Theme">
+        <div className="thm-pick" role="radiogroup" aria-label="Appearance" onKeyDown={modeKeys}>
+          {MODES.map(([k, l]) => (
+            <button key={k} type="button" role="radio" data-m={k} aria-checked={s.mode === k} tabIndex={s.mode === k ? 0 : -1} className={'thm' + (s.mode === k ? ' on' : '')} onClick={() => s.mode !== k && setMode(k)}>
+              <MiniWindow mode={k} />
+              <span className="thm-l">{l}</span>
+            </button>
+          ))}
+        </div>
+      </Group>
+      <Group title="Colours" desc="Saved to your account, so they follow you to other devices.">
+        <Row label="Accent colour" hint="Buttons, highlights and links." icon="palette" tint="v">
+          <div className="sw-acc" role="radiogroup" aria-label="Accent colour">
+            {THEMES.acc.map(([n, h]) => (
+              <button
+                key={h}
+                type="button"
+                role="radio"
+                aria-checked={s.theme.acc === h}
+                aria-label={n}
+                title={n}
+                className={s.theme.acc === h ? 'on' : undefined}
+                style={{ background: h }}
+                onClick={() =>
+                  update((d) => {
+                    d.theme = { ...d.theme, acc: h };
+                  })
+                }
+              />
+            ))}
+          </div>
+        </Row>
+        <Row label="Theme & branding" hint="Sidebar and page colours, or your own." icon="system" tint="pink">
+          <button type="button" className="btn sm" onClick={(e) => pop.toggleTheme(e.currentTarget)}>
+            Customise…
+          </button>
+        </Row>
+      </Group>
+      <Group title="Messages on this device">
+        <Row label="Text size" hint="Messages and the message box." icon="type" tint="blue">
+          <Seg<MsgSize>
+            label="Text size"
+            value={size}
+            options={[
+              ['s', 'Small'],
+              ['m', 'Default'],
+              ['l', 'Large'],
+            ]}
+            onPick={(v) => {
+              setSize(v);
+              setMsgSize(v);
+            }}
+          />
+        </Row>
+        <Row label="Density" hint="Compact fits more messages on screen." icon="list" tint="grey">
+          <Seg<Density>
+            label="Density"
+            value={dens}
+            options={[
+              ['comfy', 'Comfortable'],
+              ['compact', 'Compact'],
+            ]}
+            onPick={(v) => {
+              setDens(v);
+              setDensity(v);
+            }}
+          />
+        </Row>
+      </Group>
+    </>
   );
 }
 
@@ -413,7 +583,7 @@ function RegionTab() {
   })();
   return (
     <Group>
-      <Row label="Time zone" htmlFor="ac-tz" hint={(time ? 'It’s ' + time + ' for you. ' : '') + 'Teammates see your local time, and reminders and scheduled messages use it.'}>
+      <Row icon="globe" tint="blue" label="Time zone" htmlFor="ac-tz" hint={(time ? 'It’s ' + time + ' for you. ' : '') + 'Teammates see your local time, and reminders and scheduled messages use it.'}>
         {all.length ? (
           <select id="ac-tz" className="inp" value={tz} onChange={(e) => void save(e.target.value)}>
             {all.map((z) => (
@@ -427,7 +597,7 @@ function RegionTab() {
         )}
       </Row>
       {here && here !== tz && (
-        <Row label="This computer's time zone" hint={here.replace(/_/g, ' ')}>
+        <Row icon="monitor" tint="grey" label="This computer's time zone" hint={here.replace(/_/g, ' ')}>
           <button type="button" className="btn sm" onClick={() => void save(here)}>
             Use it
           </button>
@@ -456,25 +626,25 @@ function SecurityTab() {
   return (
     <>
       <Group title="Sign-in">
-        <Row label="Email">
+        <Row label="Email" icon="mail" tint="blue">
           <span className="sval">{s.me.email}</span>
         </Row>
-        <Row label="Signs in with">
+        <Row label="Signs in with" icon="shield" tint="green">
           <span className="sval">{backendOn ? (methods ? methods.join(' or ') || 'Email code' : '…') : 'Email code'}</span>
         </Row>
-        <Row label="Password" hint="Seek emails you a 6-digit code, so there's no password to steal.">
+        <Row label="Password" icon="lock" tint="grey" hint="Seek emails you a 6-digit code, so there's no password to steal.">
           <span className="sval">None</span>
         </Row>
       </Group>
       <Group title="Devices" desc="Lost a laptop or used a shared computer? Sign out everywhere except here.">
         {backendOn && (
-          <Row label="Other devices" hint="Every other browser and app will need a new email code.">
+          <Row label="Other devices" icon="monitor" tint="amber" hint="Every other browser and app will need a new email code.">
             <button type="button" className="btn sm" onClick={() => setConfirm('others')}>
               Sign out of other devices
             </button>
           </Row>
         )}
-        <Row label="This device" hint="Sign out of Seek here.">
+        <Row label="This device" icon="back" tint="red" hint="Sign out of Seek here.">
           <button type="button" className="btn sm danger" onClick={() => void out()}>
             Sign out
           </button>

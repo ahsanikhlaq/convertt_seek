@@ -3,6 +3,7 @@
 import { backendOn, saveStatus } from '@/lib/seek/backend';
 import { isPaused, PAUSE_FOR, untilLabel } from '@/lib/seek/prefs';
 import { useSeek } from '@/lib/seek/store';
+import { Tile } from './ui';
 
 const HINT = 'No sounds or desktop alerts while paused; everything still shows under the bell. They come back on by themselves.';
 
@@ -41,6 +42,7 @@ export function PauseSelect({ id = 'pause', variant = 'field' }: { id?: string; 
   if (variant === 'row')
     return (
       <div className="srow">
+        <Tile n="pause" t="amber" />
         <div className="srow-l">
           <label htmlFor={id}>Pause notifications</label>
           <small>{HINT}</small>

@@ -52,6 +52,7 @@ export function installCommands(): () => void {
     ['Go to', 'decisions', 'Open the decision log', go('/decisions')],
     ['Go to', 'meetings', 'Open meetings', go('/meetings')],
     ['Go to', 'people', 'Open the people directory', go('/people')],
+    ['Go to', 'files', 'Open files shared with you', go('/files')],
     ['Text', 'shrug', 'Add ¯\\_(ツ)_/¯ to your message', () => ({ text: '¯\\_(ツ)_/¯' })],
   ];
 

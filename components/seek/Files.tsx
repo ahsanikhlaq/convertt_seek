@@ -35,7 +35,7 @@ export function useOpenFile() {
   };
 }
 
-function Thumb({ f }: { f: FileRef }) {
+export function Thumb({ f }: { f: FileRef }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;

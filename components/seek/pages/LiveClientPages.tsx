@@ -11,7 +11,7 @@ import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
 import { Composer, ConvStart, Feed, type FeedRef } from '../Messages';
 import { ClientRail, MainHeader, Pane, Shell, Sidebar } from '../Shell';
-import { Avatar, OrgMark, SeenText } from '../ui';
+import { Avatar, OrgMark, SeenText, Tile } from '../ui';
 import { ReplyReminders } from '../NotifySettings';
 import { ClientStatus, useSpaceCalls, WaitingBanner, WaitingForYou } from '../ClientHome';
 import { ApprovalsTab, type Approver } from '../Approvals';
@@ -1177,11 +1177,16 @@ function ClientPortal({ live }: { live: LiveClients }) {
     );
   } else if (tab === 'settings') {
     body = (
-      <div className="pg csset">
+      <div className="pg csset dk">
         <ClientSettings agency={agency} />
-        <div className="card" style={{ maxWidth: 560 }}>
-          <SoundSettings />
-        </div>
+        <section className="sgrp">
+          <header>
+            <h3>Sound</h3>
+          </header>
+          <div className="sbox pad">
+            <SoundSettings bare />
+          </div>
+        </section>
       </div>
     );
   } else if (tab === 'pins') {
@@ -1389,29 +1394,55 @@ function ClientSettings({ agency }: { agency: string }) {
   const [notify, setNotify] = useState<'instant' | 'daily' | 'off'>(s.me.notifyEmail ?? 'instant');
   const [busy, setBusy] = useState(false);
   return (
-    <div className="card" style={{ maxWidth: 560 }}>
-      <div className="ct">
-        <b>Your details</b>
+    <>
+    <section className="sgrp">
+      <header>
+        <h3>Your details</h3>
+      </header>
+      <div className="sbox">
+        <div className="srow">
+          <Tile n="user" t="blue" />
+          <div className="srow-l">
+            <label htmlFor="cs-n">Your name</label>
+          </div>
+          <div className="srow-c">
+            <input id="cs-n" className="inp" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+          </div>
+        </div>
+        <div className="srow">
+          <Tile n="bookmark" t="v" />
+          <div className="srow-l">
+            <label htmlFor="cs-t">Your role</label>
+          </div>
+          <div className="srow-c">
+            <input id="cs-t" className="inp" value={title} maxLength={60} placeholder="e.g. Marketing lead" onChange={(e) => setTitle(e.target.value)} />
+          </div>
+        </div>
       </div>
-      <div className="fld">
-        <label htmlFor="cs-n">Your name</label>
-        <input id="cs-n" className="inp" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+    </section>
+    <section className="sgrp">
+      <header>
+        <h3>Email</h3>
+      </header>
+      <div className="sbox">
+        <div className="srow">
+          <Tile n="mail" t="blue" />
+          <div className="srow-l">
+            <label htmlFor="cs-e">Email me about replies, approvals and calls</label>
+            <small>You always see updates here and under the bell too.</small>
+          </div>
+          <div className="srow-c">
+            <select id="cs-e" className="inp" value={notify} onChange={(e) => setNotify(e.target.value as typeof notify)}>
+              <option value="instant">As they happen</option>
+              <option value="daily">Once a day (summary)</option>
+              <option value="off">Never (I’ll check Seek)</option>
+            </select>
+          </div>
+        </div>
+        <ReplyReminders />
       </div>
-      <div className="fld">
-        <label htmlFor="cs-t">Your role</label>
-        <input id="cs-t" className="inp" value={title} maxLength={60} placeholder="e.g. Marketing lead" onChange={(e) => setTitle(e.target.value)} />
-      </div>
-      <div className="fld">
-        <label htmlFor="cs-e">Email me about replies, approvals and calls</label>
-        <select id="cs-e" className="inp" value={notify} onChange={(e) => setNotify(e.target.value as typeof notify)}>
-          <option value="instant">As they happen</option>
-          <option value="daily">Once a day (summary)</option>
-          <option value="off">Never (I’ll check Seek)</option>
-        </select>
-        <em>You always see updates here and under the bell too.</em>
-      </div>
-      <ReplyReminders variant="field" />
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    </section>
+      <div className="cs-setbar">
         <button
           type="button"
           className="btn pri"
@@ -1439,7 +1470,7 @@ function ClientSettings({ agency }: { agency: string }) {
           Sign out
         </button>
       </div>
-    </div>
+    </>
   );
 }
 

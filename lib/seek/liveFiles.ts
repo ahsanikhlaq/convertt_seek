@@ -139,3 +139,51 @@ export async function dmFiles(other: string): Promise<SharedFile[] | null> {
   type R = { id: number; user_id: string; files: FileRef[]; created_at: string };
   return ((data ?? []) as R[]).flatMap((r) => r.files.map((f) => ({ ...f, messageId: r.id, by: r.user_id, at: r.created_at, lane: null })));
 }
+
+/** Where a file was shared, for the Files screen. */
+export type FilePlace = { kind: 'channel' | 'dm' | 'space'; /** channel name, client space name, or '' for a DM */ name: string; lane: 'client' | 'team' | null; /** DM: the people in it */ dmWith?: string[] };
+export type WorkspaceFile = SharedFile & { place: FilePlace };
+
+/**
+ * Every file you can see in a workspace (channels, your DMs and the client spaces you're in), newest first. Row-level
+ * security decides what comes back: a DM you're not in, or Team notes for a client, never do. `space` limits it to one
+ * client space (a client's own view).
+ */
+export async function workspaceFiles(ws: string, space?: string): Promise<WorkspaceFile[] | null> {
+  let q = sb()
+    .from('messages')
+    .select('id, user_id, files, created_at, channel_id, dm_id, space_id, lane, channels ( name ), client_spaces ( name )')
+    .eq('workspace_id', ws)
+    .neq('files', '[]');
+  if (space) q = q.eq('space_id', space);
+  const { data, error } = await q.order('created_at', { ascending: false }).limit(200);
+  if (error) return null;
+  type R = {
+    id: number;
+    user_id: string;
+    files: FileRef[];
+    created_at: string;
+    channel_id: string | null;
+    dm_id: string | null;
+    space_id: string | null;
+    lane: 'client' | 'team' | null;
+    channels: { name: string } | null;
+    client_spaces: { name: string } | null;
+  };
+  const rows = (data ?? []) as unknown as R[];
+  // who is in each DM (one query for all of them)
+  const dmIds = [...new Set(rows.map((r) => r.dm_id).filter((x): x is string => !!x))];
+  const members = new Map<string, string[]>();
+  if (dmIds.length) {
+    const { data: m } = await sb().from('dm_members').select('thread_id, user_id').in('thread_id', dmIds);
+    for (const r of (m ?? []) as { thread_id: string; user_id: string }[]) members.set(r.thread_id, [...(members.get(r.thread_id) ?? []), r.user_id]);
+  }
+  return rows.flatMap((r) => {
+    const place: FilePlace = r.channel_id
+      ? { kind: 'channel', name: r.channels?.name ?? 'channel', lane: null }
+      : r.dm_id
+        ? { kind: 'dm', name: '', lane: null, dmWith: members.get(r.dm_id) ?? [] }
+        : { kind: 'space', name: r.client_spaces?.name ?? 'Client space', lane: r.lane };
+    return (Array.isArray(r.files) ? r.files : []).map((f) => ({ ...f, messageId: r.id, by: r.user_id, at: r.created_at, lane: r.lane, place }));
+  });
+}

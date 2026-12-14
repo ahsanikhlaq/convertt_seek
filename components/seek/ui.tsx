@@ -69,6 +69,7 @@ const ICONS = {
     </>
   ),
   ai: <path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
+  fl: <path d="m21 11.5-8.6 8.6a5.6 5.6 0 0 1-7.9-7.9l8.6-8.6a3.7 3.7 0 0 1 5.3 5.3l-8.6 8.6a1.9 1.9 0 0 1-2.6-2.6l7.9-7.9" />,
 };
 export type IconName = keyof typeof ICONS;
 
@@ -218,5 +219,39 @@ export function ComingSoon({ className = '' }: { className?: string }) {
     <span className={'tag soon ' + className} title="Coming soon">
       Coming soon
     </span>
+  );
+}
+
+/** Colours for the small icon tiles of the grouped settings lists (macOS-style: a tint per kind of setting). */
+export type TileTint = 'v' | 'blue' | 'green' | 'amber' | 'red' | 'grey' | 'teal' | 'pink';
+
+/** A 28px rounded icon tile at the start of a grouped-list row. */
+export function Tile({ n, t = 'v', size = 15 }: { n: IconKey; t?: TileTint; size?: number }) {
+  return (
+    <span className={'gl-ic t-' + t} aria-hidden="true">
+      <Ic n={n} size={size} />
+    </span>
+  );
+}
+
+/** A segmented control (a radio group: arrow keys move between options). */
+export function Seg<T extends string>({ value, options, onPick, label, disabled }: { value: T; options: [T, React.ReactNode][]; onPick: (v: T) => void; label: string; disabled?: boolean }) {
+  const keys = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d || disabled) return;
+    e.preventDefault();
+    const i = Math.max(0, options.findIndex((o) => o[0] === value));
+    const next = options[(i + d + options.length) % options.length][0];
+    onPick(next);
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-v="${next}"]`)?.focus();
+  };
+  return (
+    <div className="dseg" role="radiogroup" aria-label={label} onKeyDown={keys}>
+      {options.map(([k, l]) => (
+        <button key={k} type="button" role="radio" data-v={k} aria-checked={value === k} tabIndex={value === k ? 0 : -1} className={value === k ? 'on' : undefined} disabled={disabled} onClick={() => value !== k && onPick(k)}>
+          {l}
+        </button>
+      ))}
+    </div>
   );
 }

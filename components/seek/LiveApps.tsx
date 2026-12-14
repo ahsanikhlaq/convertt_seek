@@ -43,11 +43,11 @@ function AppCard(p: {
 }) {
   const st = p.soon ? null : p.st;
   return (
-    <div className={'lapp' + (st?.connected ? ' on' : '')}>
+    <div className={'gl-row lapp' + (st?.connected ? ' on' : '')}>
       <span className="lapp-ic" aria-hidden="true">
         {p.icon}
       </span>
-      <div className="lapp-t">
+      <div className="gl-tx lapp-t">
         <b>
           {p.name}
           {p.soon && <ComingSoon />}
@@ -82,7 +82,7 @@ function AppCard(p: {
 }
 
 /** Apps you can connect (backend mode): Google Calendar & Meet, and Zoom, per person. */
-export function LiveApps() {
+export function LiveApps({ filter = '' }: { /** search text: only apps whose name or description match */ filter?: string } = {}) {
   const { toast } = useSeek();
   const [ask, confirmDialog] = useConfirm();
   // shown at once from what this device last saw, then refreshed from the server
@@ -179,6 +179,8 @@ export function LiveApps() {
     if (e) toast(e);
   };
 
+  const show = (k: 'google' | 'zoom') => !filter || (k === 'google' ? 'google calendar meet' : 'zoom meetings').includes(filter.toLowerCase());
+
   const disconnect = async (title: string, fn: () => Promise<string | null>, status: (fresh: boolean) => Promise<Status | null>, set: (st: Status) => void) => {
     if (!(await ask({ title: `Disconnect ${title}?`, body: 'Meetings already scheduled keep their links. You can connect again at any time.', confirm: 'Disconnect', danger: true }))) return;
     setBusy(true);
@@ -198,13 +200,13 @@ export function LiveApps() {
 
   return (
     <>
-      <div className="intro">
-        <div>
-          <h2>Connected apps</h2>
-          <p>Connect the tools your team already uses. Each person connects their own account.</p>
-        </div>
-      </div>
-      <div className="lapps">
+      <section className="gl" aria-labelledby="lapps-h">
+      <h2 className="gl-lbl" id="lapps-h">
+        Connected apps
+      </h2>
+      {!show('google') && !show('zoom') && <p className="gl-empty">No apps match “{filter}”.</p>}
+      <div className="gl-card lapps" hidden={!show('google') && !show('zoom')}>
+        {show('google') && (
         <AppCard
           name="Google Calendar & Meet"
           icon={GOOGLE_ICON}
@@ -215,6 +217,8 @@ export function LiveApps() {
           onConnect={() => void connect(connectGoogle)}
           onDisconnect={() => void disconnect('Google', disconnectGoogle, googleStatus, setG)}
         />
+        )}
+        {show('zoom') && (
         <AppCard
           name="Zoom"
           icon={ZOOM_ICON}
@@ -226,7 +230,10 @@ export function LiveApps() {
           onDisconnect={() => void disconnect('Zoom', disconnectZoom, zoomStatus, setZ)}
           soon={FEATURES.zoom ? undefined : () => toast(SOON_TOAST.zoom)}
         />
+        )}
       </div>
+      <p className="gl-foot">Each person connects their own account.</p>
+      </section>
       {confirmDialog}
     </>
   );

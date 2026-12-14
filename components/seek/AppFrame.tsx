@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { applyDisplay } from '@/lib/seek/prefs';
 import { PEOPLE, STATUSES, WORKSPACES, type PersonKey } from '@/lib/seek/data';
 import { now } from '@/lib/seek/format';
 import { googleSignOut } from '@/lib/seek/google';
@@ -93,6 +94,8 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (target) router.replace(target);
   }, [target, router]);
+  // this device's display settings (message text size, density), from Account settings → Appearance
+  useEffect(() => applyDisplay(), []);
 
   // prototype links (`#client`, `#schedule`, …) and its review page (`seekGo`) open the matching screen
   useEffect(() => {
@@ -337,6 +340,7 @@ function Palette() {
       // screens of the app (sign-in, sign-up and workspace setup are not places you jump to)
       { label: 'Schedule a call', group: 'Go to', go: to('meetings', requestSchedule) },
       { label: 'People directory', group: 'Go to', go: to('people') },
+      { label: 'Files', group: 'Go to', go: to('files') },
       { label: 'Decisions log', group: 'Go to', go: to('decisions') },
       { label: 'AI agents', group: 'Go to', go: to('agents') },
       { label: 'All apps', group: 'Go to', go: to('apps') },
