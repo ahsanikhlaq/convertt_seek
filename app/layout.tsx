@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Geist, Geist_Mono } from 'next/font/google';
 import { AppFrame } from '@/components/seek/AppFrame';
 import { PopoverProvider } from '@/components/seek/Popovers';
 import { SeekProvider } from '@/lib/seek/store';
@@ -16,9 +16,13 @@ import './seek-polish.css';
 import './seek-meetings.css';
 import './seek-clients-polish.css';
 import './seek-landing.css';
+// last: the shared type scale, gradients and surfaces (Geist, accent-gradient buttons, cards, washes)
+import './seek-type.css';
 
-// Inter: a clear, professional typeface made for screens (self-hosted by Next.js at build time)
-const inter = Inter({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-sans' });
+// Geist for text, Geist Mono for times, counts, shortcuts and versions (self-hosted by Next.js at build time).
+// The CSS reads them through --font-sans / --font-mono (app/seek-type.css).
+const geist = Geist({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-geist' });
+const geistMono = Geist_Mono({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-geist-mono' });
 
 export const metadata: Metadata = {
   title: { default: 'Seek by Convertt', template: '%s · Seek' },
@@ -51,7 +55,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // the theme toggles `dark` and colour tokens on <html> at runtime
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body>
         {/* Connect Zoom / Google Calendar started in the desktop app opens in the browser and comes back here with
             ?code&state. This browser didn't start it (no "seek.connecting" note in this tab), so hand it to the app. */}

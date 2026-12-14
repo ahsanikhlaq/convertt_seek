@@ -1,4 +1,4 @@
-/* Geist Mono 500–700, self-hosted from /public/fonts (the main font, Inter, comes from next/font in app/layout.tsx) */
+/* Geist Mono 500–700, self-hosted from /public/fonts (fallback for --font-mono; Geist and Geist Mono themselves come from next/font in app/layout.tsx) */
 /* cyrillic-ext */
 @font-face {
   font-family: 'Geist Mono';

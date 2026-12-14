@@ -1,0 +1,162 @@
+/* ===== Seek type & surface system =====
+   Loaded last (app/layout.tsx). Geist for text, Geist Mono for small numbers; a compact type scale; accent-gradient
+   primary buttons, soft card and canvas gradients. Colours stay Seek's own: every accent value derives from the theme's
+   --v (the aubergine #611f69 by default, or the agency's colour), the sidebar and top bar are not touched. */
+
+/* ---------- tokens ---------- */
+:root{
+  /* type scale (px stay compact: the app UI is not enlarged) */
+  --fs-display:40px;--fs-title:28px;--fs-section:24px;--fs-card:20px;--fs-sub:16px;
+  --fs-body:14px;--fs-ui:13px;--fs-meta:12px;--fs-tiny:11px;
+  --lh-display:1.06;--lh-title:1.15;--lh-card:1.2;--lh-body:1.55;--lh-ui:1.45;
+  --tr-display:-.04em;--tr-title:-.025em;--tr-head:-.02em;--tr-body:-.005em;--tr-eyebrow:.07em;
+  /* neutral surfaces (accent gradients are written inline with color-mix on var(--v), so a per-button --v still works) */
+  --g-card:linear-gradient(180deg,rgba(17,12,20,0),rgba(17,12,20,.018));
+  --g-sec:linear-gradient(180deg,rgba(17,12,20,0),rgba(17,12,20,.02));
+  --g-dark:linear-gradient(180deg,#26282c,#0e0e10);
+  --g-hero:radial-gradient(90% 120% at 100% 0%,#5a1f62 0%,#160e18 42%,#0b080c 100%);
+  --sh-hero:0 30px 60px -30px rgba(9,11,15,.6);
+  --r-btn:10px;--r-card:14px;--r-hero:20px;
+  --scroll-thumb:#d9dbe0;
+}
+html.dark{
+  --g-card:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0));
+  --g-sec:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0));
+  --scroll-thumb:#4b4e54;
+}
+
+/* ---------- base ---------- */
+body{letter-spacing:var(--tr-body);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+b,strong{font-weight:600}
+::selection{background:color-mix(in srgb,var(--v) 18%,transparent)}
+html.dark ::selection{background:color-mix(in srgb,var(--v) 55%,transparent)}
+/* scrollbars (Chromium/Safari): a slim rounded thumb; areas that style or hide their own keep theirs */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:999px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--scroll-thumb),var(--ink) 18%)}
+/* plain links: semibold accent, no underline, the text colour on hover */
+a:not([class]){font-weight:600}
+a:not([class]):hover{color:var(--ink)}
+html.dark a:not([class]):hover{color:var(--ink);text-decoration:none}
+
+/* ---------- headings ---------- */
+:root :is(.pg .intro h2,.set-hd h2,.nochan h2,.dz-empty h2,.pp-hn h2,.cstart h2){font-weight:600;letter-spacing:var(--tr-head);line-height:var(--lh-card)}
+:root :is(.mh .tt b,.modal .mhd b){font-weight:600;letter-spacing:var(--tr-head)}
+:root :is(.acard>h3,.sgrp>header h3,.apl-gh h2){font-weight:600;letter-spacing:-.01em}
+:root .auth h1{font-size:var(--fs-title);font-weight:600;letter-spacing:var(--tr-title);line-height:var(--lh-title)}
+:root :is(.art h2,.wsart h2,.auth .art.ctr h2){font-weight:600;letter-spacing:var(--tr-display);line-height:var(--lh-display)}
+@media (max-width:760px){:root .auth h1{font-size:var(--fs-section)}}
+
+/* ---------- eyebrow labels: 11px semibold caps, muted ---------- */
+:root :is(.lbl,.mnh,.nmenu-h,.help-sec>b,.emcat,.pal-h,.spag-lbl,thead th),
+:root .acf .dl-lbl,
+:root .side :is(.lbl,.sg,.sgb){
+  font-family:var(--font-sans);font-size:var(--fs-tiny);font-weight:600;line-height:1.4;letter-spacing:var(--tr-eyebrow);text-transform:uppercase
+}
+:root :is(.lbl,.mnh,.nmenu-h,.help-sec>b,.emcat,.pal-h,.spag-lbl,thead th),:root .acf .dl-lbl{color:var(--sb)}
+
+/* ---------- names, rows ---------- */
+:root .msg .nm b{font-weight:600;letter-spacing:-.01em}
+:root .side .sl .si.unread .x b,:root .si.unread{font-weight:600}
+:root :is(.btn,.chip,.modeseg button){font-weight:600}
+
+/* ---------- monospace meta: times, counts, shortcuts, sizes, versions ---------- */
+:root :is(.msg .nm small:not(.ed),.msg .gut,.notes .ni .t,.dz-time,.dz-cnt,.vsize,.mtg-when small,.acf .dl-ver,.badge),
+:root kbd{font-family:var(--font-mono);font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums}
+:root :is(.msg .nm small:not(.ed),.msg .gut){font-size:var(--fs-tiny)}
+
+/* ---------- buttons ---------- */
+/* secondary: a white-to-faint gradient on the button's own colour and its hairline (hover and themed variants that
+   set a flat background keep doing so) */
+.btn{border-radius:var(--r-btn);background-image:var(--g-sec);background-origin:border-box}
+.btn.sm{border-radius:8px}
+/* primary: the accent, ~12% lighter at the top, with a lit edge and a soft accent shadow. Disabled stays flat; buttons
+   given their own background inline (e.g. the red stop-recording one) and the sidebar's are left alone. */
+:root:not(#_) .btn.pri:not(:disabled):not([style*="background"]):not(.side .btn){
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v),#fff 12%),var(--v))!important;background-origin:border-box!important;
+  border-color:transparent!important;color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px color-mix(in srgb,color-mix(in srgb,var(--v),#000 40%) 30%,transparent),0 8px 18px -10px color-mix(in srgb,var(--v) 80%,transparent)!important;
+  transition:background .15s,box-shadow .15s,transform .08s
+}
+:root:not(#_) .btn.pri:not(:disabled):not([style*="background"]):not(.side .btn):hover{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v),#fff 20%),color-mix(in srgb,var(--v),#fff 6%))!important;background-origin:border-box!important
+}
+:root:not(#_) .btn.pri:not(:disabled):not([style*="background"]):not(.side .btn):active{
+  transform:translateY(1px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 1px color-mix(in srgb,color-mix(in srgb,var(--v),#000 40%) 30%,transparent)!important
+}
+html.dark:not(#_) .btn.pri:not(:disabled):not([style*="background"]):not(.side .btn){
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.4),0 8px 18px -10px rgba(0,0,0,.7)!important
+}
+/* dark / neutral strong button (opt-in) */
+.btn.ink{background:var(--g-dark);border-color:transparent;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.3)}
+.btn.ink:hover{background:linear-gradient(180deg,#2f3136,#141417)}
+/* accent progress bar */
+:root .pbar>i{background:linear-gradient(90deg,color-mix(in srgb,var(--gold),#fff 18%),var(--gold))}
+
+/* ---------- inputs: accent border and a 3px accent ring when focused ---------- */
+:root :is(.inp:focus,.tagin:focus-within){border-color:var(--v);box-shadow:0 0 0 3px color-mix(in srgb,var(--v) 18%,transparent)}
+html.dark :is(.inp:focus,.tagin:focus-within){box-shadow:0 0 0 3px color-mix(in srgb,var(--vtext) 28%,transparent)}
+
+/* ---------- cards and panels: a whisper of gradient over their own surface ---------- */
+:is(.card,.stat,.agc,.sbox,.cp-panel,.mtg-list,.apl-list,.cs-card,.pp-card,.modal,.pop,.mm){background-image:var(--g-card)}
+:is(.card,.stat,.agc,.cp-panel){border-radius:var(--r-card)}
+:is(.sbox,.mtg-list,.apl-list){border-radius:12px}
+
+/* ---------- canvas wash: the content area right of the sidebar (sidebar and top bar unchanged) ---------- */
+html body .main{
+  background:
+    radial-gradient(1100px 420px at 100% -10%,color-mix(in srgb,var(--v) 7%,transparent),transparent 70%),
+    radial-gradient(800px 300px at 0% 110%,color-mix(in srgb,var(--v) 4%,transparent),transparent 70%),
+    var(--card)!important
+}
+html.dark body .main{
+  background:
+    radial-gradient(1100px 420px at 100% -10%,color-mix(in srgb,var(--v) 16%,transparent),transparent 70%),
+    radial-gradient(800px 300px at 0% 110%,color-mix(in srgb,var(--v) 9%,transparent),transparent 70%),
+    var(--card)!important
+}
+
+/* ---------- entrance: page content and dialogs ---------- */
+@keyframes seek-in{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+.pg,.scrim>.modal{animation:seek-in .28s ease-out}
+@media (prefers-reduced-motion:reduce){.pg,.scrim>.modal{animation:none}}
+
+/* ---------- account screens (sign in / up, /connect, /download): Style F layout kept; type and weights only ---------- */
+:root .acf h1{font-weight:600;letter-spacing:var(--tr-head);line-height:var(--lh-card)}
+:root :is(.auth-split h1,.auth-split .cp-h){font-size:var(--fs-title);line-height:var(--lh-title);letter-spacing:var(--tr-title)}
+:root .auth-ph h2{font-size:var(--fs-title);letter-spacing:var(--tr-title);line-height:var(--lh-title)}
+:root .acf :is(.btn,.linkbtn){font-weight:600}
+:root .acf .fld>label,:root .acf .cp-lbl{font-weight:600}
+:root .acf a:not(.btn){font-weight:600}
+
+/* ---------- landing page ---------- */
+.lp{letter-spacing:var(--tr-body)}
+:root .lp h1{font-size:clamp(28px,3.4vw,40px);line-height:1.04;font-weight:600;letter-spacing:var(--tr-display)}
+:root .lp h2{font-size:clamp(24px,2.8vw,34px);line-height:1.08;font-weight:600;letter-spacing:-.035em}
+:root .lp-cta h2{font-size:clamp(28px,3.4vw,40px);line-height:1.04;letter-spacing:var(--tr-display)}
+:root :is(.lp h3,.lp-steps h3,.lp-apps h3,.lp-grid h3){font-size:var(--fs-card);line-height:var(--lh-card);font-weight:600;letter-spacing:var(--tr-head)}
+:root .lp-eyebrow{font-size:var(--fs-meta);font-weight:600;letter-spacing:.08em}
+:root .lp-lead{font-size:17px;line-height:1.55}
+:root .lp-sub{font-size:16px;line-height:1.55}
+:root .lp-cta p{font-size:17px}
+:root :is(.lp-links a,.lp-signin){font-size:var(--fs-body);font-weight:600}
+:root .lp-sheet nav>a{font-size:16px;font-weight:600}
+:root .lp-foot-cols h3{font-size:var(--fs-tiny);font-weight:600;letter-spacing:var(--tr-eyebrow)}
+@media (max-width:560px){:root .lp-lead{font-size:16px}:root .lp-sub{font-size:15px}}
+/* buttons: sentence case, 10px radius, gradients instead of flat fills */
+:root .lp-b{height:48px;padding:0 22px;border-width:1px;border-radius:var(--r-btn);font-size:var(--fs-body);font-weight:600;letter-spacing:-.005em;text-transform:none;background-origin:border-box}
+:root .lp-b.sm{height:38px;padding:0 14px;border-radius:9px;font-size:var(--fs-ui)}
+:root .lp .lp-b.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--btn),#fff 12%),var(--btn));border-color:transparent;color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(42,10,43,.3),0 8px 18px -10px color-mix(in srgb,var(--btn) 80%,transparent)}
+:root .lp .lp-b.pri:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--btn),#fff 20%),color-mix(in srgb,var(--btn),#fff 6%));border-color:transparent}
+:root .lp .lp-b.out{background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card),var(--ink) 2%));border-color:var(--ln2);color:var(--ink);box-shadow:0 1px 2px rgba(29,28,29,.05)}
+:root .lp .lp-b.out:hover{border-color:color-mix(in srgb,var(--ln2),var(--ink) 20%);box-shadow:0 1px 2px rgba(29,28,29,.08)}
+:root .lp .lp-b.inv{background:linear-gradient(180deg,#fff,#f4ecf7);border-color:transparent;box-shadow:inset 0 1px 0 #fff,0 8px 18px -10px rgba(0,0,0,.5)}
+:root .lp .lp-b.line{border-color:rgba(255,255,255,.45)}
+@media (max-width:560px){:root .lp-b:not(.sm){height:46px}}
+/* aubergine bands: the same colour with depth (a lit corner); in dark mode the prototype's deep hero gradient */
+:root :is(.lp-band,.lp-cta){background:radial-gradient(90% 120% at 100% 0%,#5a1f62 0%,var(--aub) 45%,#2a0a2b 100%)}
+html.dark :is(.lp-band,.lp-cta){background:var(--g-hero)}
+@media (prefers-color-scheme:dark){html:not([style]) :is(.lp-band,.lp-cta){background:var(--g-hero)}}

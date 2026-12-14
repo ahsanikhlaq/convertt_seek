@@ -27,7 +27,7 @@
 .cx-sug:empty{display:none}
 .cx-sug{border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:var(--card,#fff)}
 .cx-opt{display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:var(--fs-base);cursor:pointer;background:var(--vs);color:var(--ink);overflow-wrap:anywhere}
-.cx-opt b{font-weight:650}
+.cx-opt b{font-weight:600}
 .cx-opt.dim{background:none;color:var(--sb);cursor:default}
 .cx-opt-ic{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;flex:none;background:var(--card,#fff);color:var(--v);border:1px solid var(--ln)}
 
@@ -35,7 +35,7 @@
 .cx-emails{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .cx-emails li{display:flex;align-items:center;gap:9px;font-weight:600;font-size:var(--fs-base);overflow-wrap:anywhere}
 .cx-cards,.cx-perms{border:0;margin:0;padding:0;min-width:0}
-.cx-cards legend,.cx-perms legend{padding:0;margin-bottom:10px;font-weight:650;font-size:var(--fs-lg)}
+.cx-cards legend,.cx-perms legend{padding:0;margin-bottom:10px;font-weight:600;font-size:var(--fs-lg)}
 .cx-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cx-cards legend{grid-column:1/-1}
 .cx-card{display:flex;flex-direction:column;border:1px solid var(--ln2);border-radius:12px;overflow:hidden;cursor:pointer;background:var(--card,#fff);transition:border-color .15s,box-shadow .15s}
@@ -54,7 +54,7 @@
 .cx-pic-b path{stroke:var(--gold);stroke-width:2;fill:none;stroke-linecap:round}
 .cx-pic-l{stroke:var(--sb);stroke-width:2;fill:none}
 .cx-pic-dot{fill:var(--v)}
-.cx-pic-h{fill:#fff;font:700 var(--fs-sm) system-ui,sans-serif}
+.cx-pic-h{fill:#fff;font:600 var(--fs-sm) system-ui,sans-serif}
 
 /* ---------- step 3: permissions ---------- */
 .cx-perms{display:flex;flex-direction:column;gap:10px}
@@ -65,7 +65,7 @@
 
 /* ---------- step 4: ready to invite ---------- */
 .cx-from{display:flex;align-items:flex-start;gap:10px;font-size:var(--fs-base);line-height:1.5;overflow-wrap:anywhere}
-.cx-from b{font-weight:650}
+.cx-from b{font-weight:600}
 .cx-from-ic{width:32px;height:32px;border-radius:8px;background:var(--golds);color:var(--gold);display:grid;place-items:center;flex:none}
 .cx-opt-l{color:var(--sb);font-weight:400}
 .cx-note{position:relative}
@@ -150,7 +150,7 @@
 .cx-title .lic{flex:none;color:var(--sb)}
 .cx-shared{display:inline-flex;align-items:center;gap:5px;max-width:100%}
 .cx-shared .lic{flex:none}
-.cx-more{height:26px;min-width:26px;padding:0 6px;border-radius:13px;background:var(--soft);color:var(--mu);font-size:var(--fs-sm);font-weight:700;display:inline-grid;place-items:center;margin-left:-4px;box-shadow:0 0 0 2px var(--card,#fff)}
+.cx-more{height:26px;min-width:26px;padding:0 6px;border-radius:13px;background:var(--soft);color:var(--mu);font-size:var(--fs-sm);font-weight:600;display:inline-grid;place-items:center;margin-left:-4px;box-shadow:0 0 0 2px var(--card,#fff)}
 .cx-tabs .badge.gold{background:var(--gold)}
 
 /* ---------- demo: /invite ---------- */

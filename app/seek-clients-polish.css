@@ -194,7 +194,7 @@ button.apl-main:focus-visible{outline-offset:-2px;border-radius:6px}
 .apl-row.req .apl-main{grid-template-columns:28px minmax(0,1fr)}
 
 /* icon tile: the app's own colour when on, neutral when off */
-.apl-ic{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;flex:none;font-size:var(--fs-xs);font-weight:700;color:#fff;background:var(--soft);border:1px solid var(--ln)}
+.apl-ic{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;flex:none;font-size:var(--fs-xs);font-weight:600;color:#fff;background:var(--soft);border:1px solid var(--ln)}
 .apl-ic[style]{border-color:transparent}
 .apl-row.dim .apl-ic{color:var(--sb)}
 .apl-tx{min-width:0;display:flex;flex-direction:column;gap:1px}

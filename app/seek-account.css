@@ -270,7 +270,7 @@ html.dark .auth-split .auth-foot a:hover{color:var(--ink)!important}
 
 /* agency mark + client mark */
 .auth-pair{position:relative;flex:none;width:var(--s);height:var(--s);margin-right:3px}
-.auth-pair b{position:absolute;inset:0;display:grid;place-items:center;border-radius:4px;background:var(--v);color:#fff;font-size:calc(var(--s) * .56);font-weight:700;line-height:1}
+.auth-pair b{position:absolute;inset:0;display:grid;place-items:center;border-radius:4px;background:var(--v);color:#fff;font-size:calc(var(--s) * .56);font-weight:600;line-height:1}
 .auth-pair b.c{inset:auto -4px -4px auto;width:calc(var(--s) * .66);height:calc(var(--s) * .66);border-radius:3px;background:#b4581f;font-size:calc(var(--s) * .4);box-shadow:0 0 0 1.5px var(--wside)}
 .auth-row.on .auth-pair b.c{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--wside),var(--v) 9%)}
 .auth-wh .auth-pair b.c{box-shadow:0 0 0 1.5px var(--wbg)}
@@ -475,9 +475,9 @@ html.dark .auth-split{
 .auth-mid{padding:32px 40px 40px}
 .auth-col,.auth-col.wide{max-width:400px}
 .auth-f .auth-mid.c .auth-col{max-width:420px}
-.auth-split h1{font-size:30px;line-height:1.18;font-weight:700;letter-spacing:-.025em;outline:none}
+.auth-split h1{font-size:30px;line-height:1.18;font-weight:600;letter-spacing:-.025em;outline:none}
 .auth-split h1:focus-visible{outline:2px solid var(--v);outline-offset:4px;border-radius:4px}
-.auth-split .cp-h{font-size:30px;line-height:1.18;font-weight:700;letter-spacing:-.025em}
+.auth-split .cp-h{font-size:30px;line-height:1.18;font-weight:600;letter-spacing:-.025em}
 .auth-split .sub{margin:-6px 0 6px;font-size:14.5px;line-height:1.55;color:var(--mu)}
 .auth-split .acct-step{margin:0 0 -10px;font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--v)}
 html.dark .auth-split .acct-step{color:color-mix(in srgb,var(--v),#fff 55%)}
@@ -530,7 +530,7 @@ html.dark .auth-split .acct-step{color:color-mix(in srgb,var(--v),#fff 55%)}
   box-shadow:inset 0 0 0 1px var(--hair);color:var(--tk)
 }
 .auth-pin{width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
-.auth-ph h2{margin:0;font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.024em;color:var(--tk);text-wrap:balance}
+.auth-ph h2{margin:0;font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.024em;color:var(--tk);text-wrap:balance}
 .auth-ph p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--tm);text-wrap:pretty}
 
 /* the team circle: a 520x400 stage (components/seek/AuthTeam.tsx) that scales with --k */
@@ -607,7 +607,7 @@ html.dark .auth-spot.c .auth-av{box-shadow:0 0 0 3px var(--avbg),0 0 0 8px color
   display:flex;align-items:center;gap:10px;padding:8px 10px 8px 9px;border-radius:10px;border:1px solid var(--hair);background:var(--card2);
   box-shadow:0 1px 2px rgba(40,20,45,.04),0 6px 16px -10px rgba(60,20,70,.2);text-align:left
 }
-.auth-trow .ic{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:6px;background:var(--tile);color:var(--tm);font-size:12.5px;font-weight:700}
+.auth-trow .ic{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:6px;background:var(--tile);color:var(--tm);font-size:12.5px;font-weight:600}
 .auth-trow .tx{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
 .auth-trow b{flex:none;max-width:60%;font-size:13px;font-weight:600;color:var(--tk);overflow:hidden;text-overflow:ellipsis}
 .auth-trow small{min-width:0;font-size:12px;color:var(--tm);overflow:hidden;text-overflow:ellipsis}
