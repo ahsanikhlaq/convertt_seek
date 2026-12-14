@@ -148,9 +148,9 @@ Deno.serve(async (req) => {
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
   // only the scheduler (shared secret) or the server (service-role key)
-  const secret = Deno.env.get('REMINDERS_SECRET') || '';
+  const secret = (Deno.env.get('REMINDERS_SECRET') || '').trim();
   const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-  if (!same(req.headers.get('x-seek-cron') ?? '', secret) && !same(bearer, service)) return json({ error: 'Not allowed' }, 401);
+  if (!same((req.headers.get('x-seek-cron') ?? '').trim(), secret) && !same(bearer, service)) return json({ error: 'Not allowed' }, 401);
 
   let body: { dry?: boolean } = {};
   if (req.method === 'POST') {
