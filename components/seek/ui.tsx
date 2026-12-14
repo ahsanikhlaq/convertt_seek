@@ -211,3 +211,12 @@ export function StatusDot() {
   const { s } = useSeek();
   return <span className={'st ' + s.status.k}></span>;
 }
+
+/** A small neutral "Coming soon" pill, next to a control whose feature is switched off in lib/seek/features.ts. */
+export function ComingSoon({ className = '' }: { className?: string }) {
+  return (
+    <span className={'tag soon ' + className} title="Coming soon">
+      Coming soon
+    </span>
+  );
+}

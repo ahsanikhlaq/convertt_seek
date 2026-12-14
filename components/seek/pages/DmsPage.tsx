@@ -10,10 +10,15 @@ import { useSeek } from '@/lib/seek/store';
 import { Modal } from '../Dialogs';
 import { Composer, ConvStart, Feed, type FeedRef } from '../Messages';
 import { MainHeader, Pane, Shell, Sidebar } from '../Shell';
-import { Avatar, SeenText } from '../ui';
+import { Avatar, ComingSoon, SeenText } from '../ui';
 import { FileList, useAttach } from '../Files';
 import { PinsList, useSchedule } from '../Extras';
 import { dmThreadWith, startHuddle } from '@/lib/seek/liveExtras';
+import { FEATURES, SOON_TOAST } from '@/lib/seek/features';
+
+/** Props for a huddle/call button while huddles are switched off: greyed, "Coming soon", and a click only says so. */
+const soonBtn = (base: string, toast: (t: string) => void) =>
+  FEATURES.huddles ? null : { className: base + ' is-soon', 'aria-disabled': true as const, title: 'Coming soon', onClick: () => toast(SOON_TOAST.huddles) };
 import dynamic from 'next/dynamic';
 import { ChannelList, DmList } from '../HomeSide';
 import { useRouter } from 'next/navigation';
@@ -221,8 +226,10 @@ function LiveDmsPage() {
                 const err = await startHuddle({ dmWith: dm });
                 toast(err ?? 'Call started · ' + nameOf(dm) + ' can join from the chat');
               }}
+              {...soonBtn('btn sm hud', toast)}
             >
               <Ic n="phone" /> <span className="hide-m">Call</span>
+              {!FEATURES.huddles && <ComingSoon className="hide-m" />}
             </button>
           )}
           <button type="button" className="btn sm" onClick={() => setUI((u) => ({ paneOpen: !u.paneOpen }))} aria-label="Profile details" aria-pressed={ui.paneOpen}>
@@ -435,8 +442,9 @@ function DemoDmsPage() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn sm" onClick={() => toast('Huddle started · others can join')}>
+          <button type="button" className="btn sm" onClick={() => toast('Huddle started · others can join')} {...soonBtn('btn sm', toast)}>
             Call
+            {!FEATURES.huddles && <ComingSoon />}
           </button>
           <button type="button" className="btn sm" onClick={() => toast('Muted for 1 hour')}>
             Mute
@@ -478,8 +486,9 @@ function DemoDmsPage() {
         sub={`${p.role} · available · 14:10 in Lahore`}
         right={
           <>
-            <button type="button" className="btn sm hud" onClick={() => toast('Huddle started · others can join')}>
+            <button type="button" className="btn sm hud" onClick={() => toast('Huddle started · others can join')} {...soonBtn('btn sm hud', toast)}>
               <Ic n="huddle" /> <span className="hide-m">Huddle</span>
+              {!FEATURES.huddles && <ComingSoon className="hide-m" />}
             </button>
             <button type="button" className="btn sm" onClick={() => setUI((u) => ({ paneOpen: !u.paneOpen }))} aria-label="Profile details" aria-pressed={ui.paneOpen}>
               <Ic n="info" />

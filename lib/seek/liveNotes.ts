@@ -9,6 +9,7 @@ import { ROUTES } from './routes';
 import { useSeek } from './store';
 import { afterFirstPaint } from './firstPaint';
 import { playSound, type SoundKey } from './sounds';
+import { desktopAlertsOn } from './features';
 
 /**
  * Notifications (backend mode). The database writes them when a message arrives (DMs, @mentions, thread replies,
@@ -104,7 +105,7 @@ export function useLiveNotes(me: string | null) {
         const paused = Date.now() < pauseEnd || np.level === 'nothing' || !inSchedule(np.schedule, tz);
         if (!paused && (!focusOnly || important) && (snd.play === 'all' || (snd.play === 'important' && important))) playSound(snd.key as SoundKey, snd.volume);
         const away = typeof document !== 'undefined' && (document.hidden || !document.hasFocus());
-        if (away && !paused && np.desktop && (!focusOnly || n.kind === 'mention' || n.kind === 'dm') && 'Notification' in window && Notification.permission === 'granted') {
+        if (away && !paused && np.desktop && desktopAlertsOn() && (!focusOnly || n.kind === 'mention' || n.kind === 'dm') && 'Notification' in window && Notification.permission === 'granted') {
           try {
             const alert = new Notification(n.title, { body: np.preview ? n.body : 'New activity in Seek', tag: 'seek-' + n.id, requireInteraction: snd.alertSecs === 0, silent: true });
             alert.onclick = () => window.focus();

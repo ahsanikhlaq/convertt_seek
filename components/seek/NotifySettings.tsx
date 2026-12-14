@@ -5,8 +5,35 @@ import { useEffect, useRef, useState } from 'react';
 import { backendOn, DEFAULT_NOTIFY, saveNotify, sb, type NotifyPrefs, type NotifySchedule } from '@/lib/seek/backend';
 import { inSchedule } from '@/lib/seek/prefs';
 import { useSeek } from '@/lib/seek/store';
-import { Switch } from './ui';
+import { ComingSoon, Switch } from './ui';
 import { Ic } from './icons';
+import { desktopAlertsOn, FEATURES, SOON_TOAST } from '@/lib/seek/features';
+
+/** desktopAlertsOn() once mounted (it looks at window, so the server render and the first paint agree). */
+function useAlertsOn() {
+  const [on, setOn] = useState<boolean>(FEATURES.webPush);
+  useEffect(() => setOn(desktopAlertsOn()), []);
+  return on;
+}
+
+/** A settings row whose feature is switched off: its title with "Coming soon", and a greyed switch that only says so. */
+function SoonRow({ title, hint }: { title: string; hint: string }) {
+  const { toast } = useSeek();
+  return (
+    <div className="trow" title="Coming soon">
+      <div>
+        <b>
+          {title}
+          <ComingSoon />
+        </b>
+        <small>{hint}</small>
+      </div>
+      <span aria-disabled="true" onClick={() => toast(SOON_TOAST.webPush)} style={{ cursor: 'default' }}>
+        <Switch on={false} disabled label={title + ' (coming soon)'} onClick={() => {}} />
+      </span>
+    </div>
+  );
+}
 
 /**
  * Slack-style notification preferences: what notifies you, threads and huddles, keywords, a schedule, desktop
@@ -64,10 +91,13 @@ export function AlsoNotify() {
       </div>
       <div className="trow">
         <div>
-          <b>Huddles that start in my channels</b>
+          <b>
+            Huddles that start in my channels
+            {!FEATURES.huddles && <ComingSoon />}
+          </b>
           <small>When someone starts a huddle where you can join</small>
         </div>
-        <Switch on={np.huddles} label="Huddles that start in my channels" onClick={() => void save({ huddles: !np.huddles }, np.huddles ? 'Huddles won’t notify you' : 'Huddles will notify you')} />
+        <Switch on={FEATURES.huddles && np.huddles} disabled={!FEATURES.huddles} label="Huddles that start in my channels" onClick={() => void save({ huddles: !np.huddles }, np.huddles ? 'Huddles won’t notify you' : 'Huddles will notify you')} />
       </div>
     </>
   );
@@ -215,8 +245,9 @@ export function DevicePush() {
   const [st, setSt] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    void pushState().then(setSt);
+    if (FEATURES.webPush) void pushState().then(setSt);
   }, []);
+  if (!FEATURES.webPush) return <SoonRow title="Notify me on this device when I’m away" hint="Messages, mentions and replies pop up on this phone or computer, even when Seek is closed" />;
   const on = st === 'on';
   const toggle = async () => {
     setBusy(true);
@@ -269,6 +300,8 @@ export function DevicePush() {
 
 export function DesktopBanners() {
   const { np, save } = useNotifyPrefs();
+  const alertsOn = useAlertsOn();
+  if (!alertsOn) return <SoonRow title="Show desktop notifications" hint="A banner when Seek isn’t the window you’re looking at" />;
   return (
     <>
       <div className="trow">
@@ -323,6 +356,56 @@ export function ChannelExceptions() {
           </select>
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * "Email me if a reply is waiting for 3 days" (profiles.notify_reply_reminders, on by default). The seek-reminders
+ * server function reads it. Loaded and saved on its own, so the rest of the profile never depends on it.
+ */
+export function ReplyReminders({ variant = 'row' }: { variant?: 'row' | 'field' }) {
+  const { toast } = useSeek();
+  const [on, setOn] = useState(true);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!backendOn) return;
+    let live = true;
+    void (async () => {
+      const uid = (await sb().auth.getSession()).data.session?.user.id;
+      if (!uid) return;
+      const { data } = await sb().from('profiles').select('notify_reply_reminders').eq('id', uid).maybeSingle();
+      const v = (data as { notify_reply_reminders?: boolean } | null)?.notify_reply_reminders;
+      if (live && typeof v === 'boolean') setOn(v);
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  const toggle = async () => {
+    const next = !on;
+    setOn(next);
+    if (backendOn) {
+      setBusy(true);
+      const uid = (await sb().auth.getSession()).data.session?.user.id;
+      const { error } = uid ? await sb().from('profiles').update({ notify_reply_reminders: next }).eq('id', uid) : { error: { message: 'Not signed in' } };
+      setBusy(false);
+      if (error) {
+        setOn(!next);
+        return toast('Couldn’t save. Try again in a moment');
+      }
+    }
+    toast(next ? 'You’ll get an email when a reply has been waiting for 3 days' : 'Reply reminders off');
+  };
+  const label = 'Email me if a reply is waiting for 3 days';
+  const hint = 'One email when a conversation you’re in has had no reply for 3 days: from you, or to you.';
+  return (
+    <div className={variant === 'row' ? 'trow' : 'fld'} style={variant === 'field' ? { display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between' } : undefined}>
+      <div>
+        <b>{label}</b>
+        <small style={{ display: 'block' }}>{hint}</small>
+      </div>
+      <Switch on={on} disabled={busy} label={label} onClick={() => void toggle()} />
     </div>
   );
 }

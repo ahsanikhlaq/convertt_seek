@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ROUTES } from '@/lib/seek/routes';
 import { Modal } from './Dialogs';
 import { Ic } from './icons';
+import { FEATURES } from '@/lib/seek/features';
 
 const mac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -12,7 +13,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
   const mod = mac() ? '⌘' : 'Ctrl';
   const keys: [string, string][] = [
     [mod + ' K', 'Search messages, people, files and screens'],
-    ['/', 'Commands in any message box (huddle, catch up, tasks…)'],
+    ['/', FEATURES.huddles ? 'Commands in any message box (huddle, catch up, tasks…)' : 'Commands in any message box (catch up, tasks…)'],
     ['Enter', 'Send (change it in Account settings → Messages)'],
     ['Shift Enter', 'New line'],
     [mod + ' B / ' + mod + ' I', 'Bold / italic'],
@@ -23,7 +24,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
   const how: [string, string, string][] = [
     ['bell', 'Notifications on your phone or computer', ROUTES.account + '?tab=notifications'],
     ['mail', 'Email when you’re away, or a daily summary', ROUTES.account + '?tab=notifications'],
-    ['calendar', 'Google Calendar & Meet for meetings and huddles', ROUTES.apps],
+    ['calendar', FEATURES.huddles ? 'Google Calendar & Meet for meetings and huddles' : 'Google Calendar & Meet for meetings', ROUTES.apps],
     ['ai', 'AI agents, and teaching the assistant', ROUTES.agents],
     ['users', 'Everyone on your team', ROUTES.people],
   ];

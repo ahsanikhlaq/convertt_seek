@@ -5,6 +5,7 @@ import { backendOn, saveSound } from '@/lib/seek/backend';
 import { playSound, SOUNDS, type SoundKey } from '@/lib/seek/sounds';
 import { useSeek } from '@/lib/seek/store';
 import { Ic } from './icons';
+import { desktopAlertsOn } from '@/lib/seek/features';
 
 /**
  * Notification settings: the sound (six to choose from, with a preview), its volume, which notifications play it,
@@ -101,7 +102,7 @@ export function SoundSettings({ bare }: { bare?: boolean }) {
           </select>
         </div>
       </div>
-      {canAlert && perm !== 'granted' && (
+      {canAlert && perm !== 'granted' && desktopAlertsOn() && (
         <button
           type="button"
           className="btn sm"

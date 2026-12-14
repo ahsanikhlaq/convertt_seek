@@ -23,8 +23,9 @@ import { useSeek } from '@/lib/seek/store';
 import { attachGoogleEvent, connectGoogle, googleMeeting, googleStatus, type GoogleStatus } from '@/lib/seek/gcal';
 import { attachZoomMeeting, connectZoom, zoomMeeting, zoomStatus, type ZoomStatus } from '@/lib/seek/zoom';
 import { Modal, useConfirm } from './Dialogs';
-import { Switch } from './ui';
+import { ComingSoon, Switch } from './ui';
 import { Ic } from './icons';
+import { FEATURES, SOON_TOAST } from '@/lib/seek/features';
 
 const myZone = () => {
   try {
@@ -350,7 +351,7 @@ export function ScheduleDialog({
   const [zoom, setZoom] = useState<ZoomStatus | null>(null);
   useEffect(() => {
     void googleStatus().then(setGoogle);
-    void zoomStatus().then(setZoom);
+    if (FEATURES.zoom) void zoomStatus().then(setZoom);
   }, []);
   // Google Meet with Google connected and no link pasted: Seek makes the Calendar event and the Meet link
   const autoMeet = tool === 'meet' && !!google?.connected && !link.trim();
@@ -571,11 +572,18 @@ export function ScheduleDialog({
         <div className="fld">
           <label>Video</label>
           <div className="chips">
-            {TOOLS.map(([k, l]) => (
-              <button key={k} type="button" aria-pressed={tool === k} className={'chip' + (tool === k ? ' on' : '')} onClick={() => setTool(k)}>
-                {l}
-              </button>
-            ))}
+            {TOOLS.map(([k, l]) =>
+              k === 'zoom' && !FEATURES.zoom ? (
+                <button key={k} type="button" aria-disabled="true" title="Coming soon" className="chip is-soon" onClick={() => toast(SOON_TOAST.zoom)}>
+                  {l}
+                  <ComingSoon />
+                </button>
+              ) : (
+                <button key={k} type="button" aria-pressed={tool === k} className={'chip' + (tool === k ? ' on' : '')} onClick={() => setTool(k)}>
+                  {l}
+                </button>
+              ),
+            )}
           </div>
           {tool === 'meet' && google?.connected && (
             <em className="gmeet ok">
@@ -739,10 +747,10 @@ export function HuddleCardView({ c, call }: { c: HuddleCard; call?: boolean }) {
     <div className="dec meet" style={{ boxShadow: 'inset 4px 0 0 var(--ok)', marginLeft: 0, marginRight: 0 }}>
       <div className="k">
         <span style={{ color: 'var(--ok)' }}>{call ? <><Ic n="phone" size={12} /> CALL</> : <><Ic n="huddle" size={12} /> HUDDLE</>}</span>
-        {live ? <span className="tag ok">live</span> : <span className="tag">ended</span>}
+        {!FEATURES.huddles ? <ComingSoon /> : live ? <span className="tag ok">live</span> : <span className="tag">ended</span>}
         <small style={{ marginLeft: 'auto' }}>started {clock(start, null)}</small>
       </div>
-      {live && (
+      {live && FEATURES.huddles && (
         <div className="a">
           <a className="btn sm pri" href={c.link} target="_blank" rel="noopener noreferrer">
             Join

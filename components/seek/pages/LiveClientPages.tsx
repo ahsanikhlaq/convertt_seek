@@ -12,6 +12,7 @@ import { useSeek } from '@/lib/seek/store';
 import { Composer, ConvStart, Feed, type FeedRef } from '../Messages';
 import { ClientRail, MainHeader, Pane, Shell, Sidebar } from '../Shell';
 import { Avatar, OrgMark, SeenText } from '../ui';
+import { ReplyReminders } from '../NotifySettings';
 import { ClientStatus, useSpaceCalls, WaitingBanner, WaitingForYou } from '../ClientHome';
 import { ApprovalsTab, type Approver } from '../Approvals';
 import { ScheduleDialog } from '../Meetings';
@@ -949,6 +950,10 @@ function ClientPortal({ live }: { live: LiveClients }) {
       });
     }
   }, [s.cTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  // /clients?tab=settings (the link in reminder emails) opens Settings
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('tab') === 'settings') setTab('settings');
+  }, []);
 
   // the profile step is done once they've signed in and set up their profile
   const profileStep = sp?.steps.find((x) => x.kind === 'profile' && !x.doneAt)?.id;
@@ -1401,6 +1406,7 @@ function ClientSettings({ agency }: { agency: string }) {
         </select>
         <em>You always see updates here and under the bell too.</em>
       </div>
+      <ReplyReminders variant="field" />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button
           type="button"

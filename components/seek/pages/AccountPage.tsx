@@ -10,7 +10,7 @@ import { ROUTES } from '@/lib/seek/routes';
 import { setMe, useSeek } from '@/lib/seek/store';
 import { ConfirmDialog } from '../Dialogs';
 import { PauseSelect } from '../PauseSelect';
-import { AlsoNotify, ChannelExceptions, DesktopBanners, DevicePush, Keywords, Schedule, WhatToNotify } from '../NotifySettings';
+import { AlsoNotify, ChannelExceptions, DesktopBanners, DevicePush, Keywords, ReplyReminders, Schedule, WhatToNotify } from '../NotifySettings';
 import { usePopovers } from '../Popovers';
 import { ClientRail, MainHeader, Shell } from '../Shell';
 import { SoundSettings } from '../SoundSettings';
@@ -301,6 +301,7 @@ function NotificationsTab() {
             <option value="off">Never</option>
           </select>
         </Row>
+        <ReplyReminders />
         {backendOn && (
           <Row label="Test email" hint="Check that emails reach your inbox.">
             <button

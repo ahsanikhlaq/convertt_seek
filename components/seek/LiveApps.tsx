@@ -6,6 +6,8 @@ import { connectZoom, disconnectZoom, finishZoom, knownZoomStatus, zoomStatus, t
 import { useSeek } from '@/lib/seek/store';
 import { Ic } from './icons';
 import { useConfirm } from './Dialogs';
+import { ComingSoon } from './ui';
+import { FEATURES, SOON_TOAST } from '@/lib/seek/features';
 
 type Status = GoogleStatus | ZoomStatus;
 
@@ -36,15 +38,20 @@ function AppCard(p: {
   setupHint: string;
   onConnect: () => void;
   onDisconnect: () => void;
+  /** switched off in lib/seek/features.ts: shown greyed with "Coming soon"; clicking only says so */
+  soon?: () => void;
 }) {
-  const { st } = p;
+  const st = p.soon ? null : p.st;
   return (
     <div className={'lapp' + (st?.connected ? ' on' : '')}>
       <span className="lapp-ic" aria-hidden="true">
         {p.icon}
       </span>
       <div className="lapp-t">
-        <b>{p.name}</b>
+        <b>
+          {p.name}
+          {p.soon && <ComingSoon />}
+        </b>
         <small>{p.about}</small>
         {st?.connected && (
           <span className="lapp-st">
@@ -54,7 +61,11 @@ function AppCard(p: {
         {st && !st.configured && <span className="lapp-st warn">{p.setupHint}</span>}
       </div>
       <div className="lapp-a">
-        {!st ? (
+        {p.soon ? (
+          <button type="button" className="btn sm is-soon" aria-disabled="true" title="Coming soon" onClick={p.soon}>
+            Connect
+          </button>
+        ) : !st ? (
           <span className="sub">Checking…</span>
         ) : st.connected ? (
           <button type="button" className="btn sm" disabled={p.busy} onClick={p.onDisconnect}>
@@ -144,12 +155,12 @@ export function LiveApps() {
         // the other app's card (and this one's, after a failure) from the server
         await Promise.all([
           provider === 'google' && !r.error ? null : googleStatus(true).then((gs) => gs && setG(gs)),
-          provider === 'zoom' && !r.error ? null : zoomStatus(true).then((zs) => zs && setZ(zs)),
+          (provider === 'zoom' && !r.error) || !FEATURES.zoom ? null : zoomStatus(true).then((zs) => zs && setZ(zs)),
         ]);
         return;
       } else if (returning) dropAfterConnect();
       // each shows as soon as it arrives; a failed check keeps what is shown
-      await Promise.all([googleStatus(true).then((gs) => gs && setG(gs)), zoomStatus(true).then((zs) => zs && setZ(zs))]);
+      await Promise.all([googleStatus(true).then((gs) => gs && setG(gs)), FEATURES.zoom ? zoomStatus(true).then((zs) => zs && setZ(zs)) : null]);
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -197,7 +208,7 @@ export function LiveApps() {
         <AppCard
           name="Google Calendar & Meet"
           icon={GOOGLE_ICON}
-          about="Meetings you schedule with “Google Meet” get a Meet link and go into your Google Calendar, with invitations emailed to the guests. Huddles and calls use Google Meet too. Cancelling in Seek cancels the event. If Google says it “hasn’t verified this app”, choose Advanced → Go to Seek, and tick the calendar box."
+          about={`Meetings you schedule with “Google Meet” get a Meet link and go into your Google Calendar, with invitations emailed to the guests.${FEATURES.huddles ? ' Huddles and calls use Google Meet too.' : ''} Cancelling in Seek cancels the event. If Google says it “hasn’t verified this app”, choose Advanced → Go to Seek, and tick the calendar box.`}
           st={g}
           busy={busy}
           setupHint="Not set up yet: an admin adds the Google client ID and secret in Supabase (Edge Functions → Secrets)."
@@ -213,6 +224,7 @@ export function LiveApps() {
           setupHint="Not set up yet: an admin adds the Zoom client ID and secret in Supabase (Edge Functions → Secrets)."
           onConnect={() => void connect(connectZoom)}
           onDisconnect={() => void disconnect('Zoom', disconnectZoom, zoomStatus, setZ)}
+          soon={FEATURES.zoom ? undefined : () => toast(SOON_TOAST.zoom)}
         />
       </div>
       {confirmDialog}

@@ -7,6 +7,7 @@ import type { Note } from '@/lib/seek/data';
 import { markNotesRead, openNote } from '@/lib/seek/liveNotes';
 import { useSeek } from '@/lib/seek/store';
 import { Avatar } from './ui';
+import { desktopAlertsOn } from '@/lib/seek/features';
 import { Ic, type IconKey } from './icons';
 import { localMeetingText } from '@/lib/seek/format';
 
@@ -108,7 +109,7 @@ export function NotesBell({ size = 'sm' }: { size?: 'sm' | 'lg' }) {
               </button>
             )}
           </div>
-          {perm === 'default' && (
+          {perm === 'default' && desktopAlertsOn() && (
             <button type="button" className="ndesk" onClick={askDesktop}>
               <Ic n="monitor" /> Get desktop alerts when Seek isn’t in front
             </button>

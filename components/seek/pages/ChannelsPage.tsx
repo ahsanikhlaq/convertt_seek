@@ -9,9 +9,10 @@ import { useSeek } from '@/lib/seek/store';
 import { Modal, PromptDialog } from '../Dialogs';
 import { Composer, ConvStart, Feed, ThreadPane, useSendTo, type FeedRef } from '../Messages';
 import { MainHeader, Shell, Sidebar } from '../Shell';
-import { Avatar, OrgMark } from '../ui';
+import { Avatar, ComingSoon, OrgMark } from '../ui';
 import { FileList, useAttach } from '../Files';
 import { startHuddle } from '@/lib/seek/liveExtras';
+import { FEATURES, SOON_TOAST } from '@/lib/seek/features';
 import { CanvasEditor, PinsList, SavedDialog, ScheduledDialog, TasksDialog, useSchedule } from '../Extras';
 import { channelFiles, type SharedFile } from '@/lib/seek/liveFiles';
 import { Ic } from '../icons';
@@ -405,13 +406,20 @@ export function ChannelsPage() {
                 <Ic n="summary" /> <span className="hide-m">Catch up</span>
               </button>
             )}
-            <button type="button" className="btn sm hud" onClick={async () => {
+            <button
+              type="button"
+              className={'btn sm hud' + (FEATURES.huddles ? '' : ' is-soon')}
+              aria-disabled={FEATURES.huddles ? undefined : true}
+              title={FEATURES.huddles ? undefined : 'Coming soon'}
+              onClick={async () => {
+                if (!FEATURES.huddles) return toast(SOON_TOAST.huddles);
                 if (!live) return toast('Huddle started · others can join');
                 if (!c.cid) return;
                 const err = await startHuddle({ channel: c.cid });
                 toast(err ?? 'Huddle started · everyone in #' + ch + ' can join');
               }}>
               <Ic n="huddle" /> <span className="hide-m">Huddle</span>
+              {!FEATURES.huddles && <ComingSoon className="hide-m" />}
             </button>
           </>
         }

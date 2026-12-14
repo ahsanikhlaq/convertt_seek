@@ -8,6 +8,8 @@
  * install() returns a function that removes it.
  */
 
+import { FEATURES } from './features';
+
 type Target = { click: () => void } | { text: string };
 type Command = { g: string; k: string; d: string; t: Target };
 
@@ -32,8 +34,7 @@ export function installCommands(): () => void {
   const go = (path: string) => () => ({ click: () => window.dispatchEvent(new CustomEvent('seek:navigate', { detail: path })) });
 
   const BASE: [string, string, string, () => Target | null][] = [
-    ['Here', 'huddle', 'Start a huddle with everyone here', clicker('.main .mh .btn', /^Huddle$/)],
-    ['Here', 'call', 'Start a call', clicker('.main .mh .btn', /^Call$/)],
+    ...(FEATURES.huddles ? ([['Here', 'huddle', 'Start a huddle with everyone here', clicker('.main .mh .btn', /^Huddle$/)], ['Here', 'call', 'Start a call', clicker('.main .mh .btn', /^Call$/)]] as [string, string, string, () => Target | null][]) : []),
     ['Here', 'catchup', 'Get an AI summary of what you missed', clicker('.main .mh .btn', /^Catch up$/)],
     ['Here', 'members', 'See members and channel settings', clicker('.main .mh .btn', /^Members$/)],
     ['Here', 'notify', 'Change how this channel notifies you', clicker('.main .mh .btn[title^="Normal:"]')],

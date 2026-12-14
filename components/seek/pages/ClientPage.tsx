@@ -12,7 +12,8 @@ import { useSeek } from '@/lib/seek/store';
 import { Modal } from '../Dialogs';
 import { Composer, Feed, type FeedRef } from '../Messages';
 import { MainHeader, Pane, Shell, Sidebar } from '../Shell';
-import { Avatar, Switch } from '../ui';
+import { Avatar, ComingSoon, Switch } from '../ui';
+import { FEATURES, SOON_TOAST } from '@/lib/seek/features';
 import { Ic } from '../icons';
 import { SpaceHint, SpaceTabs } from '../SpaceChat';
 
@@ -434,21 +435,28 @@ export function ScheduleDialog({ onClose }: { onClose: () => void }) {
         <div className="fld">
           <label>Video</label>
           <div className="chips">
-            {['Google Meet', 'Zoom', 'Seek video', 'In person'].map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={x.tool === t}
-                className={'chip' + (x.tool === t ? ' on' : '')}
-                onClick={() =>
-                  set((y) => {
-                    y.tool = t;
-                  })
-                }
-              >
-                {t}
-              </button>
-            ))}
+            {['Google Meet', 'Zoom', 'Seek video', 'In person'].map((t) =>
+              t === 'Zoom' && !FEATURES.zoom ? (
+                <button key={t} type="button" aria-disabled="true" title="Coming soon" className="chip is-soon" onClick={() => toast(SOON_TOAST.zoom)}>
+                  {t}
+                  <ComingSoon />
+                </button>
+              ) : (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={x.tool === t}
+                  className={'chip' + (x.tool === t ? ' on' : '')}
+                  onClick={() =>
+                    set((y) => {
+                      y.tool = t;
+                    })
+                  }
+                >
+                  {t}
+                </button>
+              ),
+            )}
           </div>
         </div>
         <div className="fld">
