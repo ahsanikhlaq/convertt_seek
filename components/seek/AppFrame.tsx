@@ -23,6 +23,7 @@ import { toUiId } from '@/lib/seek/live';
 import { installCommands } from '@/lib/seek/commands';
 import { notifyOut, registerWorker } from '@/lib/seek/push';
 import { afterFirstPaint } from '@/lib/seek/firstPaint';
+import { useEmbed } from '@/lib/seek/embed';
 
 // how often an open, visible Seek asks seek-notify to deliver what's waiting (push and email)
 const FLUSH_MS = 5 * 60_000;
@@ -59,6 +60,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   useLiveDecisions(meId);
   useWorkspaceEmoji(meId);
   useSaveLook();
+  useEmbed(s);
   const online = useOnline();
   useLiveSaved(meId);
   useLiveTasks(meId);
