@@ -9,7 +9,9 @@ import { BrandMark } from './BrandMark';
 
 /** A person's picture or initials. With `presence`, a green dot shows when they're active (grey ring when not). */
 export function Avatar({ k, size = 32, className = '', presence }: { k: PersonKey; size?: number; className?: string; presence?: boolean }) {
-  const p = PEOPLE[k] ?? { name: k, color: '#7a6179', role: '' };
+  // someone whose profile isn't known (yet): a plain person icon, never their raw id
+  const unknown = !PEOPLE[k];
+  const p = PEOPLE[k] ?? { name: 'Someone', color: '#8a7f8c', role: '' };
   const pr = usePresenceOf(presence ? k : null);
   // an agent: the plain grey icon tile of the AI agents screen (no colour, no sparkle)
   if (k === 'AI' && !p.photo)
@@ -25,7 +27,7 @@ export function Avatar({ k, size = 32, className = '', presence }: { k: PersonKe
       aria-hidden="true"
       title={p.name}
     >
-      {p.photo ? <img src={p.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }} /> : (p.initials ?? k)}
+      {p.photo ? <img src={p.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }} /> : unknown ? <Ic n="user" size={Math.round(size * 0.5)} /> : (p.initials ?? (k.length <= 3 ? k : '?'))}
     </span>
   );
   if (!pr.known) return av;
