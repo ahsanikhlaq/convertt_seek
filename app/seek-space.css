@@ -197,3 +197,6 @@ html:not(#_) .tbar :is(.tmode,.tme){border-radius:var(--r-10)}
   html:not(#_) .rail .rlogo:focus-visible{outline:2px solid var(--v);outline-offset:-4px;border-radius:10px}
   html:not(#_) .tbar{padding-left:0}
 }
+/* the full switcher: name and arrow only (the logo is in the rail's corner); same height as before, so Home stays level */
+.wsw:not(.mini) .wsw-b{min-height:46px;padding-left:14px}
+.wsw:not(.mini) .wsw-t b{font-size:15px}

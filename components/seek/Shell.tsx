@@ -338,9 +338,12 @@ export function WsSwitcher({ compact, onSettings, settingsLabel }: { compact?: b
           }
         }}
       >
-        <span className="wsw-mk">
-          <OrgMark name={name} logo={logo} size={compact ? 36 : 28} radius={compact ? 10 : 8} />
-        </span>
+        {/* the full switcher shows just the name: the agency's logo is already in the rail's corner */}
+        {compact && (
+          <span className="wsw-mk">
+            <OrgMark name={name} logo={logo} size={36} radius={10} />
+          </span>
+        )}
         {!compact && (
           <>
             <span className="wsw-t">
