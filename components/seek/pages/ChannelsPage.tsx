@@ -82,6 +82,7 @@ export function ChannelsPage() {
     <Sidebar
       mark={String(wsName || 'S').charAt(0).toUpperCase()}
       title={wsName}
+      hideHead
       onTitle={live ? () => setWsOpen(true) : undefined}
       titleHint={live ? (live.admin ? 'Workspace settings' : 'About this workspace') : undefined}
       sub={

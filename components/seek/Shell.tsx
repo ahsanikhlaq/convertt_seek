@@ -186,7 +186,8 @@ function addWorkspace(toast: (m: string) => void) {
  * and agency you belong to, "New agency" and search. At the top of the list column on every screen (and of the
  * drawer on phones); `compact` is the rail's mark-only version, for the wide screens without a list column.
  */
-export function WsSwitcher({ compact }: { compact?: boolean }) {
+/** `onSettings`: adds a workspace settings row to the menu (`settingsLabel` names it) */
+export function WsSwitcher({ compact, onSettings, settingsLabel }: { compact?: boolean; onSettings?: () => void; settingsLabel?: string }) {
   const { s, setUI, toast } = useSeek();
   const { items } = useWorkspaceList();
   const [open, setOpen] = useState(false);
@@ -286,6 +287,17 @@ export function WsSwitcher({ compact }: { compact?: boolean }) {
         </button>
       ))}
       <span className="wsm-sep" role="separator"></span>
+      {onSettings && (
+        <button type="button" role="menuitem" tabIndex={-1} className="wsm-i add" onClick={run(onSettings)}>
+          <span className="wsm-ic" aria-hidden="true">
+            <Ic n="settings" size={16} />
+          </span>
+          <span className="x">
+            <b>{settingsLabel || 'Workspace settings'}</b>
+            <small>Name, logo and members</small>
+          </span>
+        </button>
+      )}
       {canAdd && (
         <button type="button" role="menuitem" tabIndex={-1} className="wsm-i add" onClick={run(() => addWorkspace(toast))}>
           <span className="wsm-ic" aria-hidden="true">
@@ -333,7 +345,6 @@ export function WsSwitcher({ compact }: { compact?: boolean }) {
           <>
             <span className="wsw-t">
               <b>{name}</b>
-              <small>Seek · {role}</small>
             </span>
             <Ic n="caret" size={16} className="wsw-cv" />
           </>
@@ -365,6 +376,10 @@ function Rail({ active }: { active: RouteKey }) {
   const inMore = IN_MORE.includes(active) || active === 'apps' || active === 'account';
   return (
     <nav className="rail" aria-label="Main">
+      {/* Seek's mark in the top-left corner, level with the top bar; Home and the other tabs line up below it */}
+      <Link href={ROUTES.channels} className="rlogo" aria-label="Seek, home" onClick={() => setUI({ sideOpen: false, home: false })}>
+        <BrandMark size={32} />
+      </Link>
       {/* the workspaces live in the list column's switcher; screens without one (Account) get the mark here */}
       <WsSwitcher compact />
       <span className="sep wsw-sep"></span>
@@ -435,7 +450,6 @@ function TopBar() {
   const { s, dark, update, setUI, toast } = useSeek();
   return (
     <header className="tbar">
-      <Logo />
       {/* Theme & branding opens from the profile drawer and Account settings → Appearance; light/dark is the moon button */}
       <button type="button" className="tsearch" onClick={() => setUI({ palette: true })}>
         <Ic n="search" /> <span>Search {backendOn ? s.ws.name || 'Seek' : WORKSPACES[s.wsId].name}</span>
@@ -485,6 +499,7 @@ export function Sidebar({
   mark,
   onTitle,
   titleHint,
+  hideHead,
 }: {
   title: string;
   sub: string;
@@ -496,6 +511,8 @@ export function Sidebar({
   onTitle?: () => void;
   /** what the title button does, for its tooltip and screen readers */
   titleHint?: string;
+  /** no heading and line under the switcher (Home, where they'd only repeat the workspace) */
+  hideHead?: boolean;
 }) {
   const { s, ui, setUI } = useSeek();
   const pop = usePopovers();
@@ -524,7 +541,7 @@ export function Sidebar({
       <div className="sh">
         {/* Space's company row: the workspace switcher, then this list's own action as a square button */}
         <div className="corow">
-          <WsSwitcher />
+          <WsSwitcher onSettings={onTitle} settingsLabel={titleHint} />
           {action && <span className="coact">{action}</span>}
           <button ref={closeBtn} type="button" className="btn sm ghost close" style={{ display: 'none' }} onClick={() => setUI({ sideOpen: false })} aria-label="Close menu">
             <Ic n="close" />
@@ -533,31 +550,35 @@ export function Sidebar({
         <button type="button" className="search" onClick={() => setUI({ palette: true, sideOpen: false })} style={{ width: '100%', textAlign: 'left' }} title={'Search ' + (backendOn ? s.ws.name || 'Seek' : WORKSPACES[s.wsId].name)}>
           <Ic n="search" /> <span className="sq">Search or jump to…</span> <kbd>⌘K</kbd>
         </button>
-        <div className="t">
-          <b role="heading" aria-level={1}>
-            {onTitle ? (
-              <button type="button" className="wstitle" onClick={onTitle} title={titleHint} aria-label={title + (titleHint ? ': ' + titleHint : '')}>
-                {mark ? (
-                  <i className="wmk" aria-hidden="true">
-                    {mark}
-                  </i>
-                ) : null}
-                <span className="wsn">{title}</span>
-                <Ic n="down" size={14} />
-              </button>
-            ) : (
-              <>
-                {mark ? (
-                  <i className="wmk" aria-hidden="true">
-                    {mark}
-                  </i>
-                ) : null}
-                {title}
+        {!hideHead && (
+          <>
+            <div className="t">
+              <b role="heading" aria-level={1}>
+                {onTitle ? (
+                  <button type="button" className="wstitle" onClick={onTitle} title={titleHint} aria-label={title + (titleHint ? ': ' + titleHint : '')}>
+                    {mark ? (
+                      <i className="wmk" aria-hidden="true">
+                        {mark}
+                      </i>
+                    ) : null}
+                    <span className="wsn">{title}</span>
+                    <Ic n="down" size={14} />
+                  </button>
+                ) : (
+                  <>
+                    {mark ? (
+                      <i className="wmk" aria-hidden="true">
+                        {mark}
+                      </i>
+                    ) : null}
+                    {title}
+                  </>
+                )}
+              </b>
+            </div>
+            <small>{sub}</small>
               </>
-            )}
-          </b>
-        </div>
-        <small>{sub}</small>
+        )}
         <div className="dbrand">
           <Logo />
           <button type="button" className="btn sm" style={{ marginLeft: 'auto' }} onClick={(e) => pop.toggleTheme(e.currentTarget)}>

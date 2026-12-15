@@ -187,3 +187,13 @@ html:not(#_) .btn:not(.sm):not(.lg){border-radius:var(--r-10)}
 
 /* ---------- top bar (kept): its square buttons on Space's 10px radius ---------- */
 html:not(#_) .tbar :is(.tmode,.tme){border-radius:var(--r-10)}
+
+/* ---------- Seek's mark in the rail's top-left corner (the top bar has no wordmark); Home and the tabs line up
+   below it, level with the list column's top. Phones (bottom tab bar): hidden ---------- */
+.rail .rlogo{display:none}
+@media (min-width:761px){
+  html:not(#_) .rail .rlogo{display:grid;place-items:center;flex:none;width:100%;height:52px;margin:-10px 0 4px;border-radius:0;transition:opacity .15s}
+  html:not(#_) .rail .rlogo:hover{opacity:.85}
+  html:not(#_) .rail .rlogo:focus-visible{outline:2px solid var(--v);outline-offset:-4px;border-radius:10px}
+  html:not(#_) .tbar{padding-left:0}
+}
