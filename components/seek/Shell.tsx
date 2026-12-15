@@ -373,12 +373,13 @@ function Rail({ active }: { active: RouteKey }) {
       (window as unknown as { seekDesktop?: { setBadge?: (n: number) => void } }).seekDesktop?.setBadge?.(totalUnread);
     } catch {}
   }, [totalUnread]);
+  const wsName = (backendOn ? s.ws.name : WORKSPACES[s.wsId].name) || 'Seek';
   const inMore = IN_MORE.includes(active) || active === 'apps' || active === 'account';
   return (
     <nav className="rail" aria-label="Main">
-      {/* Seek's mark in the top-left corner, level with the top bar; Home and the other tabs line up below it */}
-      <Link href={ROUTES.channels} className="rlogo" aria-label="Seek, home" onClick={() => setUI({ sideOpen: false, home: false })}>
-        <BrandMark size={32} />
+      {/* the agency's logo (or its first letter) in the top-left corner, level with the top bar; Home and the other tabs line up below it */}
+      <Link href={ROUTES.channels} className="rlogo" aria-label={wsName + ', home'} title={wsName} onClick={() => setUI({ sideOpen: false, home: false })}>
+        <OrgMark name={wsName} logo={backendOn ? s.ws.logo : undefined} size={34} radius={10} />
       </Link>
       {/* the workspaces live in the list column's switcher; screens without one (Account) get the mark here */}
       <WsSwitcher compact />
