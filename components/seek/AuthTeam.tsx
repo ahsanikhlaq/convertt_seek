@@ -11,7 +11,7 @@ import { Ic, type IconKey } from './icons';
  * and the pill) sits at the top of the form instead. Purely decorative (aria-hidden). Real people where the page knows
  * them (photo when there is one, else initials); the remaining places hold sample photos (public/people/p1…p9.webp,
  * from the Figma) faded and without names, so they read as decoration, never as claimed teammates. Sign in / sign up
- * are illustrations and show the sample people with made-up names.
+ * show the real Convertt team's photos (public/people/team*.webp), unnamed.
  * Styles: app/seek-account.css (classes: auth-panel, auth-circle, auth-av, auth-pill, auth-trow, auth-mini).
  */
 
@@ -38,9 +38,10 @@ export type TeamPerson = {
   tone?: FaceTone;
   /**
    * person: initials or photo; ghost: an unnamed placeholder; slot: an empty dashed "Invite" place; you: the reader;
-   * deco: a sample photo, faded and unnamed, that only fills the circle
+   * deco: a sample photo, faded and unnamed, that only fills the circle; team: a real Convertt photo, shown in full
+   * but unnamed (the sign in / sign up illustration)
    */
-  kind?: 'person' | 'ghost' | 'slot' | 'you' | 'deco';
+  kind?: 'person' | 'ghost' | 'slot' | 'you' | 'deco' | 'team';
 };
 
 export type TeamRowSpec = { icon?: IconKey; hash?: boolean; name: string; desc: string; tag: string; tone: 'ok' | 'li' | 'am' | 'mu' };
@@ -99,13 +100,15 @@ const SPOTS = [
 ];
 
 function Spot({ p, x, y, s, center }: { p: TeamPerson; x: number; y: number; s: number; center?: boolean }) {
-  const deco = p.kind === 'deco';
+  const deco = p.kind === 'deco' || p.kind === 'team';
+  /** unnamed team photos have room to be a little larger */
+  const sz = p.kind === 'team' ? Math.round(s * 1.25) : s;
   return (
     <span
-      className={'auth-spot' + (center ? ' c' : '') + (p.kind === 'slot' ? ' sl' : '') + (deco ? ' dc' : '')}
-      style={{ left: (x / STAGE_W) * 100 + '%', top: (y / STAGE_H) * 100 + '%', '--s': s } as CSSProperties}
+      className={'auth-spot' + (center ? ' c' : '') + (p.kind === 'slot' ? ' sl' : '') + (p.kind === 'deco' ? ' dc' : '') + (p.kind === 'team' ? ' tm' : '')}
+      style={{ left: (x / STAGE_W) * 100 + '%', top: (y / STAGE_H) * 100 + '%', '--s': sz } as CSSProperties}
     >
-      <Face p={p} size={s} eager />
+      <Face p={p} size={sz} eager />
       {!deco && <b>{p.name}</b>}
       {!deco && p.role && <small>{p.role}</small>}
       {center && !deco && p.extra && <small className="x">{p.extra}</small>}
@@ -219,9 +222,16 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const firstName = (s: string) => s.trim().split(/\s+/)[0] ?? '';
 const ph = (n: number) => `/people/p${n}.webp`;
 
-/** Made-up sample people for the illustrative screens (sign in, sign up, the demo). */
-const SAMPLE_CENTER: TeamPerson = { name: 'Alex', role: 'Admin', photo: ph(4), tone: 'au' };
-/** Sign in (the Figma's "Welcome back"): in SPOTS order. */
+/**
+ * Sign in / sign up: the real Convertt team (public/people/team1…team13.webp, from the CONVERTT Brand-Assets Figma).
+ * Photos only, no names, so nobody is labelled wrongly.
+ */
+const tp = (n: number): TeamPerson => ({ name: '', kind: 'team', photo: `/people/team${n}.webp` });
+const TEAM_COUNT = 13;
+const TEAM_CENTER = tp(1);
+const TEAM_IN: TeamPerson[] = [2, 3, 4, 5, 6, 7, 8].map(tp);
+const TEAM_UP: TeamPerson[] = [9, 2, 10, 11, 12, 13, 5].map(tp);
+/** Made-up sample people for the demo profile screen. */
 const SAMPLE: TeamPerson[] = [
   { name: 'Priya', role: 'Design', photo: ph(5) },
   { name: 'Kenji', role: 'Dev', photo: ph(2) },
@@ -229,16 +239,6 @@ const SAMPLE: TeamPerson[] = [
   { name: 'Amara', role: 'Content', photo: ph(3) },
   { name: 'Daniel', role: 'Client · Acme Co.', photo: ph(9) },
   { name: 'Marcus', role: 'Dev', photo: ph(8) },
-  { name: 'Mei', role: 'Clients', photo: ph(7) },
-];
-/** Sign up (the Figma's workspace setup): the same people, arranged as there. */
-const SAMPLE_TEAM: TeamPerson[] = [
-  { name: 'Sara', role: 'Design', photo: ph(1) },
-  { name: 'Priya', role: 'Design', photo: ph(5) },
-  { name: 'Kenji', role: 'Dev', photo: ph(2) },
-  { name: 'Amara', role: 'Content', photo: ph(3) },
-  { name: 'Marcus', role: 'Dev', photo: ph(8) },
-  { name: 'Sana', role: 'Strategy', photo: ph(6) },
   { name: 'Mei', role: 'Clients', photo: ph(7) },
 ];
 
@@ -253,9 +253,9 @@ export function signInTeam(): TeamSpec {
   return {
     title: 'Everyone you work with, in one place',
     sub: 'Your team, your clients and every conversation, in one app.',
-    center: SAMPLE_CENTER,
-    people: SAMPLE,
-    pill: 'Northwind Studio · 8 people',
+    center: TEAM_CENTER,
+    people: TEAM_IN,
+    pill: `Convertt · ${TEAM_COUNT} people`,
     rows: [
       { hash: true, name: 'acme-website', desc: 'Shared channel', tag: '1 new', tone: 'li' },
       { icon: 'check', name: 'Approvals', desc: 'Nothing pending', tag: 'Clear', tone: 'ok' },
@@ -268,12 +268,12 @@ export function signUpTeam(): TeamSpec {
   return {
     title: 'Bring every team together',
     sub: 'Design, dev and client teams, each in their own channels.',
-    center: SAMPLE_CENTER,
-    people: SAMPLE_TEAM,
-    pill: 'Northwind Studio · 8 people',
+    center: TEAM_CENTER,
+    people: TEAM_UP,
+    pill: `Convertt · ${TEAM_COUNT} people`,
     rows: [
-      { hash: true, name: 'design', desc: 'Sara, Priya', tag: '2 invited', tone: 'li' },
-      { hash: true, name: 'dev', desc: 'Marcus', tag: '1 invited', tone: 'li' },
+      { hash: true, name: 'design', desc: 'Design team', tag: 'Ready', tone: 'ok' },
+      { hash: true, name: 'dev', desc: 'Shopify and WordPress', tag: 'Ready', tone: 'ok' },
       { hash: true, name: 'acme-website', desc: 'Client channel', tag: 'Add later', tone: 'am' },
     ],
   };
