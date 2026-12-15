@@ -9,9 +9,8 @@ import { Ic, type IconKey } from './icons';
  * rounded panel with a heading, a "team circle" (people on three faint concentric rings around one centre person), a
  * pill badge and three channel-like rows. Below 1000px the panel is hidden and TeamMini (a compact card with five faces
  * and the pill) sits at the top of the form instead. Purely decorative (aria-hidden). Real people where the page knows
- * them (photo when there is one, else initials); the remaining places hold sample photos (public/people/p1…p9.webp,
- * from the Figma) faded and without names, so they read as decoration, never as claimed teammates. Sign in / sign up
- * show the real Convertt team's photos (public/people/team*.webp), unnamed.
+ * them (photo when there is one, else initials); the remaining places, and the whole circle on sign in / sign up,
+ * hold the Convertt team's photos (public/people/team-*.webp), without names.
  * Styles: app/seek-account.css (classes: auth-panel, auth-circle, auth-av, auth-pill, auth-trow, auth-mini).
  */
 
@@ -220,7 +219,6 @@ export function TeamMini(t: TeamSpec) {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const firstName = (s: string) => s.trim().split(/\s+/)[0] ?? '';
-const ph = (n: number) => `/people/p${n}.webp`;
 
 /**
  * Sign in / sign up: the real Convertt team (public/people/team-*.webp).
@@ -231,22 +229,12 @@ const TEAM_COUNT = 13;
 const TEAM_CENTER = tp('lead');
 const TEAM_IN: TeamPerson[] = ['n6', 'n1', 'n2', 'n3', 'n4', 'n5', 'irqa'].map(tp);
 const TEAM_UP: TeamPerson[] = ['irqa', 'n3', 'n1', 'n5', 'n2', 'n4', 'n6'].map(tp);
-/** Made-up sample people for the demo profile screen. */
-const SAMPLE: TeamPerson[] = [
-  { name: 'Priya', role: 'Design', photo: ph(5) },
-  { name: 'Kenji', role: 'Dev', photo: ph(2) },
-  { name: 'Sana', role: 'Strategy', photo: ph(6) },
-  { name: 'Amara', role: 'Content', photo: ph(3) },
-  { name: 'Daniel', role: 'Client · Acme Co.', photo: ph(9) },
-  { name: 'Marcus', role: 'Dev', photo: ph(8) },
-  { name: 'Mei', role: 'Clients', photo: ph(7) },
-];
 
-/** Faded, unnamed sample photos for the places real people don't fill. */
-const DECO_ORDER = [1, 5, 2, 3, 8, 6, 7, 9, 4];
+/** Unnamed Convertt team photos for the places real people don't fill. */
+const TEAM_ORDER = ['n1', 'n6', 'n2', 'n3', 'irqa', 'n4', 'n5'];
 const deco = (n: number, skip = 0): TeamPerson[] =>
-  Array.from({ length: Math.max(0, n) }, (_, i) => ({ name: '', kind: 'deco' as const, photo: ph(DECO_ORDER[(i + skip) % DECO_ORDER.length]) }));
-/** Real people first, then sample photos to fill the circle's 7 places. */
+  Array.from({ length: Math.max(0, n) }, (_, i) => tp(TEAM_ORDER[(i + skip) % TEAM_ORDER.length]));
+/** Real people first, then team photos to fill the circle's 7 places. */
 const fill = (real: TeamPerson[]) => [...real.slice(0, SPOTS.length), ...deco(SPOTS.length - real.length)];
 
 export function signInTeam(): TeamSpec {
@@ -312,7 +300,7 @@ export function welcomeTeam({ name, title, tz, photo, workspace, sample }: { nam
     title: 'You’re now part of a bigger team',
     sub: `Everyone working with ${ws}, in one place.`,
     center: { name: name.trim() || 'Your name', role: title.trim() || 'Your role', extra: tz || undefined, photo, tone: 'au', kind: 'you' },
-    people: sample ? SAMPLE : fill([]),
+    people: sample ? TEAM_IN : fill([]),
     pill: first ? `Welcome to the team, ${first}` : `Welcome to ${ws}`,
     rows: [
       { hash: true, name: 'general', desc: 'Everyone at ' + ws, tag: 'Ready', tone: 'ok' },
