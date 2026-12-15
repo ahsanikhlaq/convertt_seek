@@ -193,10 +193,5 @@ html:not(#_) .tbar :is(.tmode,.tme){border-radius:var(--r-10)}
 .rail .rlogo{display:none}
 @media (min-width:761px){
   html:not(#_) .rail .rlogo{display:grid;place-items:center;flex:none;width:100%;height:52px;margin:-10px 0 4px;border-radius:0;transition:opacity .15s}
-  html:not(#_) .rail .rlogo:hover{opacity:.85}
-  html:not(#_) .rail .rlogo:focus-visible{outline:2px solid var(--v);outline-offset:-4px;border-radius:10px}
   html:not(#_) .tbar{padding-left:0}
 }
-/* the full switcher: name and arrow only (the logo is in the rail's corner); same height as before, so Home stays level */
-.wsw:not(.mini) .wsw-b{min-height:46px;padding-left:14px}
-.wsw:not(.mini) .wsw-t b{font-size:15px}

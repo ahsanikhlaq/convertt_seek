@@ -338,12 +338,9 @@ export function WsSwitcher({ compact, onSettings, settingsLabel }: { compact?: b
           }
         }}
       >
-        {/* the full switcher shows just the name: the agency's logo is already in the rail's corner */}
-        {compact && (
-          <span className="wsw-mk">
-            <OrgMark name={name} logo={logo} size={36} radius={10} />
-          </span>
-        )}
+        <span className="wsw-mk">
+          <OrgMark name={name} logo={logo} size={compact ? 36 : 28} radius={compact ? 10 : 8} />
+        </span>
         {!compact && (
           <>
             <span className="wsw-t">
@@ -376,14 +373,11 @@ function Rail({ active }: { active: RouteKey }) {
       (window as unknown as { seekDesktop?: { setBadge?: (n: number) => void } }).seekDesktop?.setBadge?.(totalUnread);
     } catch {}
   }, [totalUnread]);
-  const wsName = (backendOn ? s.ws.name : WORKSPACES[s.wsId].name) || 'Seek';
   const inMore = IN_MORE.includes(active) || active === 'apps' || active === 'account';
   return (
     <nav className="rail" aria-label="Main">
-      {/* the agency's logo (or its first letter) in the top-left corner, level with the top bar; Home and the other tabs line up below it */}
-      <Link href={ROUTES.channels} className="rlogo" aria-label={wsName + ', home'} title={wsName} onClick={() => setUI({ sideOpen: false, home: false })}>
-        <OrgMark name={wsName} logo={backendOn ? s.ws.logo : undefined} size={34} radius={10} />
-      </Link>
+      {/* an empty top-left corner, level with the top bar, so Home lines up with the list column's agency switcher */}
+      <span className="rlogo" aria-hidden="true"></span>
       {/* the workspaces live in the list column's switcher; screens without one (Account) get the mark here */}
       <WsSwitcher compact />
       <span className="sep wsw-sep"></span>
