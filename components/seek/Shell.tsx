@@ -656,6 +656,8 @@ export function ClientRail() {
   const { setUI } = useSeek();
   return (
     <nav className="rail" aria-label="Main">
+      {/* the same empty corner as the team's rail, so Project lines up with the list column's switcher */}
+      <span className="rlogo" aria-hidden="true"></span>
       <WsSwitcher compact />
       <span className="sep wsw-sep"></span>
       <span className="ri on" aria-current="page">
