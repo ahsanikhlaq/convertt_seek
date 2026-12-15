@@ -223,14 +223,14 @@ const firstName = (s: string) => s.trim().split(/\s+/)[0] ?? '';
 const ph = (n: number) => `/people/p${n}.webp`;
 
 /**
- * Sign in / sign up: the real Convertt team (public/people/team1…team13.webp, from the CONVERTT Brand-Assets Figma).
+ * Sign in / sign up: the real Convertt team (public/people/team-*.webp).
  * Photos only, no names, so nobody is labelled wrongly.
  */
-const tp = (n: number): TeamPerson => ({ name: '', kind: 'team', photo: `/people/team${n}.webp` });
+const tp = (f: string): TeamPerson => ({ name: '', kind: 'team', photo: `/people/team-${f}.webp` });
 const TEAM_COUNT = 13;
-const TEAM_CENTER = tp(1);
-const TEAM_IN: TeamPerson[] = [2, 3, 4, 5, 6, 7, 8].map(tp);
-const TEAM_UP: TeamPerson[] = [9, 2, 10, 11, 12, 13, 5].map(tp);
+const TEAM_CENTER = tp('lead');
+const TEAM_IN: TeamPerson[] = ['n6', 'n1', 'n2', 'n3', 'n4', 'n5', 'irqa'].map(tp);
+const TEAM_UP: TeamPerson[] = ['irqa', 'n3', 'n1', 'n5', 'n2', 'n4', 'n6'].map(tp);
 /** Made-up sample people for the demo profile screen. */
 const SAMPLE: TeamPerson[] = [
   { name: 'Priya', role: 'Design', photo: ph(5) },
