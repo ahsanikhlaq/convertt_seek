@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { initialsOf } from '@/lib/seek/format';
 import { Ic, type IconKey } from './icons';
 
@@ -132,9 +132,48 @@ function Pill({ t }: { t: TeamSpec }) {
 }
 
 /** The whole right-hand panel (desktop). */
+/**
+ * The circle fills the panel's free height (as in the Figma: the outer ring is ~55% of the panel's height), capped by
+ * its width, on every screen. A browser at 1440 or 1550px wide is often only ~780-820px tall, so fixed steps by screen
+ * size left it small there. Sets --k (the stage's scale) from the panel's real size; the CSS steps stay as the fallback.
+ */
+function useFitCircle() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    if (!panel || typeof ResizeObserver === 'undefined') return;
+    const fit = () => {
+      const pin = panel.querySelector<HTMLElement>('.auth-pin');
+      const circle = panel.querySelector<HTMLElement>('.auth-circle');
+      if (!pin || !circle || !panel.offsetParent) return;
+      const cs = getComputedStyle(panel);
+      const innerH = panel.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const innerW = panel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // twice: the heading, pill and rows' spacing follow --k a little
+      for (let i = 0; i < 2; i++) {
+        const rest = pin.offsetHeight - circle.offsetHeight;
+        // width: the outer ring (350 of the 520 stage) at most ~70% of the panel, as in the Figma (480 of 704)
+        const k = Math.max(0.6, Math.min(1.9, (innerH - rest - 8) / 400, (panel.clientWidth * 0.7) / 350, (innerW + 120) / 520));
+        panel.style.setProperty('--k', k.toFixed(3));
+        panel.classList.add('fit');
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(panel);
+    window.addEventListener('resize', fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, []);
+  return ref;
+}
+
 export function TeamPanel(t: TeamSpec) {
+  const ref = useFitCircle();
   return (
-    <div className={'auth-panel' + (t.muted ? ' muted' : '')}>
+    <div ref={ref} className={'auth-panel' + (t.muted ? ' muted' : '')}>
       <div className="auth-pin">
         <div className="auth-ph">
           <h2>{t.title}</h2>
