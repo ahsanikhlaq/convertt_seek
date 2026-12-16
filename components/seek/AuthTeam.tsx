@@ -101,7 +101,7 @@ const SPOTS = [
 function Spot({ p, x, y, s, center }: { p: TeamPerson; x: number; y: number; s: number; center?: boolean }) {
   const deco = p.kind === 'deco' || p.kind === 'team';
   /** unnamed team photos have room to be a little larger */
-  const sz = p.kind === 'team' ? Math.round(s * 1.45) : s;
+  const sz = p.kind === 'team' ? Math.round(s * 1.25) : s;
   return (
     <span
       className={'auth-spot' + (center ? ' c' : '') + (p.kind === 'slot' ? ' sl' : '') + (p.kind === 'deco' ? ' dc' : '') + (p.kind === 'team' ? ' tm' : '')}
