@@ -220,14 +220,28 @@ html.dark:not(#_) .acf,html.dark:not(#_) .auth-split .auth-pane{
   }
 }
 
-/* Home sidebar: client and DM rows get room to breathe (bigger faces and client marks, taller rows, clearer names) */
-html:not(#_) .side .sl .si.dmi,html:not(#_) .side .sl .si.cli{min-height:38px;padding:7px 10px;gap:11px;margin:1px 0}
-html:not(#_) .side .sl .si.dmi .x b,html:not(#_) .side .sl .si.cli .x b{font-size:14px;font-weight:500;letter-spacing:-.005em}
-html:not(#_) .side .sl .si.dmi.unread .x b,html:not(#_) .side .sl .si.cli.unread .x b,html:not(#_) .side .sl .si.dmi.on .x b{font-weight:700}
-html:not(#_) .side .sl .si.dmi .h.dmav,html:not(#_) .side .sl .si.cli .h{width:26px;height:24px;flex:none}
+/* Sidebar, Slack-like: section headings in normal case at item size, larger and brighter rows, 18px icons,
+   24px faces and client marks. Applies to every sidebar list (channels, clients, direct messages, quick links). */
+html:not(#_) .side .sl .si{min-height:34px;padding:6px 10px;gap:10px;font-size:15px;font-weight:500;color:color-mix(in srgb,var(--sfg) 90%,transparent)!important}
+html:not(#_) .side .sl .si .x b{font-size:15px;font-weight:500;letter-spacing:-.005em}
+html:not(#_) .side .sl .si .x small{font-size:12.5px}
+html:not(#_) .side .sl .si .h{width:24px;color:color-mix(in srgb,var(--sfg) 82%,transparent)!important}
+html:not(#_) .side .sl .si .h>svg{width:18px;height:18px}
+html:not(#_) .side .sl .si.util,html:not(#_) .side .sl .si.sinv{color:color-mix(in srgb,var(--sfg) 80%,transparent)!important}
+html:not(#_) .side .sl .si.util>svg,html:not(#_) .side .sl .si.sinv>svg{width:16px;height:16px;margin:0 4px 0 3px}
+html:not(#_) .side .sl .si.unread,html:not(#_) .side .sl .si.unread .x b{color:var(--sfg)!important;font-weight:700}
+html:not(#_) .side .sl .si.on .x b{font-weight:600}
+html:not(#_) .side :is(.sg,.lbl,.sgb){font-size:15px;font-weight:600;letter-spacing:-.005em;text-transform:none;color:color-mix(in srgb,var(--sfg) 88%,transparent)!important}
+html:not(#_) .side .sl .sgb,html:not(#_) .side .sl .sg.lbl:not(.sgb){padding:16px 10px 6px}
+html:not(#_) .side .sl .sgb{gap:12px}
+html:not(#_) .side .sgb:hover{color:var(--sfg)!important}
+html:not(#_) .side .sgb:before{border-left-width:5px;border-right-width:5px;border-top-width:6px;margin:0 3px 0 6px}
+html:not(#_) .side .sl .si.dmi,html:not(#_) .side .sl .si.cli{min-height:36px;gap:10px}
+html:not(#_) .side .sl .si.dmi .h.dmav,html:not(#_) .side .sl .si.cli .h{width:24px;height:24px;flex:none}
 html:not(#_) .side .sl .si.dmi .h.dmav>.av,html:not(#_) .side .sl .si.dmi .h.dmav .pav .av{width:24px!important;height:24px!important;border-radius:6px!important;font-size:10.5px!important}
 html:not(#_) .side .sl .si.dmi .pav .pdot{width:10px!important;height:10px!important;right:-3px;bottom:-3px}
 html:not(#_) .side .climk{width:24px;height:24px;border-radius:6px;font-size:10.5px}
 html:not(#_) .side .clext{margin-left:auto;padding-left:6px}
 html:not(#_) .side .clext svg{width:13px;height:13px}
-html:not(#_) .side .sl .sg.lbl.sgb[data-sec="cl"],html:not(#_) .side .sl .sg.lbl.sgb[data-sec="dm"]{margin-top:10px}
+/* a little wider sidebar on desktop, so longer channel and client names fit */
+@media (min-width:1200px){html:not(#_) .app:not(.wide){grid-template-columns:72px 300px minmax(0,1fr) auto!important}}
