@@ -393,3 +393,49 @@ html:not(#_) .side .notes .nfb.on{color:var(--card,#fff)!important}
   html:not(#_) .app.lf:not(.side-open){padding-bottom:0!important}
   html:not(#_) .app.lf:not(.side-open) .main{padding-bottom:env(safe-area-inset-bottom,0px)}
 }
+
+/* ---------- chat text at a Slack-like size: 16px messages, bold 16px names, a 12px time in the normal font ---------- */
+html:not(#_){--fs-msg:16px}
+html:not(#_)[data-msgsize="s"]{--fs-msg:14.5px}
+html:not(#_)[data-msgsize="l"]{--fs-msg:18px}
+html:not(#_) .msg .nm b{font-size:var(--fs-msg);font-weight:700;letter-spacing:-.01em}
+html:not(#_) .msg .nm small:not(.ed),html:not(#_) .msg .gut{font-family:var(--font-sans);font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:0}
+html:not(#_) .msg .tx{font-size:var(--fs-msg);line-height:1.5;margin-top:2px}
+html:not(#_) .msg>.av,html:not(#_) .msg>.pav .av{width:40px!important;height:40px!important;font-size:14px}
+html:not(#_) .msg .gut{width:40px}
+html:not(#_) .comp textarea{font-size:var(--fs-msg)}
+@media (max-width:760px){
+  html:not(#_){--fs-msg:16px}
+  html:not(#_) .msg>.av,html:not(#_) .msg>.pav .av{width:36px!important;height:36px!important}
+  html:not(#_) .msg .gut{width:36px}
+}
+
+/* ---------- client People tab: a summary, then rows of face · name and details · controls; wraps on phones ---------- */
+.ppl-tab{min-width:0}
+.ppl-sum{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:2px 4px 4px}
+.ppl-sum b{font-size:18px;font-weight:700;letter-spacing:-.015em;color:var(--ink)}
+.ppl-sum small{font-size:13.5px;color:var(--mu)}
+.ppl-tab .card{min-width:0}
+.ppl-tab .ct{flex-wrap:wrap;row-gap:8px}
+.ppl-list{display:flex;flex-direction:column}
+.ppl-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--ln);min-width:0}
+.ppl-list .ppl-row:first-child{border-top:0}
+.ppl-row>.av,.ppl-row>.pav{flex:none}
+.ppl-row .av{border-radius:10px!important}
+.ppl-init{display:grid;place-items:center;width:36px;height:36px;background:var(--vs);color:var(--v);font-weight:700;font-size:14px}
+.ppl-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ppl-who b{font-size:15px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppl-who small{font-size:13px;color:var(--sb);line-height:1.4;overflow-wrap:anywhere}
+.ppl-you{font-weight:400;color:var(--sb)}
+.ppl-act{display:flex;align-items:center;gap:8px;flex:none}
+html:not(#_) .ppl-act .inp{width:auto;min-width:130px;height:36px;padding:0 10px;font-size:14px}
+.ppl-lead{flex:none}
+@media (max-width:760px){
+  html:not(#_) .ppl-tab{padding-left:12px;padding-right:12px;overflow-x:hidden}
+  .ppl-tab .card{padding:14px}
+  .ppl-row{flex-wrap:wrap;align-items:flex-start}
+  .ppl-act{flex-basis:100%;padding-left:48px}
+  html:not(#_) .ppl-act .inp{flex:1;min-width:0}
+  .ppl-tab .ct .btn{margin-left:auto}
+  .ppl-tab #cx-invites *{min-width:0;overflow-wrap:anywhere}
+}

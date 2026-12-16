@@ -728,10 +728,28 @@ function PeopleTab({
   invites: { list: ChannelInvite[] | null; reload: () => void };
   onAdd: () => void;
 }) {
-  const { toast } = useSeek();
+  const { s, toast } = useSeek();
   const [ask, confirmDialog] = useConfirm();
+  const keyOf = (id: string) => (id === live.me ? 'AH' : id) as PersonKey;
+  const clientKeys = new Set(sp.people.map((p) => p.userId).filter((v): v is string => !!v).map(keyOf));
+  // your team here: the people put on this client, and anyone from your organisation who has written in its chats
+  const team: { k: PersonKey; lead: boolean; added: boolean }[] = sp.team.map((t) => ({ k: keyOf(t.userId), lead: t.isLead, added: true }));
+  for (const lane of ['client', 'team'] as const)
+    for (const m of s.lc?.[laneKey(sp.id, lane)] ?? []) {
+      if (m.kind !== 'msg' || m.ai || m.client || !m.who || clientKeys.has(m.who) || team.some((t) => t.k === m.who)) continue;
+      team.push({ k: m.who, lead: false, added: false });
+    }
+  const total = sp.people.length + team.length;
   return (
-    <div className="pg">
+    <div className="pg ppl-tab">
+      <div className="ppl-sum">
+        <b>
+          {total} {total === 1 ? 'person' : 'people'} in this channel
+        </b>
+        <small>
+          {sp.people.length} from {sp.name} · {team.length} from your team
+        </small>
+      </div>
       <div className="card">
         <div className="ct">
           <b>People at {sp.name}</b>
@@ -742,75 +760,83 @@ function PeopleTab({
         </div>
         <small style={{ color: 'var(--mu)' }}>Approvers can formally approve, contributors can write and upload, viewers can only read.</small>
         {!sp.people.length && <small style={{ color: 'var(--sb)' }}>Nobody from {sp.name} has joined yet. Invite them with Add people.</small>}
-        {sp.people.map((p) => (
-          <div key={p.id} className="trow" style={{ alignItems: 'center' }}>
-            <div>
-              <b>{personName(p)}</b>
-              <small>
-                {p.email} · {p.userId ? 'joined' : 'invite pending'} · {p.canInvite !== false ? 'Post and invite' : 'Only post'}
-              </small>
+        <div className="ppl-list">
+          {sp.people.map((p) => (
+            <div key={p.id} className="ppl-row">
+              {p.userId ? <Avatar k={keyOf(p.userId)} size={36} /> : <span className="av ppl-init">{personName(p).slice(0, 1).toUpperCase()}</span>}
+              <div className="ppl-who">
+                <b>{personName(p)}</b>
+                <small>{p.email}</small>
+                <small>
+                  {p.userId ? 'Joined' : 'Invite pending'} · {p.canInvite !== false ? 'Can post and invite' : 'Can only post'}
+                </small>
+              </div>
+              <div className="ppl-act">
+                <select
+                  className="inp"
+                  aria-label={'Role for ' + personName(p)}
+                  value={p.role}
+                  onChange={async (e) => {
+                    const err = await live.setRole(p.id, e.target.value as ClientRole);
+                    toast(err ?? 'Role changed');
+                  }}
+                >
+                  {ROLES.map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+                {!p.userId && (
+                  <button type="button" className="btn sm" onClick={async () => toast(await live.resend(sp.id, p.email))}>
+                    Resend
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn sm ghost"
+                  onClick={async () => {
+                    if (!(await ask({ title: `Remove ${personName(p)}?`, body: `They are signed out of ${sp.name} at once. Their messages stay in the record.`, confirm: 'Remove', danger: true }))) return;
+                    const err = await live.remove(p.id);
+                    toast(err ?? personName(p) + ' removed');
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
             </div>
-            <select
-              className="inp"
-              style={{ width: 'auto' }}
-              aria-label={'Role for ' + personName(p)}
-              value={p.role}
-              onChange={async (e) => {
-                const err = await live.setRole(p.id, e.target.value as ClientRole);
-                toast(err ?? 'Role changed');
-              }}
-            >
-              {ROLES.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-            {!p.userId && (
-              <button type="button" className="btn sm" onClick={async () => toast(await live.resend(sp.id, p.email))}>
-                Resend
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn sm ghost"
-              onClick={async () => {
-                if (!(await ask({ title: `Remove ${personName(p)}?`, body: `They are signed out of ${sp.name} at once. Their messages stay in the record.`, confirm: 'Remove', danger: true }))) return;
-                const err = await live.remove(p.id);
-                toast(err ?? personName(p) + ' removed');
-              }}
-            >
-              Remove
-            </button>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
       <ChannelInvitations id="cx-invites" list={invites.list} reload={invites.reload} client={sp.name} />
       <div className="card">
         <div className="ct">
           <b>Your team on this client</b>
+          <span className="tag">{team.length}</span>
           <button type="button" className="btn sm" onClick={onManageTeam}>
             <Ic n="users" size={14} /> Manage team
           </button>
         </div>
-        <div className="ppl">
-          {sp.team.map((t) => {
-            const k = (t.userId === live.me ? 'AH' : t.userId) as PersonKey;
-            return (
-              <div key={t.userId}>
-                <Avatar k={k} size={32} presence />
-                <span>
-                  <b>{nameOf(k)}</b>
-                  <small>
-                    {t.isLead ? 'lead' : 'team'}
-                    <SeenText id={k} prefix=" · " />
-                  </small>
-                </span>
+        <div className="ppl-list">
+          {team.map((t) => (
+            <div key={t.k} className="ppl-row">
+              <Avatar k={t.k} size={36} presence />
+              <div className="ppl-who">
+                <b>
+                  {nameOf(t.k)}
+                  {t.k === 'AH' && <span className="ppl-you"> (you)</span>}
+                </b>
+                <small>
+                  {t.lead ? 'Lead' : t.added ? 'Team' : 'In the chat · not on the client team yet'}
+                  <SeenText id={t.k} prefix=" · " />
+                </small>
               </div>
-            );
-          })}
-          {!sp.team.length && <small style={{ color: 'var(--sb)' }}>Nobody on your team is on this client yet. Press Manage team to add people.</small>}
+              {t.lead && <span className="tag ppl-lead">Lead</span>}
+            </div>
+          ))}
+          {!team.length && <small style={{ color: 'var(--sb)' }}>Nobody on your team is on this client yet. Press Manage team to add people.</small>}
         </div>
+        {team.some((t) => !t.added) && <small style={{ color: 'var(--mu)' }}>People in the chat but not on the client team don’t get notified of client messages. Add them with Manage team.</small>}
       </div>
       {confirmDialog}
     </div>
