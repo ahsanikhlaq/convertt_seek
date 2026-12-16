@@ -24,6 +24,7 @@ import { installCommands } from '@/lib/seek/commands';
 import { notifyOut, registerWorker } from '@/lib/seek/push';
 import { afterFirstPaint } from '@/lib/seek/firstPaint';
 import { useEmbed } from '@/lib/seek/embed';
+import { takeListWish } from '@/lib/seek/listFirst';
 
 // how often an open, visible Seek asks seek-notify to deliver what's waiting (push and email)
 const FLUSH_MS = 5 * 60_000;
@@ -124,7 +125,8 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
 
   // close transient UI when the screen changes, and tell a review page around us where we are
   useEffect(() => {
-    setUI({ sideOpen: false, menu: null, palette: false, logOf: null });
+    // phones: a tab tapped in the bottom bar (or the first screen) opens on its list; anything else on its content
+    setUI({ sideOpen: takeListWish(route), menu: null, palette: false, logOf: null });
     document.querySelector('.feed,.dl,.pg,.inv,.auth,.acf,.acct')?.scrollTo?.(0, 0);
     if (route && window.parent !== window) {
       try {

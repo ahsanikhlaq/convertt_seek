@@ -315,3 +315,40 @@ html:not(#_) .notes .ni .t{display:flex;flex-direction:column;align-items:flex-e
   html:not(#_) .notes .ni{padding:14px 16px}
   html:not(#_) .notes .ni .x small{font-size:14px}
 }
+
+/* top bar: room between the bell's count and your photo */
+html:not(#_) .tbar .tr{gap:8px}
+html:not(#_) .tbar .nbell{margin-right:6px}
+html:not(#_) .tbar .nbell .nbadge{top:-3px;right:-4px}
+
+/* ---------- phones, Slack-style: Home / Clients / DMs open on their list; a chat is its own screen ---------- */
+@media (max-width:760px){
+  /* the list is a page here, not a drawer: no slide-in, no close button */
+  html:not(#_) .app.lf .side{transition:none;inset:0 0 60px 0;z-index:26}
+  html:not(#_) .app.lf .side .close{display:none!important}
+  html:not(#_) .app.lf:not(.side-open) .side{transition:none}
+  /* list rows: big enough to tap */
+  html:not(#_) .app.lf .side .sl .si{min-height:44px;font-size:16px}
+  html:not(#_) .app.lf .side .sl .si .x b{font-size:16px}
+  html:not(#_) .app.lf .side .sl :is(.dmi,.cli){min-height:46px}
+  html:not(#_) .app.lf .side .sl{padding-bottom:16px}
+  /* the chat's back arrow */
+  html:not(#_) .mh .menu.back{border:0!important;background:none!important;width:34px!important;min-width:34px!important;margin-left:-4px}
+}
+.side .sphone{display:none}
+@media (max-width:760px){
+  html:not(#_) .app.lf .side .sphone{display:flex;align-items:center;gap:8px;flex:none}
+  html:not(#_) .app.lf .side .sphone .nbtn{display:grid;place-items:center;width:38px!important;min-width:38px!important;height:38px;padding:0!important;border-radius:11px;color:var(--sfg)!important;background:color-mix(in srgb,var(--sfg) 10%,transparent)!important;border:0!important}
+  html:not(#_) .app.lf .side .sphone .nbadge{box-shadow:0 0 0 2px var(--sbg)}
+  html:not(#_) .app.lf .side .sphone .mprof{position:relative;border:0;background:none;padding:0;display:grid}
+  html:not(#_) .app.lf .side .sphone .notes{color:var(--ink)}
+  /* the list screen: no theme row or light/dark switch (they live in Settings) */
+  html:not(#_) .app.lf .side :is(.dbrand,.mrow){display:none!important}
+  html:not(#_) .app.lf .side .corow{gap:8px}
+}
+/* the panel opened from the list screen keeps its own colours, not the sidebar's */
+html:not(#_) .side .notes,html:not(#_) .side .notes :is(b,.nh b){color:var(--ink)!important}
+html:not(#_) .side .notes .ni .x small{color:var(--mu)!important}
+html:not(#_) .side .notes :is(.ni .t,.nfoot,.nempty,.nclose){color:var(--sb)!important}
+html:not(#_) .side .notes .nfb{color:var(--ink)!important}
+html:not(#_) .side .notes .nfb.on{color:var(--card,#fff)!important}

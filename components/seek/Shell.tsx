@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 
 import { backendOn, forgetAccount, preferClientView, preferOrg } from '@/lib/seek/backend';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { WORKSPACES, type WorkspaceId } from '@/lib/seek/data';
-import { ROUTES, type RouteKey } from '@/lib/seek/routes';
+import { ROUTES, routeOf, type RouteKey } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
 import { NotesBell } from './NotesBell';
 import { usePopovers } from './Popovers';
@@ -20,6 +20,7 @@ import { afterFirstPaint } from '@/lib/seek/firstPaint';
 import { usePhone } from './a11y';
 import { Modal } from './Dialogs';
 import { createPortal } from 'react-dom';
+import { LIST_FIRST, phoneNow, wantList } from '@/lib/seek/listFirst';
 
 export function useWorkspaceSwitch() {
   const { s, update, setUI, toast } = useSeek();
@@ -384,7 +385,12 @@ function Rail({ active }: { active: RouteKey }) {
       {NAV.map(([r, i, l]) => {
         const on = r === 'channels' ? active === 'channels' || (active === 'dms' && ui.home) : r === 'dms' ? active === 'dms' && !ui.home : active === r || (r === 'agents' && active === 'apps');
         return (
-          <Link key={r} href={ROUTES[r]} className={'ri' + (on ? ' on' : '') + (IN_MORE.includes(r) ? ' hm' : '')} aria-current={on ? 'page' : undefined} onClick={() => setUI({ sideOpen: false, home: false })}>
+          <Link key={r} href={ROUTES[r]} className={'ri' + (on ? ' on' : '') + (IN_MORE.includes(r) ? ' hm' : '')} aria-current={on ? 'page' : undefined} onClick={() => {
+              // phones: a list tab opens on its list (tapped again from a chat, it goes back to the list)
+              const list = LIST_FIRST.includes(r) && phoneNow();
+              if (list && active !== r) wantList();
+              setUI({ sideOpen: list, home: false });
+            }}>
             {i === 'people' ? <PeopleIcon /> : <Icon name={i} />}
             {l}
             {dot[r] && (
@@ -535,6 +541,14 @@ export function Sidebar({
         <div className="corow">
           <WsSwitcher onSettings={onTitle} settingsLabel={titleHint} />
           {action && <span className="coact">{action}</span>}
+          {/* phones, where the list is its own screen: notifications and your profile, as in the chat's header */}
+          <span className="sphone">
+            <NotesBell />
+            <button type="button" className="mprof" onClick={() => setUI((u) => ({ profile: !u.profile }))} aria-label="Your profile">
+              <Avatar k="AH" size={32} />
+              <StatusDot />
+            </button>
+          </span>
           <button ref={closeBtn} type="button" className="btn sm ghost close" style={{ display: 'none' }} onClick={() => setUI({ sideOpen: false })} aria-label="Close menu">
             <Ic n="close" />
           </button>
@@ -590,6 +604,9 @@ export function Sidebar({
 /** `mark`: shown instead of Seek's "S" on phones (a client sees their agency's logo). */
 export function MainHeader({ title, sub, right, below, mark, className }: { title: React.ReactNode; sub: React.ReactNode; right?: React.ReactNode; below?: React.ReactNode; mark?: React.ReactNode; /** extra classes (`dkh`: the 52px desktop pane header) */ className?: string }) {
   const { setUI } = useSeek();
+  // phones, on Home / Clients / DMs: the list is its own screen, so this button goes back to it
+  const route = routeOf(usePathname());
+  const listFirst = !!route && LIST_FIRST.includes(route);
   // phones: the header's actions (notifications level, members, canvas, huddle…) fold into one "more" menu, so the
   // title keeps its room; on computers they stay in the row as before
   const [more, setMore] = useState(false);
@@ -610,8 +627,8 @@ export function MainHeader({ title, sub, right, below, mark, className }: { titl
   return (
     <>
       <div className={'mh' + (className ? ' ' + className : '')}>
-        <button type="button" className="menu" onClick={() => setUI((u) => ({ sideOpen: !u.sideOpen }))} aria-label="Menu">
-          <Ic n="menu" size={20} />
+        <button type="button" className={'menu' + (listFirst ? ' back' : '')} onClick={() => setUI((u) => ({ sideOpen: !u.sideOpen }))} aria-label={listFirst ? 'Back to the list' : 'Menu'}>
+          <Ic n={listFirst ? 'back' : 'menu'} size={20} />
         </button>
         {mark ? (
           <span className="mlogo brand" aria-hidden="true">
@@ -702,7 +719,7 @@ export function ClientRail() {
 export function Shell({ active, side, pane, rail, wide, children }: { active: RouteKey; side: React.ReactNode; pane?: React.ReactNode; rail?: React.ReactNode; wide?: boolean; children: React.ReactNode }) {
   const { ui } = useSeek();
   return (
-    <div className={'app' + (ui.sideOpen ? ' side-open' : '') + (pane ? ' has-pane' : '') + (wide ? ' wide' : '')}>
+    <div className={'app' + (ui.sideOpen ? ' side-open' : '') + (pane ? ' has-pane' : '') + (wide ? ' wide' : '') + (LIST_FIRST.includes(active) ? ' lf' : '')}>
       {rail ?? <Rail active={active} />}
       <TopBar />
       {side}
