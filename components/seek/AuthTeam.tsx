@@ -221,31 +221,42 @@ export function TeamPanel(t: TeamSpec) {
   );
 }
 
-/** Phones and narrow windows: a compact card with five faces and the pill, above the form. */
-const MINI = [
-  { x: 80, y: 26 },
-  { x: 160, y: 26 },
-  { x: 52, y: 80 },
-  { x: 188, y: 80 },
+/**
+ * Phones and narrow windows: the Figma's mobile hero (M11 · Style F, a 358x330 card): the title, two round rings set
+ * low and clipped by the card, three faces on the top row (the centre one larger, under a short stem) and four below,
+ * and the pill at the bottom. Positions are on that 358x330 card, so the layout keeps its shape at any width.
+ */
+const M_W = 358;
+const M_H = 330;
+const M_CENTER = { x: 179, y: 112 };
+const M_SPOTS = [
+  { x: 92, y: 112 },
+  { x: 266, y: 112 },
+  { x: 48, y: 214 },
+  { x: 136, y: 214 },
+  { x: 222, y: 214 },
+  { x: 310, y: 214 },
 ];
 export function TeamMini(t: TeamSpec) {
-  const others = t.people.slice(0, 4);
+  const all = [t.center, ...t.people.slice(0, M_SPOTS.length)];
   return (
     <div className={'auth-mini' + (t.muted ? ' muted' : '')} aria-hidden="true">
-      <div className="auth-mcircle">
-        <svg viewBox="0 0 240 120" aria-hidden="true" focusable="false">
-          <ellipse cx="120" cy="62" rx="100" ry="54" className="r3" />
-          <ellipse cx="120" cy="62" rx="58" ry="32" className="r2" />
-        </svg>
-        <span className="m c" style={{ left: '50%', top: (62 / 120) * 100 + '%' }}>
-          <Face p={t.center} size={64} />
-        </span>
-        {others.map((p, i) => (
-          <span key={i} className="m" style={{ left: (MINI[i].x / 240) * 100 + '%', top: (MINI[i].y / 120) * 100 + '%' }}>
-            <Face p={p} size={44} />
+      <p className="auth-mt">{t.title}</p>
+      <span className="auth-mring r1" />
+      <span className="auth-mring r2" />
+      <span className="auth-mstem" />
+      {all.map((p, i) => {
+        const pos = i === 0 ? M_CENTER : M_SPOTS[i - 1];
+        const size = i === 0 ? 62 : 48;
+        const deco = p.kind === 'deco' || p.kind === 'team';
+        return (
+          <span key={i} className={'auth-mspot' + (i === 0 ? ' c' : '')} style={{ left: (pos.x / M_W) * 100 + '%', top: (pos.y / M_H) * 100 + '%', '--s': size } as CSSProperties}>
+            <Face p={p} size={size} />
+            {!deco && <b>{p.name}</b>}
+            {!deco && p.role && <small>{p.role}</small>}
           </span>
-        ))}
-      </div>
+        );
+      })}
       <Pill t={t} />
     </div>
   );
