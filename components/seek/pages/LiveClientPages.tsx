@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import type { ClientRole } from '@/lib/seek/backend';
 import { isOrgAdmin, PEOPLE, type ClientTab, type PersonKey } from '@/lib/seek/data';
 import { channelHandle, type ChannelInvite } from '@/lib/seek/connect';
 import { laneKey, namesOf, pending, useLiveClients, type LiveClients, type Space } from '@/lib/seek/liveClients';
@@ -71,11 +70,6 @@ export function LiveClientsPage({ scheduling, inviting }: { scheduling?: boolean
 }
 
 const TABS: ClientTab[] = ['Client chat', 'Team notes', 'Status', 'Approvals', 'Files', 'Pins', 'People'];
-const ROLES: [ClientRole, string][] = [
-  ['approver', 'Approver'],
-  ['contributor', 'Contributor'],
-  ['viewer', 'Viewer'],
-];
 const nameOf = (k: PersonKey) => PEOPLE[k]?.name ?? 'Someone';
 const personName = (p: { name: string; email: string }) => p.name.trim() || p.email.split('@')[0];
 const firstName = (p: { name: string; email: string }) => personName(p).split(' ')[0];
@@ -736,14 +730,13 @@ function PeopleTab({
   const admin = isOrgAdmin(s);
   const keyOf = (id: string) => (id === live.me ? 'AH' : id) as PersonKey;
   const total = sp.people.length + sp.team.length;
-  const roleName = (r: ClientRole) => ROLES.find(([v]) => v === r)?.[1] ?? r;
   return (
     <div className="pg ppl-tab">
       <header className="ppl-head">
         <div>
           <h2>Members</h2>
           <p>
-            {total} {total === 1 ? 'person' : 'people'} in this channel · {sp.people.length} from {sp.name} · {sp.team.length} from your team
+            {total} {total === 1 ? 'person' : 'people'} in this channel
           </p>
         </div>
         <div className="ppl-head-act">
@@ -758,39 +751,19 @@ function PeopleTab({
         </div>
       </header>
 
-      <section className="card ppl-card">
-        <div className="ppl-sec">
-          <b>From {sp.name}</b>
-          <span>{sp.people.length}</span>
-        </div>
-        {!sp.people.length && <p className="ppl-empty">Nobody from {sp.name} has joined yet. Invite them with Invite {sp.name}.</p>}
+      <div className="ppl-sec">
+        <b>From {sp.name}</b>
+        <span>{sp.people.length}</span>
+      </div>
+      {!sp.people.length && <p className="ppl-empty">Nobody from {sp.name} has joined yet.</p>}
+      <div className="ppl-grid">
         {sp.people.map((p) => (
-          <div key={p.id} className="ppl-row">
-            {p.userId ? <Avatar k={keyOf(p.userId)} size={40} /> : <span className="av ppl-init">{personName(p).slice(0, 1).toUpperCase()}</span>}
-            <div className="ppl-who">
-              <div className="ppl-name">
-                <b>{personName(p)}</b>
-                <span className={'ppl-badge' + (p.userId ? ' client' : ' wait')}>{p.userId ? 'Client' : 'Invited'}</span>
-              </div>
-              <small>{p.email}</small>
-              <small>{p.canInvite !== false ? 'Can post and invite' : 'Can only post'}</small>
-            </div>
-            <div className="ppl-act">
-              <select
-                className="inp"
-                aria-label={'Role for ' + personName(p)}
-                value={p.role}
-                onChange={async (e) => {
-                  const err = await live.setRole(p.id, e.target.value as ClientRole);
-                  toast(err ?? 'Role changed');
-                }}
-              >
-                {ROLES.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
+          <div key={p.id} className="ppl-card">
+            {p.userId ? <Avatar k={keyOf(p.userId)} size={56} /> : <span className="av ppl-init">{personName(p).slice(0, 1).toUpperCase()}</span>}
+            <b>{personName(p)}</b>
+            <small>{p.email}</small>
+            <span className={'ppl-badge' + (p.userId ? ' client' : ' wait')}>{p.userId ? 'Client' : 'Invited'}</span>
+            <div className="ppl-card-act">
               {!p.userId && (
                 <button type="button" className="btn sm" onClick={async () => toast(await live.resend(sp.id, p.email))}>
                   Resend
@@ -798,9 +771,8 @@ function PeopleTab({
               )}
               <button
                 type="button"
-                className="btn sm ghost ppl-rm"
+                className="btn sm ghost"
                 aria-label={'Remove ' + personName(p)}
-                title={'Remove ' + personName(p) + ' (' + roleName(p.role) + ')'}
                 onClick={async () => {
                   if (!(await ask({ title: `Remove ${personName(p)}?`, body: `They are signed out of ${sp.name} at once. Their messages stay in the record.`, confirm: 'Remove', danger: true }))) return;
                   const err = await live.remove(p.id);
@@ -812,38 +784,31 @@ function PeopleTab({
             </div>
           </div>
         ))}
-        <p className="ppl-note">Approvers can formally approve, contributors can write and upload, viewers can only read.</p>
-      </section>
+      </div>
 
-      <section className="card ppl-card">
-        <div className="ppl-sec">
-          <b>Your team</b>
-          <span>{sp.team.length}</span>
-        </div>
-        {!sp.team.length && <p className="ppl-empty">Nobody from your team is on this client yet.{admin ? ' Add them with Add teammates.' : ''}</p>}
+      <div className="ppl-sec">
+        <b>Your team</b>
+        <span>{sp.team.length}</span>
+      </div>
+      {!sp.team.length && <p className="ppl-empty">Nobody from your team is on this client yet.</p>}
+      <div className="ppl-grid">
         {sp.team.map((t) => {
           const k = keyOf(t.userId);
           return (
-            <div key={t.userId} className="ppl-row">
-              <Avatar k={k} size={40} presence />
-              <div className="ppl-who">
-                <div className="ppl-name">
-                  <b>
-                    {nameOf(k)}
-                    {k === 'AH' && <span className="ppl-you"> (you)</span>}
-                  </b>
-                  <span className={'ppl-badge' + (t.isLead ? ' lead' : '')}>{t.isLead ? 'Lead' : 'Team'}</span>
-                </div>
-                <small>
-                  {t.isLead ? 'Shown to the client first' : 'On this client'}
-                  <SeenText id={k} prefix=" · " />
-                </small>
-              </div>
+            <div key={t.userId} className="ppl-card">
+              <Avatar k={k} size={56} presence />
+              <b>
+                {nameOf(k)}
+                {k === 'AH' && <span className="ppl-you"> (you)</span>}
+              </b>
+              <small>
+                <SeenText id={k} />
+              </small>
+              <span className={'ppl-badge' + (t.isLead ? ' lead' : '')}>{t.isLead ? 'Lead' : 'Team'}</span>
             </div>
           );
         })}
-        <p className="ppl-note">Only the teammates added here can open this client and get its notifications.{admin ? '' : ' Owners and admins choose who is on it.'}</p>
-      </section>
+      </div>
 
       <ChannelInvitations id="cx-invites" list={invites.list} reload={invites.reload} client={sp.name} />
       {confirmDialog}
