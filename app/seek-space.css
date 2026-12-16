@@ -219,3 +219,15 @@ html.dark:not(#_) .acf,html.dark:not(#_) .auth-split .auth-pane{
       #111113
   }
 }
+
+/* Home sidebar: client and DM rows get room to breathe (bigger faces and client marks, taller rows, clearer names) */
+html:not(#_) .side .sl .si.dmi,html:not(#_) .side .sl .si.cli{min-height:38px;padding:7px 10px;gap:11px;margin:1px 0}
+html:not(#_) .side .sl .si.dmi .x b,html:not(#_) .side .sl .si.cli .x b{font-size:14px;font-weight:500;letter-spacing:-.005em}
+html:not(#_) .side .sl .si.dmi.unread .x b,html:not(#_) .side .sl .si.cli.unread .x b,html:not(#_) .side .sl .si.dmi.on .x b{font-weight:700}
+html:not(#_) .side .sl .si.dmi .h.dmav,html:not(#_) .side .sl .si.cli .h{width:26px;height:24px;flex:none}
+html:not(#_) .side .sl .si.dmi .h.dmav>.av,html:not(#_) .side .sl .si.dmi .h.dmav .pav .av{width:24px!important;height:24px!important;border-radius:6px!important;font-size:10.5px!important}
+html:not(#_) .side .sl .si.dmi .pav .pdot{width:10px!important;height:10px!important;right:-3px;bottom:-3px}
+html:not(#_) .side .climk{width:24px;height:24px;border-radius:6px;font-size:10.5px}
+html:not(#_) .side .clext{margin-left:auto;padding-left:6px}
+html:not(#_) .side .clext svg{width:13px;height:13px}
+html:not(#_) .side .sl .sg.lbl.sgb[data-sec="cl"],html:not(#_) .side .sl .sg.lbl.sgb[data-sec="dm"]{margin-top:10px}

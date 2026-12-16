@@ -144,6 +144,8 @@ export function ChannelsPage() {
           <Ic n="search" size={14} /> Browse channels
         </button>
       )}
+      {/* clients first, then direct messages */}
+      <ClientChannelList canCreate={s.session === 'in'} />
       {live && (
         <button type="button" className="sg lbl sgb" data-sec="dm" title="Show or hide">
           Direct messages
@@ -165,7 +167,6 @@ export function ChannelsPage() {
         </button>
       )}
       {live && <DmList active={null} onOpen={openDm} />}
-      <ClientChannelList canCreate={s.session === 'in'} />
       {live && (
         <button type="button" className="si sinv" onClick={() => setInviting(true)}>
           <Ic n="plus" size={14} /> Invite people

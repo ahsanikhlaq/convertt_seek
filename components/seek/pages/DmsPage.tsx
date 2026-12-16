@@ -309,6 +309,8 @@ function LiveDmsPage() {
           router.push(ROUTES.channels);
         }}
       />
+      {/* clients first, then direct messages */}
+      <ClientChannelList canCreate={s.session === 'in'} />
       <button type="button" className="sg lbl sgb" data-sec="dm" title="Show or hide">
         Direct messages
       </button>
@@ -316,7 +318,6 @@ function LiveDmsPage() {
       <button type="button" className="si" onClick={() => setPicking(true)}>
         <Ic n="compose" size={14} /> New message
       </button>
-      <ClientChannelList canCreate={s.session === 'in'} />
     </Sidebar>
   ) : null;
 
