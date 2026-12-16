@@ -666,3 +666,13 @@ html.dark .auth-spot.c .auth-av{box-shadow:0 0 0 3px var(--avbg),0 0 0 8px color
 
 /* match the Figma's scale: a bigger team circle on normal-height screens (the --k media rules above still shrink it) */
 @media (min-width:1200px) and (min-height:861px){.auth-panel{--k:1.24}.auth-pin{max-width:680px}.auth-trows{max-width:540px;width:100%}}
+
+/* phones and narrow windows: a larger team card, so the photos read clearly */
+@media (max-width:999.98px){
+  .auth-mini{padding:18px 18px 20px;gap:14px;border-radius:22px;width:100%}
+  .auth-mcircle{width:340px;max-width:100%}
+  .auth-mcircle .m .auth-av{box-shadow:0 0 0 3px var(--avbg),0 6px 14px -6px rgba(60,20,70,.35)}
+}
+/* a slightly larger team circle on desktop */
+@media (min-width:1200px) and (min-height:861px){.auth-panel{--k:1.32}.auth-pin{max-width:720px}}
+@media (min-width:1200px) and (max-height:860px) and (min-height:761px){.auth-panel{--k:.92}}

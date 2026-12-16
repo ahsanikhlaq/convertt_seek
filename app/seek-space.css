@@ -352,3 +352,44 @@ html:not(#_) .side .notes .ni .x small{color:var(--mu)!important}
 html:not(#_) .side .notes :is(.ni .t,.nfoot,.nempty,.nclose){color:var(--sb)!important}
 html:not(#_) .side .notes .nfb{color:var(--ink)!important}
 html:not(#_) .side .notes .nfb.on{color:var(--card,#fff)!important}
+
+/* ---------- Account settings on phones: icon + label on one line, the field full width below, left-aligned ---------- */
+@media (max-width:760px){
+  html:not(#_) .sbox:not(.pad)>.srow:not(.sphoto){display:grid!important;grid-template-columns:32px minmax(0,1fr);column-gap:12px;row-gap:10px;align-items:center;justify-items:stretch;padding:14px 16px;text-align:left}
+  html:not(#_) .sbox:not(.pad)>.srow:not(.sphoto):not(:has(>.gl-ic)){grid-template-columns:minmax(0,1fr)}
+  html:not(#_) .sbox:not(.pad)>.srow:not(.sphoto)>.gl-ic{grid-column:1;align-self:center}
+  html:not(#_) .sbox:not(.pad)>.srow:not(.sphoto)>.srow-l{min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+  html:not(#_) .sbox:not(.pad)>.srow:not(.sphoto)>.srow-c{grid-column:1/-1;width:100%;max-width:none!important;padding-left:0!important;justify-content:flex-start;flex-wrap:wrap}
+  html:not(#_) .sbox:not(.pad)>.srow:not(.sphoto)>.srow-c>:is(.inp,select,.modeseg,.dseg){width:100%}
+  html:not(#_) .sbox .srow-c>input.inp{height:44px;text-align:left!important;font-size:16px;padding:0 12px}
+  /* a switch stays on the right of its label */
+  html:not(#_) .sbox:not(.pad)>.srow:not(.sphoto):has(>.srow-c>.sw){grid-template-columns:32px minmax(0,1fr) auto}
+  html:not(#_) .sbox:not(.pad)>.srow:not(.sphoto):not(:has(>.gl-ic)):has(>.srow-c>.sw){grid-template-columns:minmax(0,1fr) auto}
+  html:not(#_) .sbox:not(.pad)>.srow:not(.sphoto):has(>.srow-c>.sw)>.srow-c{grid-column:auto;width:auto;justify-content:flex-end}
+  html:not(#_) .sbox .srow-l>label,html:not(#_) .sbox .srow-l>b{font-size:15px;font-weight:600}
+  html:not(#_) .sbox .srow-l small{font-size:13px}
+  html:not(#_) .sgrp>header{text-align:left}
+}
+
+/* ---------- phones, Slack-style list screen: a purple band with the workspace, then a light list ---------- */
+@media (max-width:760px){
+  html:not(#_) .app.lf .side{background:var(--card)!important}
+  html:not(#_) .app.lf .side .sh{background:var(--sbg)!important;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 14px!important;border-radius:0 0 18px 18px;box-shadow:0 6px 18px -12px rgba(40,10,40,.45)}
+  html:not(#_) .app.lf .side .sh .search{margin-bottom:0;min-height:40px;font-size:14px}
+  html:not(#_) .app.lf .side .sl{--sfg:var(--ink);--sfg2:var(--sb);--shov:var(--soft);--son:color-mix(in srgb,var(--v) 12%,transparent);--sonfg:var(--v);--sln:var(--ln);background:var(--card);color:var(--ink);padding:8px 6px 20px}
+  html:not(#_) .app.lf .side .sl .si.on{background:color-mix(in srgb,var(--v) 12%,transparent)!important;color:var(--v)!important}
+  html:not(#_) .app.lf .side .sl .si.on :is(b,.h,.x b){color:var(--v)!important}
+  html:not(#_) .app.lf .side .sl :is(.sg,.lbl,.sgb){color:var(--ink)!important;font-size:16px;font-weight:700}
+  html:not(#_) .app.lf .side .sl .sgb,html:not(#_) .app.lf .side .sl .sg.lbl:not(.sgb){padding:18px 12px 8px;border-top:1px solid var(--ln);margin-top:6px}
+  html:not(#_) .app.lf .side .sl>:first-child :is(.sgb,.sg.lbl){border-top:0;margin-top:0}
+  html:not(#_) .app.lf .side .sl .si{color:color-mix(in srgb,var(--ink) 86%,transparent)!important}
+  html:not(#_) .app.lf .side .sl .si .h{color:var(--sb)!important}
+  html:not(#_) .app.lf .side .sl .si:hover{background:var(--soft)!important}
+  html:not(#_) .app.lf .side .sl small{color:var(--sb)!important}
+  html:not(#_) .app.lf .side .sl :is(.badge,.cnt){color:#fff}
+
+  /* inside an open chat: no bottom tab bar, the message box sits at the bottom of the screen */
+  html:not(#_) .app.lf:not(.side-open) .rail{display:none!important}
+  html:not(#_) .app.lf:not(.side-open){padding-bottom:0!important}
+  html:not(#_) .app.lf:not(.side-open) .main{padding-bottom:env(safe-area-inset-bottom,0px)}
+}
