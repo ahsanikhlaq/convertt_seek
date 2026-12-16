@@ -472,13 +472,7 @@ function TopBar() {
           <Ic n="help" /> Help
         </button>
         {help && <HelpDialog onClose={() => setHelp(false)} />}
-        {backendOn ? (
-          <NotesBell />
-        ) : (
-          <button type="button" className="btn sm ghost" onClick={() => toast('3 new notifications')} aria-label="Notifications, 3 new">
-            <Ic n="bell" size={18} /><span className="badge" style={{ marginLeft: 2 }}>3</span>
-          </button>
-        )}
+        <NotesBell />
         <button type="button" className="tme" onClick={() => setUI((u) => ({ profile: !u.profile }))} aria-label="Your profile">
           <Avatar k="AH" size={30} />
           <StatusDot />
@@ -596,6 +590,23 @@ export function Sidebar({
 /** `mark`: shown instead of Seek's "S" on phones (a client sees their agency's logo). */
 export function MainHeader({ title, sub, right, below, mark, className }: { title: React.ReactNode; sub: React.ReactNode; right?: React.ReactNode; below?: React.ReactNode; mark?: React.ReactNode; /** extra classes (`dkh`: the 52px desktop pane header) */ className?: string }) {
   const { setUI } = useSeek();
+  // phones: the header's actions (notifications level, members, canvas, huddle…) fold into one "more" menu, so the
+  // title keeps its room; on computers they stay in the row as before
+  const [more, setMore] = useState(false);
+  const moreBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!more) return;
+    const onDown = (e: MouseEvent) => {
+      if (!moreBox.current?.contains(e.target as Node)) setMore(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMore(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [more]);
   return (
     <>
       <div className={'mh' + (className ? ' ' + className : '')}>
@@ -615,12 +626,27 @@ export function MainHeader({ title, sub, right, below, mark, className }: { titl
           <b>{title}</b>
           <small>{sub}</small>
         </div>
-        {right}
-        {backendOn && (
-          <span className="mbell">
-            <NotesBell />
-          </span>
-        )}
+        {right ? (
+          <div ref={moreBox} className={'mhr' + (more ? ' open' : '')}>
+            <button type="button" className="mmore" onClick={() => setMore((m) => !m)} aria-label="More actions" aria-expanded={more}>
+              <Ic n="more" size={18} />
+            </button>
+            <div
+              className="mhr-acts"
+              onClick={(e) => {
+                // an action was picked: close the menu (the notifications-level button opens its own list first)
+                const t = e.target as HTMLElement;
+                if (t.closest('.nmenu-w > .btn')) return;
+                if (t.closest('button,a')) setMore(false);
+              }}
+            >
+              {right}
+            </div>
+          </div>
+        ) : null}
+        <span className="mbell">
+          <NotesBell />
+        </span>
         <button type="button" className="mprof" onClick={() => setUI((u) => ({ profile: !u.profile }))} aria-label="Your profile">
           <Avatar k="AH" size={32} />
           <StatusDot />
