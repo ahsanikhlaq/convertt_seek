@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { backendOn } from '@/lib/seek/backend';
 import { LiveClientsPage } from './LiveClientPages';
-import { PEOPLE, SLOT_LABELS, SLOTS, type ClientTab, type PersonKey } from '@/lib/seek/data';
+import { PEOPLE, SHOW_APPROVALS, SLOT_LABELS, SLOTS, type ClientTab, type PersonKey } from '@/lib/seek/data';
 import { now } from '@/lib/seek/format';
 import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
@@ -17,7 +17,7 @@ import { FEATURES, SOON_TOAST } from '@/lib/seek/features';
 import { Ic } from '../icons';
 import { SpaceHint, SpaceTabs } from '../SpaceChat';
 
-const TABS: ClientTab[] = ['Client chat', 'Team notes', 'Status', 'Approvals', 'People'];
+const TABS: ClientTab[] = (['Client chat', 'Team notes', 'Status', 'Approvals', 'People'] as ClientTab[]).filter((t) => SHOW_APPROVALS || t !== 'Approvals');
 const CLIENT_PEOPLE: PersonKey[] = ['CH', 'PR', 'AH', 'MO'];
 
 export function ClientPage({ scheduling }: { scheduling?: boolean }) {
@@ -294,6 +294,7 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
             </div>
           </div>
         </section>
+        {SHOW_APPROVALS && (
         <section className="cs-sec" aria-labelledby="cs-open">
           <h4 className="cs-lbl" id="cs-open">
             Open approval
@@ -311,6 +312,7 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
             )}
           </div>
         </section>
+        )}
         <Link className="btn pri cs-cta" href={ROUTES.meetings + '?schedule=1'}>
           <Ic n="calendar" /> Schedule a call
         </Link>

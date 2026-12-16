@@ -404,3 +404,10 @@ export function isOrgAdmin(s: Pick<State, 'orgs' | 'orgId'>): boolean {
   const o = s.orgs.find((x) => x.id === s.orgId) ?? (s.orgs.length === 1 ? s.orgs[0] : undefined);
   return o?.role === 'owner' || o?.role === 'admin';
 }
+
+/**
+ * Approvals (formal sign-off in a client space) and Decisions (the decision log) are hidden for now: people found
+ * them hard to understand. Their data stays in the database; set these to true to show them again.
+ */
+export const SHOW_APPROVALS = false;
+export const SHOW_DECISIONS = false;

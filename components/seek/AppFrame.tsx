@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { applyDisplay } from '@/lib/seek/prefs';
-import { PEOPLE, STATUSES, WORKSPACES, type PersonKey } from '@/lib/seek/data';
+import { PEOPLE, SHOW_DECISIONS, STATUSES, WORKSPACES, type PersonKey } from '@/lib/seek/data';
 import { now } from '@/lib/seek/format';
 import { googleSignOut } from '@/lib/seek/google';
 import { backendOn, currentAccount, saveLook, saveProfile, saveStatus, signOut, uploadAvatar } from '@/lib/seek/backend';
@@ -345,7 +345,7 @@ function Palette() {
       { label: 'Schedule a call', group: 'Go to', go: to('meetings', requestSchedule) },
       { label: 'People directory', group: 'Go to', go: to('people') },
       { label: 'Files', group: 'Go to', go: to('files') },
-      { label: 'Decisions log', group: 'Go to', go: to('decisions') },
+      ...(SHOW_DECISIONS ? [{ label: 'Decisions log', group: 'Go to', go: to('decisions') }] : []),
       { label: 'AI agents', group: 'Go to', go: to('agents') },
       { label: 'All apps', group: 'Go to', go: to('apps') },
       { label: 'Invite a client', group: 'Go to', go: to('invite') },
@@ -361,7 +361,7 @@ function Palette() {
       if (rec.length) base = [...rec.map((h) => ({ ...h, group: 'Recent' })), ...base.filter((h) => !rec.includes(h))];
     }
     const KIND: Record<Found['kind'], string> = { message: 'Messages', file: 'Files', decision: 'Decisions', person: 'People', space: 'Clients' };
-    const live: Hit[] = (found ?? []).map((f) => ({
+    const live: Hit[] = (found ?? []).filter((f) => SHOW_DECISIONS || f.kind !== 'decision').map((f) => ({
       key: f.kind + ':' + f.ref,
       label: f.kind === 'message' ? (f.snippet ?? '') : f.title,
       sub:

@@ -54,7 +54,6 @@ const NAV: [RouteKey, IconName | 'people', string][] = [
   ['channels', 'team', 'Home'],
   ['clients', 'cl', 'Clients'],
   ['dms', 'dm', 'DMs'],
-  ['decisions', 'dc', 'Decisions'],
   ['meetings', 'mt', 'Meetings'],
   ['people', 'people', 'People'],
   ['files', 'fl', 'Files'],
@@ -422,7 +421,6 @@ function MoreSheet({ active, onClose }: { active: RouteKey; onClose: () => void 
     onClose();
   };
   const rows: [RouteKey, React.ReactNode, string, string][] = [
-    ['decisions', <Icon key="i" name="dc" />, 'Decisions', 'What was agreed, and where'],
     ['people', <PeopleIcon key="i" />, 'People', 'Your team and their local time'],
     ['files', <Icon key="i" name="fl" />, 'Files', 'Everything shared in channels, DMs and client spaces'],
     ['agents', <Icon key="i" name="ap" />, 'Apps', 'AI agents and connected apps'],

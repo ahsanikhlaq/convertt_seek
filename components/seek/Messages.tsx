@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PEOPLE, type ChatMessage, type DecisionCard, type FeedItem, type PersonKey, type State } from '@/lib/seek/data';
+import { PEOPLE, SHOW_DECISIONS, type ChatMessage, type DecisionCard, type FeedItem, type PersonKey, type State } from '@/lib/seek/data';
 import { localMeetingText, now } from '@/lib/seek/format';
 import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
@@ -381,7 +381,7 @@ function MessageRow({ m, feed, inThread, compact }: { m: ChatMessage; feed: Feed
           e.preventDefault();
           setUI({ menu: null });
           setDialog('remind');
-        } else if (k === 'd' && live && canLog) {
+        } else if (k === 'd' && SHOW_DECISIONS && live && canLog) {
           e.preventDefault();
           setUI({ menu: null });
           setLogging(true);
@@ -389,7 +389,7 @@ function MessageRow({ m, feed, inThread, compact }: { m: ChatMessage; feed: Feed
         return;
       }
       if (k === 't') makeTask();
-      else if (k === 'd') logDecision();
+      else if (k === 'd' && SHOW_DECISIONS) logDecision();
       else if (k === 'r') {
         setUI({ menu: null });
         toast('Reminder set for tomorrow 09:00');
@@ -642,7 +642,7 @@ function MessageRow({ m, feed, inThread, compact }: { m: ChatMessage; feed: Feed
               <Ic n="task" /> Make task <kbd>T</kbd>
             </button>
           )}
-          {live && canLog && (
+          {SHOW_DECISIONS && live && canLog && (
             <button
               type="button"
               role="menuitem"
@@ -709,9 +709,11 @@ function MessageRow({ m, feed, inThread, compact }: { m: ChatMessage; feed: Feed
           <button type="button" role="menuitem" onClick={makeTask}>
             <Ic n="task" /> Make task <kbd>T</kbd>
           </button>
-          <button type="button" role="menuitem" onClick={logDecision}>
-            <Ic n="decision" /> Log decision <kbd>D</kbd>
-          </button>
+          {SHOW_DECISIONS && (
+            <button type="button" role="menuitem" onClick={logDecision}>
+              <Ic n="decision" /> Log decision <kbd>D</kbd>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -773,7 +775,7 @@ function LiveDecisionRow({ d }: { d: LiveDecision }) {
       <small>
         Logged by {d.by} · {label}
       </small>
-      {s.session === 'in' && (
+      {SHOW_DECISIONS && s.session === 'in' && (
         <div className="a">
           {d.client && d.kind === 'decision' && d.conv.startsWith('sp:') && (
             <button
@@ -810,7 +812,7 @@ function DecisionRow({ c }: { c: DecisionCard }) {
       </div>
       <b>{c.text}</b>
       <small>{c.by}</small>
-      <div className="a">
+      {SHOW_DECISIONS && <div className="a">
         {c.req &&
           (s.approval === 'open' ? (
             <button
@@ -831,7 +833,7 @@ function DecisionRow({ c }: { c: DecisionCard }) {
         <Link className="btn sm" href={ROUTES.decisions}>
           Open log
         </Link>
-      </div>
+      </div>}
     </div>
   );
 }

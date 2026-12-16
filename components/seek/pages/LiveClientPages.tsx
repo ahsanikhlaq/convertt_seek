@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { isOrgAdmin, PEOPLE, type ClientTab, type PersonKey } from '@/lib/seek/data';
+import { isOrgAdmin, PEOPLE, SHOW_APPROVALS, type ClientTab, type PersonKey } from '@/lib/seek/data';
 import { channelHandle, type ChannelInvite } from '@/lib/seek/connect';
 import { laneKey, namesOf, pending, useLiveClients, type LiveClients, type Space } from '@/lib/seek/liveClients';
 import { ROUTES } from '@/lib/seek/routes';
@@ -69,7 +69,7 @@ export function LiveClientsPage({ scheduling, inviting }: { scheduling?: boolean
   return <TeamClients live={live} inviting={inviting} />;
 }
 
-const TABS: ClientTab[] = ['Client chat', 'Team notes', 'Status', 'Approvals', 'Files', 'Pins', 'People'];
+const TABS: ClientTab[] = (['Client chat', 'Team notes', 'Status', 'Approvals', 'Files', 'Pins', 'People'] as ClientTab[]).filter((t) => SHOW_APPROVALS || t !== 'Approvals');
 const nameOf = (k: PersonKey) => PEOPLE[k]?.name ?? 'Someone';
 const personName = (p: { name: string; email: string }) => p.name.trim() || p.email.split('@')[0];
 const firstName = (p: { name: string; email: string }) => personName(p).split(' ')[0];
@@ -406,7 +406,7 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
               [
                 [prog.total ? pct + '%' : '—', 'checklist complete'],
                 [nextMeeting ? dayLabel(new Date(nextMeeting.startsAt)) + ' ' + clock(new Date(nextMeeting.startsAt), null) : '—', 'next meeting'],
-                [String(waiting.length), waiting.length === 1 ? 'open approval' : 'open approvals'],
+                ...(SHOW_APPROVALS ? [[String(waiting.length), waiting.length === 1 ? 'open approval' : 'open approvals']] : []),
                 [w ? w.label : 'replied', w ? 'client waiting' : 'reply timer'],
               ] as [string, string][]
             ).map(([a, b]) => (
@@ -519,12 +519,12 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
           </section>
         );
       })()}
-      {(waiting.length > 0 || (sp.status === 'onboarding' && prog.total > 0)) && (
+      {((SHOW_APPROVALS && waiting.length > 0) || (sp.status === 'onboarding' && prog.total > 0)) && (
         <section className="cs-sec" aria-labelledby="cs-open">
           <h4 className="cs-lbl" id="cs-open">
             Open items
           </h4>
-          {waiting.length > 0 && (
+          {SHOW_APPROVALS && waiting.length > 0 && (
             <button type="button" className="cs-card" onClick={() => setTab('Approvals')}>
               <span className="cs-card-t">
                 <b>Waiting for approval</b>
@@ -920,14 +920,14 @@ function LiveMeetings({ live }: { live: LiveClients }) {
 
 type PortalTab = 'start' | 'chat' | 'status' | 'approvals' | 'files' | 'pins' | 'calls' | 'settings';
 /** The channel's tabs under its header, like Slack's (Home and Settings are in the sidebar). */
-const CHANNEL_TABS: [PortalTab, string][] = [
+const CHANNEL_TABS: [PortalTab, string][] = ([
   ['chat', 'Messages'],
   ['files', 'Files'],
   ['pins', 'Pins'],
   ['approvals', 'Approvals'],
   ['calls', 'Calls'],
   ['status', 'Status'],
-];
+] as [PortalTab, string][]).filter(([k]) => SHOW_APPROVALS || k !== 'approvals');
 
 function ClientPortal({ live }: { live: LiveClients }) {
   const { s, update, setUI, toast } = useSeek();
@@ -947,7 +947,7 @@ function ClientPortal({ live }: { live: LiveClients }) {
   // a notification about an approval opens the Approvals tab
   useEffect(() => {
     if (s.cTab === 'Approvals') {
-      setTab('approvals');
+      if (SHOW_APPROVALS) setTab('approvals');
       update((d) => {
         d.cTab = 'Client chat';
       });
@@ -1133,7 +1133,7 @@ function ClientPortal({ live }: { live: LiveClients }) {
           feed={feed}
           banner={
             <>
-              <WaitingBanner approvals={appr.list} me={live.me} next={nextCall} onOpenApprovals={() => open('approvals')} />
+              <WaitingBanner approvals={SHOW_APPROVALS ? appr.list : []} me={live.me} next={nextCall} onOpenApprovals={() => open('approvals')} />
               <div className="fnote gold">
                 <Ic n="clock" size={12} /> {replyLine}
               </div>
@@ -1201,7 +1201,7 @@ function ClientPortal({ live }: { live: LiveClients }) {
       </div>
     );
   } else if (tab === 'status') {
-    body = <ClientStatus sp={sp} approvals={appr.list} calls={calls} onOpenSteps={() => open('start')} onOpenApproval={openApproval} />;
+    body = <ClientStatus sp={sp} approvals={SHOW_APPROVALS ? appr.list : []} calls={calls} onOpenSteps={() => open('start')} onOpenApproval={openApproval} />;
   } else {
     body = (
       <>
@@ -1212,7 +1212,7 @@ function ClientPortal({ live }: { live: LiveClients }) {
               {prog.total > prog.done ? `A few quick steps so the ${agency} team can get started. Your progress saves as you go.` : `Your project with ${agency}, all in one place.`}
             </p>
           </div>
-          <WaitingForYou approvals={appr.list} me={live.me} next={nextCall} onOpenApproval={openApproval} onOpenCalls={() => open('calls')} />
+          <WaitingForYou approvals={SHOW_APPROVALS ? appr.list : []} me={live.me} next={nextCall} onOpenApproval={openApproval} onOpenCalls={() => open('calls')} />
         </div>
         {prog.total > 0 && <Checklist live={live} sp={sp} client />}
         <div className="pg" style={{ paddingTop: 0 }}>

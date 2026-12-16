@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { PEOPLE, type Approval } from '@/lib/seek/data';
+import { PEOPLE, SHOW_APPROVALS, SHOW_DECISIONS, type Approval } from '@/lib/seek/data';
 import { dueLabel } from '@/lib/seek/liveApprovals';
 import { laneKey, type Space } from '@/lib/seek/liveClients';
 import { clientDecisions, type SpaceDecision } from '@/lib/seek/liveDecisions';
@@ -306,7 +306,7 @@ export function ClientStatus({
         )}
       </div>
 
-      <div className="card">
+      {(SHOW_DECISIONS || SHOW_APPROVALS) && <div className="card">
         <div className="ct">
           <b>Recent decisions and approvals</b>
         </div>
@@ -330,7 +330,7 @@ export function ClientStatus({
         ) : (
           <small style={{ color: 'var(--sb)' }}>Nothing decided yet. Decisions and approvals from your conversation show up here.</small>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
