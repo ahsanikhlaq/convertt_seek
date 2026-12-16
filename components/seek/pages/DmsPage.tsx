@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { backendOn, sb } from '@/lib/seek/backend';
 import { clock, offsetOf, placeOf } from '@/lib/seek/liveMeetings';
-import { PEOPLE, STATUSES, type DmThread, type PersonKey } from '@/lib/seek/data';
+import { isOrgAdmin, PEOPLE, STATUSES, type DmThread, type PersonKey } from '@/lib/seek/data';
 import { now } from '@/lib/seek/format';
 import { useLiveDms } from '@/lib/seek/liveProvider';
 import { useSeek } from '@/lib/seek/store';
@@ -310,7 +310,7 @@ function LiveDmsPage() {
         }}
       />
       {/* clients first, then direct messages */}
-      <ClientChannelList canCreate={s.session === 'in'} />
+      <ClientChannelList canCreate={s.session === 'in' && isOrgAdmin(s)} />
       <button type="button" className="sg lbl sgb" data-sec="dm" title="Show or hide">
         Direct messages
       </button>

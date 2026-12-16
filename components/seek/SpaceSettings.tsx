@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { PEOPLE } from '@/lib/seek/data';
+import { isOrgAdmin, PEOPLE } from '@/lib/seek/data';
 import { learnProfiles } from '@/lib/seek/live';
 import { AGENTS, type AgentKey } from '@/lib/seek/liveAgents';
 import type { LiveClients, Space, Step } from '@/lib/seek/liveClients';
@@ -155,7 +155,9 @@ function GeneralTab({ live, sp, ask, onArchived }: { live: LiveClients; sp: Spac
 }
 
 function TeamTab({ live, sp, ask }: { live: LiveClients; sp: Space; ask: Ask }) {
-  const { toast } = useSeek();
+  const { s, toast } = useSeek();
+  // only owners and admins choose who is on a client (migration 43); everyone else sees the list
+  const admin = isOrgAdmin(s);
   const [mates, setMates] = useState<string[] | null>(null);
   const [pick, setPick] = useState('');
   const [busy, setBusy] = useState(false);
@@ -186,7 +188,7 @@ function TeamTab({ live, sp, ask }: { live: LiveClients; sp: Space; ask: Ask }) 
   };
   return (
     <>
-      <small style={{ color: 'var(--mu)' }}>Your team on this client gets its notifications. The lead is shown to the client first.</small>
+      <small style={{ color: 'var(--mu)' }}>Only the people on this client can open it and get its notifications. The lead is shown to the client first.{!admin && ' Only owners and admins can change who is on it.'}</small>
       <div className="ppl">
         {sp.team.map((t) => {
           const k = t.userId === live.me ? 'AH' : t.userId;
@@ -197,12 +199,12 @@ function TeamTab({ live, sp, ask }: { live: LiveClients; sp: Space; ask: Ask }) 
                 <b>{nameOf(t.userId)}</b>
                 <small>{t.isLead ? 'Lead · shown to the client first' : 'Team'}</small>
               </span>
-              {!t.isLead && (
+              {admin && !t.isLead && (
                 <button type="button" className="btn sm" disabled={busy} onClick={() => void run(setLead(sp.id, t.userId), nameOf(t.userId) + (t.userId === live.me ? ' are' : ' is') + ' now the lead')}>
                   Make lead
                 </button>
               )}
-              {sp.team.length > 1 && (
+              {admin && sp.team.length > 1 && (
                 <button
                   type="button"
                   className="btn sm ghost"
@@ -210,7 +212,7 @@ function TeamTab({ live, sp, ask }: { live: LiveClients; sp: Space; ask: Ask }) 
                   aria-label={'Remove ' + nameOf(t.userId) + ' from this client'}
                   onClick={async () => {
                     const you = t.userId === live.me;
-                    if (!(await ask({ title: you ? 'Leave this client?' : `Remove ${nameOf(t.userId)}?`, body: you ? `You stop getting ${sp.name}’s notifications. You can still open the space.` : `They stop getting ${sp.name}’s notifications. They can still open the space.`, confirm: you ? 'Leave' : 'Remove', danger: true })))
+                    if (!(await ask({ title: you ? 'Leave this client?' : `Remove ${nameOf(t.userId)}?`, body: you ? `You lose access to ${sp.name} and stop getting its notifications.` : `They lose access to ${sp.name} and stop getting its notifications.`, confirm: you ? 'Leave' : 'Remove', danger: true })))
                       return;
                     await run(removeTeammate(sp.id, t.userId), you ? 'You left ' + sp.name : nameOf(t.userId) + ' removed');
                   }}
@@ -223,7 +225,7 @@ function TeamTab({ live, sp, ask }: { live: LiveClients; sp: Space; ask: Ask }) 
         })}
         {!sp.team.length && <small style={{ color: 'var(--sb)' }}>Nobody on your team is on this client yet.</small>}
       </div>
-      <form
+      {admin && (<form
         className="fld"
         onSubmit={(e) => {
           e.preventDefault();
@@ -250,7 +252,7 @@ function TeamTab({ live, sp, ask }: { live: LiveClients; sp: Space; ask: Ask }) 
         ) : (
           <em>Everyone on your team is already on this client. Invite more people to the workspace from People.</em>
         )}
-      </form>
+      </form>)}
     </>
   );
 }

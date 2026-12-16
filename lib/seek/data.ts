@@ -394,3 +394,13 @@ export function initialState(): State {
     uid: 1000,
   };
 }
+
+/**
+ * Owner or admin of the open workspace: only they onboard clients and choose who is on each client (migration 43).
+ * The sample workspace (not signed in) has no roles, and its sample person is the owner.
+ */
+export function isOrgAdmin(s: Pick<State, 'orgs' | 'orgId'>): boolean {
+  if (!s.orgs?.length) return true;
+  const o = s.orgs.find((x) => x.id === s.orgId) ?? (s.orgs.length === 1 ? s.orgs[0] : undefined);
+  return o?.role === 'owner' || o?.role === 'admin';
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { backendOn } from '@/lib/seek/backend';
-import { WORKSPACES, type PersonKey } from '@/lib/seek/data';
+import { isOrgAdmin, WORKSPACES, type PersonKey } from '@/lib/seek/data';
 import { useLiveChat } from '@/lib/seek/liveProvider';
 import { channelId } from '@/lib/seek/format';
 import { useSeek } from '@/lib/seek/store';
@@ -145,7 +145,7 @@ export function ChannelsPage() {
         </button>
       )}
       {/* clients first, then direct messages */}
-      <ClientChannelList canCreate={s.session === 'in'} />
+      <ClientChannelList canCreate={s.session === 'in' && isOrgAdmin(s)} />
       {live && (
         <button type="button" className="sg lbl sgb" data-sec="dm" title="Show or hide">
           Direct messages
