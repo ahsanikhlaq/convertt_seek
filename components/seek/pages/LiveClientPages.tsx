@@ -588,9 +588,9 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
             </button>
             {/* the rest, in one menu: AI catch-up on the open lane, the space's AI agents, and the client's settings */}
             <HeaderMore>
-              <SpaceCatchUp space={sp.id} lane={lane} name={sp.name} className="hm-item" />
-              <SpaceAgentsButton space={sp.id} ws={live.orgId} onOpen={() => setSettings('AI agents')} className="hm-item" />
-              <button type="button" className="btn sm hm-item" onClick={() => setSettings('General')} title="Name, team, checklist, archive">
+              <SpaceCatchUp space={sp.id} lane={lane} name={sp.name} className="hx-item" />
+              <SpaceAgentsButton space={sp.id} ws={live.orgId} onOpen={() => setSettings('AI agents')} className="hx-item" />
+              <button type="button" className="btn sm hx-item" onClick={() => setSettings('General')} title="Name, team, checklist, archive">
                 <Ic n="settings" /> <span>Client settings</span>
               </button>
             </HeaderMore>
@@ -741,17 +741,17 @@ function HeaderMore({ children, label, className = '' }: { children: React.React
     };
   }, [open]);
   return (
-    <div className={'hm ' + className} ref={ref}>
+    <div className={'hx ' + className} ref={ref}>
       {label ? (
-        <button type="button" className={'tb hm-tab' + (open ? ' on' : '')} onClick={toggle} aria-expanded={open}>
+        <button type="button" className={'tb hx-tab' + (open ? ' on' : '')} onClick={toggle} aria-expanded={open}>
           {label} <Ic n="caret" size={14} />
         </button>
       ) : (
-        <button type="button" className={'btn sm hm-btn' + (open ? ' on' : '')} onClick={() => setOpen((o) => !o)} aria-label="More" aria-expanded={open} title="More">
+        <button type="button" className={'btn sm hx-btn' + (open ? ' on' : '')} onClick={() => setOpen((o) => !o)} aria-label="More" aria-expanded={open} title="More">
           <Ic n="more" />
         </button>
       )}
-      <div className={'hm-pop' + (open ? ' open' : '')} style={label && at ? { position: 'fixed', top: at.top, left: at.left, right: 'auto' } : undefined} role="menu" onClick={(e) => (e.target as HTMLElement).closest('button') && setOpen(false)}>
+      <div className={'hx-pop' + (open ? ' open' : '')} style={label && at ? { position: 'fixed', top: at.top, left: at.left, right: 'auto' } : undefined} role="menu" onClick={(e) => (e.target as HTMLElement).closest('button') && setOpen(false)}>
         {children}
       </div>
     </div>
@@ -1309,9 +1309,9 @@ function ClientPortal({ live }: { live: LiveClients }) {
         </button>
       ))}
       {/* Pins and Status: under More, so the client sees Messages, Files and Calls */}
-      <HeaderMore label="More" className="hm-tabs">
+      <HeaderMore label="More" className="hx-tabs">
         {CHANNEL_TABS.filter(([k]) => PORTAL_MORE.includes(k)).map(([k, l]) => (
-          <button key={k} type="button" role="menuitemradio" aria-checked={tab === k} className={'btn sm hm-item' + (tab === k ? ' on' : '')} onClick={() => open(k)}>
+          <button key={k} type="button" role="menuitemradio" aria-checked={tab === k} className={'btn sm hx-item' + (tab === k ? ' on' : '')} onClick={() => open(k)}>
             <span>{l}</span>
           </button>
         ))}

@@ -448,27 +448,42 @@ html:not(#_) .ppl-card .av{border-radius:16px!important}
 }
 
 /* ---------- client header ⋯ menu (Catch up, AI agents, Client settings) ---------- */
-.hm{position:relative;display:inline-flex}
-.hm-pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:210px;padding:6px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--ln2,var(--ln));box-shadow:0 12px 32px -10px rgba(38,19,37,.28);flex-direction:column;gap:2px}
-.hm-pop.open{display:flex}
-html:not(#_) .hm-pop .hm-item{display:flex;width:100%;justify-content:flex-start;gap:10px;height:36px;padding:0 10px;border:0;background:transparent;box-shadow:none;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink)}
-html:not(#_) .hm-pop .hm-item:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
-html:not(#_) .hm-pop .hm-item .hide-m{display:inline}
-.hm-pop .spagdot{margin-left:auto}
+.hx{position:relative;display:inline-flex}
+.hx-pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:210px;padding:6px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--ln2,var(--ln));box-shadow:0 12px 32px -10px rgba(38,19,37,.28);flex-direction:column;gap:2px}
+.hx-pop.open{display:flex}
+html:not(#_) .hx-pop .hx-item{display:flex;width:100%;justify-content:flex-start;gap:10px;height:36px;padding:0 10px;border:0;background:transparent;box-shadow:none;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink)}
+html:not(#_) .hx-pop .hx-item:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+html:not(#_) .hx-pop .hx-item .hide-m{display:inline}
+.hx-pop .spagdot{margin-left:auto}
 @media (max-width:760px){
   /* phones: the header's own ⋯ list already holds the actions; put these items straight into it */
-  html:not(#_) .hm{display:contents}
-  html:not(#_) .hm-btn{display:none}
-  html:not(#_) .hm-pop{display:contents}
+  html:not(#_) .hx{display:contents}
+  html:not(#_) .hx-btn{display:none}
+  html:not(#_) .hx-pop{display:contents}
 }
 /* the client's tab strip: More ▾ opens Pins and Status (kept as a menu on phones too) */
-html:not(#_) .hm-tabs{display:inline-flex}
-html:not(#_) .hm-tabs .hm-pop{display:none}
-html:not(#_) .hm-tabs .hm-pop.open{display:flex}
-.hm-tab{display:inline-flex;align-items:center;gap:4px}
-html:not(#_) .hm-pop .hm-item.on{color:var(--vtext,var(--v));font-weight:600}
+html:not(#_) .hx-tabs{display:inline-flex}
+html:not(#_) .hx-tabs .hx-pop{display:none}
+html:not(#_) .hx-tabs .hx-pop.open{display:flex}
+.hx-tab{display:inline-flex;align-items:center;gap:4px}
+html:not(#_) .hx-pop .hx-item.on{color:var(--vtext,var(--v));font-weight:600}
 /* a client space (team view): Status and Pins live under More on phones too */
 @media (max-width:760px){
   .stabs .tb.t3:not(.on){display:none}
   .stabs .tmore-w{display:flex}
+}
+
+/* ---------- phones: the bottom tab bar, like Slack's and iOS's — five even tabs, icon over label, the open one in a
+   soft purple pill; People, Files and Apps live under More ---------- */
+@media (max-width:760px){
+  html:not(#_) .rail{height:calc(62px + env(safe-area-inset-bottom));padding:6px 6px env(safe-area-inset-bottom);align-items:flex-start;justify-content:space-between;background:color-mix(in srgb,var(--card,#fff) 94%,transparent)!important;backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--ln)!important;box-shadow:0 -6px 20px -14px rgba(38,19,37,.25)}
+  html:not(#_) .rail .ri.hm,html:not(#_) .rail .rlogo,html:not(#_) .rail .sep,html:not(#_) .rail .me{display:none!important}
+  html:not(#_) .rail .ri{flex:1 1 0;min-width:0;width:auto;height:50px;padding:0;margin:0;gap:4px;justify-content:center;border-radius:0;background:none!important;color:var(--mu)!important;font-size:11px;font-weight:600;letter-spacing:0;line-height:1;white-space:nowrap}
+  html:not(#_) .rail .ri:before{display:none!important}
+  html:not(#_) .rail .ri svg{width:22px;height:22px;padding:4px 16px;box-sizing:content-box;border-radius:999px;transition:background .15s}
+  html:not(#_) .rail .ri.on{color:var(--v)!important}
+  html:not(#_) .rail .ri.on svg{background:color-mix(in srgb,var(--v) 13%,transparent)}
+  html:not(#_) .rail .ri .dot{top:2px;right:calc(50% - 20px);width:9px;height:9px;background:#e8912d!important;box-shadow:0 0 0 2px var(--card,#fff)!important}
+  html:not(#_) .app{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  html:not(#_) .side{bottom:calc(62px + env(safe-area-inset-bottom))}
 }
