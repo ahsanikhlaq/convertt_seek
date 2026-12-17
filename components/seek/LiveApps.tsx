@@ -210,7 +210,7 @@ export function LiveApps({ filter = '' }: { /** search text: only apps whose nam
         <AppCard
           name="Google Calendar & Meet"
           icon={GOOGLE_ICON}
-          about={`Meetings you schedule with “Google Meet” get a Meet link and go into your Google Calendar, with invitations emailed to the guests.${FEATURES.huddles ? ' Huddles and calls use Google Meet too.' : ''} Cancelling in Seek cancels the event. If Google says it “hasn’t verified this app”, choose Advanced → Go to Seek, and tick the calendar box.`}
+          about="Meet links and calendar invites for your meetings."
           st={g}
           busy={busy}
           setupHint="Not set up yet: an admin adds the Google client ID and secret in Supabase (Edge Functions → Secrets)."
@@ -222,7 +222,7 @@ export function LiveApps({ filter = '' }: { /** search text: only apps whose nam
         <AppCard
           name="Zoom"
           icon={ZOOM_ICON}
-          about="Meetings you schedule with “Zoom” get a Zoom meeting in your Zoom account and its join link on the meeting card. Huddles use Zoom when Google isn’t connected. Cancelling in Seek deletes the Zoom meeting."
+          about="Zoom links for your meetings."
           st={z}
           busy={busy}
           setupHint="Not set up yet: an admin adds the Zoom client ID and secret in Supabase (Edge Functions → Secrets)."
@@ -232,7 +232,6 @@ export function LiveApps({ filter = '' }: { /** search text: only apps whose nam
         />
         )}
       </div>
-      <p className="gl-foot">Each person connects their own account.</p>
       </section>
       {confirmDialog}
     </>

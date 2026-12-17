@@ -10,7 +10,7 @@ import { Modal, useConfirm } from '../Dialogs';
 import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
 import { MainHeader, Pane, Shell, Sidebar } from '../Shell';
-import { Avatar, Icon, RichText, Switch, Tile } from '../ui';
+import { Avatar, Icon, RichText, Switch } from '../ui';
 import { Ic, type IconKey } from '../icons';
 import { LiveApps } from '../LiveApps';
 
@@ -866,19 +866,6 @@ export function AppsPage() {
               )}
             </section>
           )}
-          <div className="gl" role="note">
-            <div className="gl-card">
-              <div className="gl-row">
-                <Tile n="shield" t="green" />
-                <span className="gl-tx">
-                  <b>Apps can’t reach client spaces</b>
-                  <small>
-                    Anything automatic that reaches a client is listed in <b>What reaches clients</b>.
-                  </small>
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </Shell>
