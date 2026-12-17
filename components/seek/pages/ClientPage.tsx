@@ -183,7 +183,6 @@ function DemoClientPage({ scheduling }: { scheduling?: boolean }) {
           <Composer
             key="client"
             placeholder="Message Hollow & Bright…"
-            button="Send to client"
             gold
             note={
               <>

@@ -377,7 +377,6 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
           <Composer
             key={'client' + sp.id}
             placeholder={`Message ${sp.name}…`}
-            button="Send to client"
             gold
             note={
               <>
