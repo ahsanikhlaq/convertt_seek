@@ -446,3 +446,29 @@ html:not(#_) .ppl-card .av{border-radius:16px!important}
   .ppl-card{padding:16px 10px 12px}
   .ppl-tab #cx-invites,.ppl-tab #cx-invites *{min-width:0;max-width:100%;overflow-wrap:anywhere}
 }
+
+/* ---------- client header ⋯ menu (Catch up, AI agents, Client settings) ---------- */
+.hm{position:relative;display:inline-flex}
+.hm-pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:210px;padding:6px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--ln2,var(--ln));box-shadow:0 12px 32px -10px rgba(38,19,37,.28);flex-direction:column;gap:2px}
+.hm-pop.open{display:flex}
+html:not(#_) .hm-pop .hm-item{display:flex;width:100%;justify-content:flex-start;gap:10px;height:36px;padding:0 10px;border:0;background:transparent;box-shadow:none;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink)}
+html:not(#_) .hm-pop .hm-item:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+html:not(#_) .hm-pop .hm-item .hide-m{display:inline}
+.hm-pop .spagdot{margin-left:auto}
+@media (max-width:760px){
+  /* phones: the header's own ⋯ list already holds the actions; put these items straight into it */
+  html:not(#_) .hm{display:contents}
+  html:not(#_) .hm-btn{display:none}
+  html:not(#_) .hm-pop{display:contents}
+}
+/* the client's tab strip: More ▾ opens Pins and Status (kept as a menu on phones too) */
+html:not(#_) .hm-tabs{display:inline-flex}
+html:not(#_) .hm-tabs .hm-pop{display:none}
+html:not(#_) .hm-tabs .hm-pop.open{display:flex}
+.hm-tab{display:inline-flex;align-items:center;gap:4px}
+html:not(#_) .hm-pop .hm-item.on{color:var(--vtext,var(--v));font-weight:600}
+/* a client space (team view): Status and Pins live under More on phones too */
+@media (max-width:760px){
+  .stabs .tb.t3:not(.on){display:none}
+  .stabs .tmore-w{display:flex}
+}

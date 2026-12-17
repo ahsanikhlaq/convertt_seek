@@ -69,7 +69,7 @@ export function LiveClientsPage({ scheduling, inviting }: { scheduling?: boolean
   return <TeamClients live={live} inviting={inviting} />;
 }
 
-const TABS: ClientTab[] = (['Client chat', 'Team notes', 'Status', 'Approvals', 'Files', 'Pins', 'People'] as ClientTab[]).filter((t) => SHOW_APPROVALS || t !== 'Approvals');
+const TABS: ClientTab[] = (['Client chat', 'Team notes', 'Approvals', 'Files', 'People', 'Status', 'Pins'] as ClientTab[]).filter((t) => SHOW_APPROVALS || t !== 'Approvals');
 const nameOf = (k: PersonKey) => PEOPLE[k]?.name ?? 'Someone';
 const personName = (p: { name: string; email: string }) => p.name.trim() || p.email.split('@')[0];
 const firstName = (p: { name: string; email: string }) => personName(p).split(' ')[0];
@@ -574,14 +574,8 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
             <button type="button" className="btn sm" onClick={() => setAdding(true)} title={`Add people to #${handle}`} aria-label="Add people">
               <AddPeopleIc /> <span className="hide-m hide-n">Add people</span>
             </button>
-            {/* AI for this client: catch up on the open lane, and the agents on this space (opens Space settings → AI agents) */}
-            <SpaceCatchUp space={sp.id} lane={lane} name={sp.name} />
-            <SpaceAgentsButton space={sp.id} ws={live.orgId} onOpen={() => setSettings('AI agents')} compact />
             <button type="button" className="btn sm" onClick={() => setScheduling(true)} title="Schedule a call" aria-label="Schedule a call">
               <Ic n="calendar" /> <span className="hide-m hide-n">Schedule</span>
-            </button>
-            <button type="button" className="btn sm" onClick={() => setSettings('General')} aria-label="Space settings" title="Space settings: name, team, checklist, archive">
-              <Ic n="settings" />
             </button>
             <button
               type="button"
@@ -593,6 +587,14 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
             >
               <Ic n="panel" />
             </button>
+            {/* the rest, in one menu: AI catch-up on the open lane, the space's AI agents, and the client's settings */}
+            <HeaderMore>
+              <SpaceCatchUp space={sp.id} lane={lane} name={sp.name} className="hm-item" />
+              <SpaceAgentsButton space={sp.id} ws={live.orgId} onOpen={() => setSettings('AI agents')} className="hm-item" />
+              <button type="button" className="btn sm hm-item" onClick={() => setSettings('General')} title="Name, team, checklist, archive">
+                <Ic n="settings" /> <span>Client settings</span>
+              </button>
+            </HeaderMore>
           </>
         }
         below={tabs}
@@ -711,6 +713,52 @@ function Checklist({ live, sp, client, onEdit }: { live: LiveClients; sp: Space;
  * resend, revoke) and your team on this client. People listed before invitations existed and not signed in yet
  * keep their old Resend.
  */
+/**
+ * A ⋯ button that opens a small menu of less-used header actions. The menu stays mounted while closed (only hidden),
+ * so a dialog an item opens (Catch up) stays open after the menu closes. On phones the header's own ⋯ already lists
+ * the actions, so there the items sit in that list directly.
+ */
+function HeaderMore({ children, label, className = '' }: { children: React.ReactNode; label?: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  // a labelled menu sits in a tab strip that scrolls (and would clip it): placed on the page instead, under its button
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (label && r) setAt({ top: r.bottom + 4, left: Math.min(r.left, window.innerWidth - 220) });
+    setOpen((o) => !o);
+  };
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return (
+    <div className={'hm ' + className} ref={ref}>
+      {label ? (
+        <button type="button" className={'tb hm-tab' + (open ? ' on' : '')} onClick={toggle} aria-expanded={open}>
+          {label} <Ic n="caret" size={14} />
+        </button>
+      ) : (
+        <button type="button" className={'btn sm hm-btn' + (open ? ' on' : '')} onClick={() => setOpen((o) => !o)} aria-label="More" aria-expanded={open} title="More">
+          <Ic n="more" />
+        </button>
+      )}
+      <div className={'hm-pop' + (open ? ' open' : '')} style={label && at ? { position: 'fixed', top: at.top, left: at.left, right: 'auto' } : undefined} role="menu" onClick={(e) => (e.target as HTMLElement).closest('button') && setOpen(false)}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function PeopleTab({
   live,
   sp,
@@ -920,6 +968,8 @@ function LiveMeetings({ live }: { live: LiveClients }) {
 
 type PortalTab = 'start' | 'chat' | 'status' | 'approvals' | 'files' | 'pins' | 'calls' | 'settings';
 /** The channel's tabs under its header, like Slack's (Home and Settings are in the sidebar). */
+/** tabs the client finds under More (the open one also shows in the strip) */
+const PORTAL_MORE: PortalTab[] = ['pins', 'status'];
 const CHANNEL_TABS: [PortalTab, string][] = ([
   ['chat', 'Messages'],
   ['files', 'Files'],
@@ -1249,7 +1299,7 @@ function ClientPortal({ live }: { live: LiveClients }) {
   const mayInvite = !!me && me.canInvite !== false;
   const channelTabs = (
     <div className="tabs cx-tabs" role="tablist" aria-label={'#' + handle}>
-      {CHANNEL_TABS.map(([k, l]) => (
+      {CHANNEL_TABS.filter(([k]) => !PORTAL_MORE.includes(k) || tab === k).map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={tab === k} className={'tb' + (tab === k ? ' on' : '')} onClick={() => open(k)}>
           {l}
           {k === 'approvals' && mineWaiting > 0 && (
@@ -1259,6 +1309,14 @@ function ClientPortal({ live }: { live: LiveClients }) {
           )}
         </button>
       ))}
+      {/* Pins and Status: under More, so the client sees Messages, Files and Calls */}
+      <HeaderMore label="More" className="hm-tabs">
+        {CHANNEL_TABS.filter(([k]) => PORTAL_MORE.includes(k)).map(([k, l]) => (
+          <button key={k} type="button" role="menuitemradio" aria-checked={tab === k} className={'btn sm hm-item' + (tab === k ? ' on' : '')} onClick={() => open(k)}>
+            <span>{l}</span>
+          </button>
+        ))}
+      </HeaderMore>
     </div>
   );
 
