@@ -417,6 +417,8 @@ function Rail({ active }: { active: RouteKey }) {
 function MoreSheet({ active, onClose }: { active: RouteKey; onClose: () => void }) {
   const { setUI } = useSeek();
   const go = () => {
+    // phones: a screen with a list (People, Files, Apps) opens on that list, as from the bottom bar
+    wantList();
     setUI({ sideOpen: false, home: false });
     onClose();
   };
