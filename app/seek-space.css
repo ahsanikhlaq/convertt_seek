@@ -86,7 +86,7 @@ html:not(#_) .side .sh>small{padding:0 10px;margin-top:-6px;font-size:12px;line-
 .wsw-mk{display:grid;flex:none}
 html:not(#_) :is(.wsw-mk,.wsmenu) .orgmark{background:var(--grad-brand);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);font-weight:700}
 .wsw-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.25}
-.wsw-t b{font-size:13px;font-weight:600;color:var(--sfg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.005em}
+.wsw-t b{font-size:13px;font-weight:600;color:var(--sfg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
 html:not(#_) .side .wsw-t small,.wsw-t small{display:block;margin:0;font-size:11px;font-weight:500;color:var(--sfg2)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wsw-cv{flex:none;color:var(--sfg2);transition:transform var(--dur-base) var(--ease)}
 .wsw-b[aria-expanded="true"] .wsw-cv{transform:rotate(180deg)}
@@ -223,24 +223,24 @@ html.dark:not(#_) .acf,html.dark:not(#_) .auth-split .auth-pane{
 /* Sidebar, Slack-like: section headings in normal case at item size, larger and brighter rows, 18px icons,
    24px faces and client marks. Applies to every sidebar list (channels, clients, direct messages, quick links). */
 html:not(#_) .side .sl .si{min-height:34px;padding:6px 10px;gap:10px;font-size:15px;font-weight:500;color:color-mix(in srgb,var(--sfg) 90%,transparent)!important}
-html:not(#_) .side .sl .si .x b{font-size:15px;font-weight:500;letter-spacing:-.005em}
-html:not(#_) .side .sl .si .x small{font-size:12.5px}
+html:not(#_) .side .sl .si .x b{font-size:15px;font-weight:500;letter-spacing:0}
+html:not(#_) .side .sl .si .x small{font-size:13px}
 html:not(#_) .side .sl .si .h{width:24px;color:color-mix(in srgb,var(--sfg) 82%,transparent)!important}
 html:not(#_) .side .sl .si .h>svg{width:18px;height:18px}
 html:not(#_) .side .sl .si.util,html:not(#_) .side .sl .si.sinv{color:color-mix(in srgb,var(--sfg) 80%,transparent)!important}
 html:not(#_) .side .sl .si.util>svg,html:not(#_) .side .sl .si.sinv>svg{width:16px;height:16px;margin:0 4px 0 3px}
 html:not(#_) .side .sl .si.unread,html:not(#_) .side .sl .si.unread .x b{color:var(--sfg)!important;font-weight:700}
 html:not(#_) .side .sl .si.on .x b{font-weight:600}
-html:not(#_) .side :is(.sg,.lbl,.sgb){font-size:15px;font-weight:600;letter-spacing:-.005em;text-transform:none;color:color-mix(in srgb,var(--sfg) 88%,transparent)!important}
+html:not(#_) .side :is(.sg,.lbl,.sgb){font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;color:color-mix(in srgb,var(--sfg) 88%,transparent)!important}
 html:not(#_) .side .sl .sgb,html:not(#_) .side .sl .sg.lbl:not(.sgb){padding:16px 10px 6px}
 html:not(#_) .side .sl .sgb{gap:12px}
 html:not(#_) .side .sgb:hover{color:var(--sfg)!important}
 html:not(#_) .side .sgb:before{border-left-width:5px;border-right-width:5px;border-top-width:6px;margin:0 3px 0 6px}
 html:not(#_) .side .sl .si.dmi,html:not(#_) .side .sl .si.cli{min-height:36px;gap:10px}
 html:not(#_) .side .sl .si.dmi .h.dmav,html:not(#_) .side .sl .si.cli .h{width:24px;height:24px;flex:none}
-html:not(#_) .side .sl .si.dmi .h.dmav>.av,html:not(#_) .side .sl .si.dmi .h.dmav .pav .av{width:24px!important;height:24px!important;border-radius:6px!important;font-size:10.5px!important}
+html:not(#_) .side .sl .si.dmi .h.dmav>.av,html:not(#_) .side .sl .si.dmi .h.dmav .pav .av{width:24px!important;height:24px!important;border-radius:6px!important;font-size:11px!important}
 html:not(#_) .side .sl .si.dmi .pav .pdot{width:10px!important;height:10px!important;right:-3px;bottom:-3px}
-html:not(#_) .side .climk{width:24px;height:24px;border-radius:6px;font-size:10.5px}
+html:not(#_) .side .climk{width:24px;height:24px;border-radius:6px;font-size:11px}
 html:not(#_) .side .clext{margin-left:auto;padding-left:6px}
 html:not(#_) .side .clext svg{width:13px;height:13px}
 /* a little wider sidebar on desktop, so longer channel and client names fit */
@@ -253,7 +253,7 @@ html:not(#_) .side .clext svg{width:13px;height:13px}
   html:not(#_) .main .mh{gap:8px;padding:8px 10px;min-height:56px}
   html:not(#_) .main .mh .tt{min-width:0}
   html:not(#_) .main .mh .tt b{font-size:17px;line-height:1.25}
-  html:not(#_) .main .mh .tt small{font-size:12.5px}
+  html:not(#_) .main .mh .tt small{font-size:13px}
   html:not(#_) .main .mh .mlogo{display:none}
   html:not(#_) .mh .mhr{display:block;position:relative;flex:none}
   html:not(#_) .mh .mmore,html:not(#_) .mh .menu,html:not(#_) .mh .mbell .nbtn{display:grid;place-items:center;width:38px!important;min-width:38px!important;height:38px;padding:0!important;border-radius:11px;border:1px solid var(--ln)!important;background:var(--card)!important;color:var(--ink);flex:none;cursor:pointer}
@@ -301,7 +301,7 @@ html:not(#_) .notes .ni.unread .x b:before{display:none}
 .notes .nkind{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--v);color:#fff;box-shadow:0 0 0 2px var(--card,#fff)}
 html:not(#_) .notes .ni .x b{font-size:14px;font-weight:600;line-height:1.35}
 html:not(#_) .notes .ni.unread .x b{font-weight:700}
-html:not(#_) .notes .ni .x small{font-size:13.5px;line-height:1.45;color:var(--mu)}
+html:not(#_) .notes .ni .x small{font-size:14px;line-height:1.45;color:var(--mu)}
 html:not(#_) .notes .ni .t{display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:12px;color:var(--sb)}
 .notes .ndot{width:9px;height:9px;border-radius:50%;background:var(--v)}
 .notes .nempty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 24px;color:var(--sb);text-align:center}
@@ -396,7 +396,7 @@ html:not(#_) .side .notes .nfb.on{color:var(--card,#fff)!important}
 
 /* ---------- chat text at a Slack-like size: 16px messages, bold 16px names, a 12px time in the normal font ---------- */
 html:not(#_){--fs-msg:16px}
-html:not(#_)[data-msgsize="s"]{--fs-msg:14.5px}
+html:not(#_)[data-msgsize="s"]{--fs-msg:14px}
 html:not(#_)[data-msgsize="l"]{--fs-msg:18px}
 html:not(#_) .msg .nm b{font-size:var(--fs-msg);font-weight:700;letter-spacing:-.01em}
 html:not(#_) .msg .nm small:not(.ed),html:not(#_) .msg .gut{font-family:var(--font-sans);font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:0}
@@ -418,7 +418,7 @@ html:not(#_) .ppl-tab{min-width:0;gap:12px;max-width:1000px}
 .ppl-head p{margin:4px 0 0;font-size:14px;color:var(--mu)}
 .ppl-head-act{display:flex;gap:8px;flex-wrap:wrap}
 .ppl-sec{display:flex;align-items:center;gap:8px;padding:10px 2px 0}
-.ppl-sec b{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--sb)}
+.ppl-sec b{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--sb)}
 .ppl-sec span{min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:var(--vs);color:var(--v);font-size:12px;font-weight:700;display:grid;place-items:center}
 .ppl-empty{margin:0 2px;font-size:14px;color:var(--sb)}
 .ppl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -427,10 +427,10 @@ html:not(#_) .ppl-tab{min-width:0;gap:12px;max-width:1000px}
 .ppl-card>.av,.ppl-card>.pav{margin-bottom:8px}
 html:not(#_) .ppl-card .av{border-radius:16px!important}
 .ppl-init{display:grid;place-items:center;width:56px;height:56px;background:var(--vs);color:var(--v);font-weight:700;font-size:20px}
-.ppl-card b{max-width:100%;font-size:15.5px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppl-card b{max-width:100%;font-size:16px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ppl-card small{max-width:100%;min-height:18px;font-size:13px;color:var(--sb);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ppl-you{font-weight:400;color:var(--sb)}
-.ppl-badge{margin-top:6px;font-size:11.5px;font-weight:600;line-height:1;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--mu)}
+.ppl-badge{margin-top:6px;font-size:12px;font-weight:600;line-height:1;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--mu)}
 .ppl-badge.client{background:#e6f4ea;color:#1e7a3c}
 .ppl-badge.wait{background:#fff3dc;color:#8a5300}
 .ppl-badge.lead{background:var(--vs);color:var(--v)}

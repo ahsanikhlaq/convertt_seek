@@ -10,6 +10,9 @@ import { Ic } from './icons';
  */
 const TAB_TIER: Record<string, 1 | 2 | 3> = { 'Client chat': 1, 'Team notes': 1, Approvals: 1, Files: 1, People: 1, Status: 3, Pins: 3 };
 const tierOf = (t: string) => TAB_TIER[t] ?? 2;
+/** on phones only these two stay in the row; the rest go under More, so no tab is cut off at the edge */
+const PHONE_ROW = ['Client chat', 'Team notes'];
+const phoneCls = (t: string) => (PHONE_ROW.includes(t) ? '' : ' tp');
 
 /** A client space's tabs: the main ones in a row, the rest under "More". */
 export function SpaceTabs({ tabs, tab, setTab, badge }: { tabs: ClientTab[]; tab: ClientTab; setTab: (t: ClientTab) => void; badge?: (t: ClientTab) => React.ReactNode }) {
@@ -60,7 +63,7 @@ export function SpaceTabs({ tabs, tab, setTab, badge }: { tabs: ClientTab[]; tab
             type="button"
             role="tab"
             aria-selected={tab === t}
-            className={'tb t' + tierOf(t) + (tab === t ? ' on' : '') + (t === 'Client chat' ? ' gold' : '')}
+            className={'tb t' + tierOf(t) + phoneCls(t) + (tab === t ? ' on' : '') + (t === 'Client chat' ? ' gold' : '')}
             onClick={() => setTab(t)}
           >
             {t}
@@ -68,15 +71,15 @@ export function SpaceTabs({ tabs, tab, setTab, badge }: { tabs: ClientTab[]; tab
           </button>
         ))}
       </div>
-      {tabs.some((t) => tierOf(t) > 1) && (
-        <div className="tmore-w">
+      {tabs.some((t) => tierOf(t) > 1 || !PHONE_ROW.includes(t)) && (
+        <div className={'tmore-w' + (tabs.some((t) => tierOf(t) > 1) ? '' : ' m-only')}>
           <button ref={moreBtn} type="button" className={'tb tmore' + (open ? ' open' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             More <Ic n="caret" size={14} />
           </button>
           {open && (
             <div className="tmenu" role="menu" aria-label="More tabs" onKeyDown={keys}>
               {tabs.map((t) => (
-                <button key={t} type="button" role="menuitemradio" aria-checked={tab === t} className={'t' + tierOf(t) + (tab === t ? ' on' : '')} onClick={() => pick(t)}>
+                <button key={t} type="button" role="menuitemradio" aria-checked={tab === t} className={'t' + tierOf(t) + phoneCls(t) + (tab === t ? ' on' : '')} onClick={() => pick(t)}>
                   <span>{t}</span>
                   {badge?.(t)}
                   {tab === t && <Ic n="check" size={14} />}

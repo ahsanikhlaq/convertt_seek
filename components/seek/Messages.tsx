@@ -333,13 +333,6 @@ function MessageRow({ m, feed, inThread, compact }: { m: ChatMessage; feed: Feed
     press.current = null;
   };
   useEffect(() => endPress, []);
-  // touch: a short tap on a grouped line shows its "⋮" for a few seconds (the first line of a group always has one)
-  const [tapped, setTapped] = useState(false);
-  useEffect(() => {
-    if (!tapped) return;
-    const t = setTimeout(() => setTapped(false), 5000);
-    return () => clearTimeout(t);
-  }, [tapped]);
   const cardOnly = textIsCardOnly(m);
   // close the "More" menu on a click elsewhere
   useEffect(() => {
@@ -441,7 +434,6 @@ function MessageRow({ m, feed, inThread, compact }: { m: ChatMessage; feed: Feed
         (m.client ? ' client' : '') +
         (menuOpen ? ' menu' : '') +
         (m.flash ? ' flash' : '') +
-        (tapped ? ' tap' : '') +
         (cardOnly ? ' cardonly' : '') +
         (m.card?.type === 'joined' || m.card?.type === 'left' ? ' joined' : '') +
         (m.failed ? ' failed' : '') +
@@ -463,11 +455,8 @@ function MessageRow({ m, feed, inThread, compact }: { m: ChatMessage; feed: Feed
         const p0 = press.current;
         if (p0 && Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 10) endPress(); // scrolling, not pressing
       }}
-      onPointerUp={() => {
-        // a short tap (not a long press, not a scroll) reveals this line's "⋮"
-        if (press.current && Date.now() - press.current.at < 400) setTapped(true);
-        endPress();
-      }}
+      // touch: only a long press opens the actions; a tap leaves the message as it is (review 18 Dec)
+      onPointerUp={endPress}
       onPointerCancel={endPress}
       onContextMenu={(e) => {
         // no browser menu on top of the message actions after a long press
@@ -1389,7 +1378,7 @@ export function Composer({
               {x.k ? (
                 <Avatar k={x.k} size={26} />
               ) : (
-                <span className="av" style={{ width: 26, height: 26, background: 'var(--soft)', color: 'var(--vtext)', fontSize: 14.5 }}>
+                <span className="av" style={{ width: 26, height: 26, background: 'var(--soft)', color: 'var(--vtext)', fontSize: 14 }}>
                   <Ic n="at" size={19} />
                 </span>
               )}

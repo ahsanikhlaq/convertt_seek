@@ -142,8 +142,8 @@ export function applyAccount(d: State, acc: Account | null) {
     d.ws.name = acc.workspace.name;
     d.ws.logo = acc.workspace.logo ?? undefined;
     if (acc.workspace.tz) d.ws.tz = acc.workspace.tz;
-    // the organisation's brand colour is everyone's accent unless they picked their own
-    takeBrand(acc.workspace.accent);
+    // Seek's plum is the team's accent unless someone picks their own (review 18 Dec): the brand colour stays
+    // on client emails and the client portal, and an accent that only copied it goes back to plum (see unpicked)
   }
   // a real account starts setup with no sample teammates to invite
   else if (!asClient || makingAnother) d.ws.invites = [];

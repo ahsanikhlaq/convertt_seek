@@ -967,7 +967,7 @@ html.dark .mlink{color:#5fa8f0}html.dark .icode{color:#f08bb0}
 /* day groups */
 .dz-group{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .dz-day{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:8px 0 6px;background:var(--card,#fff)}
-.dz-day span{font-size:var(--fs-md);font-weight:600;color:var(--ink);letter-spacing:-.005em}
+.dz-day span{font-size:var(--fs-md);font-weight:600;color:var(--ink);letter-spacing:0}
 .dz-day i{flex:1;height:1px;background:var(--ln)}
 .dz-day small{font-size:var(--fs-sm);font-weight:600;color:var(--sb);font-variant-numeric:tabular-nums}
 /* decision card */
@@ -1138,7 +1138,7 @@ html.dark .pp-mail{color:var(--vd)}
 :root{--acc:#f5b14c}
 /* sidebar header: workspace mark */
 .side .sh .t b{display:flex;align-items:center;gap:10px;min-width:0;letter-spacing:-.01em}
-.side .sh .t b .wmk{width:26px;height:26px;flex:none;border-radius:8px;background:#fff;color:var(--rbg);display:grid;place-items:center;font-style:normal;font-size:var(--fs-base);font-weight:800;letter-spacing:0}
+.side .sh .t b .wmk{width:26px;height:26px;flex:none;border-radius:8px;background:#fff;color:var(--rbg);display:grid;place-items:center;font-style:normal;font-size:var(--fs-base);font-weight:700;letter-spacing:0}
 /* sidebar list */
 .side .sl{display:flex;flex-direction:column;padding:10px 10px 14px!important}
 .side .sl>*{flex:none}
@@ -1728,7 +1728,7 @@ html.sec-cl-closed .side .si[data-sec=cl]:not(.on):not(.unread){display:none}
 .side .sl .si.dmi.away:not(.on):not(.unread) .h.dmav .av{opacity:.8}
 .side .sl .si .badge{font-family:var(--font-mono)}
 .side .sl .si.cli .h{width:22px;height:20px;display:grid;place-items:center}
-.side .climk{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:var(--v);color:#fff;font-size:8.5px;font-weight:700;letter-spacing:0;line-height:1;overflow:hidden}
+.side .climk{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:var(--v);color:#fff;font-size:9px;font-weight:700;letter-spacing:0;line-height:1;overflow:hidden}
 .side .clcode{font-family:var(--font-mono);font-size:var(--fs-sm);font-weight:500;opacity:.7}
 .side .clext{flex:none;display:inline-grid;place-items:center;opacity:.55}
 .side .si.cli:hover .clext,.side .si.cli.unread .clext{opacity:.85}

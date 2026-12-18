@@ -142,7 +142,7 @@ html.dark .inv-show{--won:color-mix(in srgb,var(--v) 38%,transparent);--wacc:col
 .cp-inv li{padding:10px 12px;align-items:center}
 .cp-inv li+li{border-top:1px solid color-mix(in srgb,var(--ln) 70%,transparent)}
 .cp-inv li>span:nth-child(2){flex:1;min-width:0}
-.cp-inv .cp-who .auth-av{width:28px;height:28px;font-size:10.5px;box-shadow:0 0 0 2px var(--card)}
+.cp-inv .cp-who .auth-av{width:28px;height:28px;font-size:11px;box-shadow:0 0 0 2px var(--card)}
 .cp-inv .cp-fi{width:28px;height:auto;font-weight:600;color:var(--sb)}
 .cp-inv li:last-child{font-size:var(--fs-13,13px);color:var(--mu)}
 .cp-tag{flex:none;padding:2px 8px;border-radius:6px;font-style:normal;font-size:11px;font-weight:600;line-height:1.4;background:color-mix(in srgb,var(--v) 12%,var(--card));color:var(--v)}

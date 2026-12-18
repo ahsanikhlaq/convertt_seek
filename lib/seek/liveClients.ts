@@ -58,15 +58,20 @@ export const laneKey = (space: string, lane: Lane) => space + ':' + lane;
 const FREE_MAIL = /^(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|me|aol|proton|protonmail)\./i;
 
 /**
- * A second line that tells two look-alike client spaces apart: the project, else the client's company (their email
- * domain), else how many people it has; then when it was created ("acme.com · created 3 Dec").
+ * A second line that tells two look-alike client spaces apart: the client's company (their email domain), how many
+ * people it has, and when it was created ("acme.com · 2 people · created 3 Dec, 14:05"). The project is left out
+ * when the look-alikes share it (sameProject), since it would read the same on both.
  */
-export function spaceHint(sp: { project?: string; people?: ClientPerson[]; createdAt?: string }): string {
+export function spaceHint(sp: { project?: string; people?: { email: string }[]; createdAt?: string }, o: { sameProject?: boolean } = {}): string {
   const dom = sp.people?.map((p) => p.email.split('@')[1] ?? '').find((d) => d && !FREE_MAIL.test(d));
-  const n = sp.people?.length ?? 0;
-  const first = sp.project?.trim() || dom || (n ? n + (n === 1 ? ' person' : ' people') : '');
-  const made = sp.createdAt ? 'created ' + new Date(sp.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
-  return [first, made].filter(Boolean).join(' · ');
+  const n = sp.people?.length;
+  const proj = o.sameProject ? '' : sp.project?.trim() ?? '';
+  const count = n == null ? '' : n === 0 ? 'no one yet' : n + (n === 1 ? ' person' : ' people');
+  const at = sp.createdAt ? new Date(sp.createdAt) : null;
+  const made = at
+    ? 'created ' + at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : '';
+  return [proj, dom, count, made].filter(Boolean).join(' · ');
 }
 
 /** People still to join (invited, not signed in yet). */

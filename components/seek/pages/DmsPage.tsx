@@ -248,6 +248,7 @@ function LiveDmsPage() {
           )}
           <button type="button" className="btn sm" onClick={() => setUI((u) => ({ paneOpen: !u.paneOpen }))} aria-label="Profile details" aria-pressed={ui.paneOpen}>
             <Ic n="info" />
+            <span className="mlab">Profile details</span>
           </button>
         </>
       }
@@ -263,10 +264,10 @@ function LiveDmsPage() {
           <Avatar k={dm} size={72} presence />
           <div>
             <b style={{ fontSize: 18 }}>{nameOf(dm)}</b>
-            <div style={{ fontSize: 14.5 }}>
+            <div style={{ fontSize: 14 }}>
               <SeenText id={dm} />
             </div>
-            <div style={{ color: 'var(--sb)', fontSize: 14.5 }}>
+            <div style={{ color: 'var(--sb)', fontSize: 14 }}>
               {[info?.title, info?.pronouns].filter(Boolean).join(' · ') || PEOPLE[dm]?.role}
             </div>
           </div>
@@ -453,7 +454,7 @@ function DemoDmsPage() {
           <b style={{ fontSize: 18 }}>
             {p.name} {dm === 'MO' ? 'Omar' : ''}
           </b>
-          <div style={{ color: 'var(--sb)', fontSize: 14.5 }}>
+          <div style={{ color: 'var(--sb)', fontSize: 14 }}>
             {p.role} · {dm === 'MO' ? 'she/her' : 'they/them'}
           </div>
         </div>
@@ -508,6 +509,7 @@ function DemoDmsPage() {
             </button>
             <button type="button" className="btn sm" onClick={() => setUI((u) => ({ paneOpen: !u.paneOpen }))} aria-label="Profile details" aria-pressed={ui.paneOpen}>
               <Ic n="info" />
+              <span className="mlab">Profile details</span>
             </button>
           </>
         }

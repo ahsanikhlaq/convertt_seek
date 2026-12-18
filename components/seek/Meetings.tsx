@@ -715,8 +715,9 @@ export function MeetingCardView({ c }: { c: MeetingCard }) {
         <span className="tag v">{toolName(c.tool)}</span>
         {c.record && !c.cancelled && <span className="tag">recorded</span>}
         {soon && !c.cancelled && <span className="tag ok">starting soon</span>}
+        {over && !c.cancelled && <span className="tag">Ended</span>}
       </div>
-      <b style={c.cancelled ? { textDecoration: 'line-through', color: 'var(--sb)' } : undefined}>
+      <b style={c.cancelled ? { textDecoration: 'line-through', color: 'var(--sb)' } : over ? { color: 'var(--mu)' } : undefined}>
         {c.title} · {dayLabel(start)} {clock(start, null)}–{clock(end, null)}
       </b>
       {c.agenda && <small style={{ whiteSpace: 'pre-wrap' }}>{c.agenda}</small>}

@@ -81,7 +81,7 @@ export function DmList({ active, onOpen }: { active: string | null; onOpen: (k: 
 
 // ---------------------------------------------------------------- client channels (Slack Connect–style, on Home)
 
-type LightSpace = { id: string; name: string; project: string; code: string; color: string; createdAt?: string };
+type LightSpace = { id: string; name: string; project: string; code: string; color: string; createdAt?: string; people?: { email: string }[] };
 
 // the light list of client spaces per "<me>:<org>", kept for this session so going back to Home doesn't ask again
 const lightMemo = new Map<string, { at: number; list: LightSpace[] }>();
@@ -103,7 +103,7 @@ function useClientChannels(): { list: LightSpace[]; ready: boolean } | null {
     const hit = lightMemo.get(key);
     if (hit) return hit.list;
     const cached = spacesOnDevice(meId, orgId);
-    return cached.length ? cached.map(({ id, name, project, code, color }) => ({ id, name, project, code, color })) : null;
+    return cached.length ? cached.map(({ id, name, project, code, color, createdAt, people }) => ({ id, name, project, code, color, createdAt, people })) : null;
   };
   const [list, setList] = useState<LightSpace[] | null>(initial);
 
@@ -116,12 +116,21 @@ function useClientChannels(): { list: LightSpace[]; ready: boolean } | null {
     void (async () => {
       const { data, error } = await sb()
         .from('client_spaces')
-        .select('id, name, project, code, color, created_at')
+        .select('id, name, project, code, color, created_at, client_people ( email, removed_at )')
         .eq('workspace_id', orgId)
         .neq('status', 'closed')
         .order('created_at', { ascending: false });
       if (error || !alive) return;
-      const rows = ((data ?? []) as (LightSpace & { created_at?: string })[]).map((r) => ({ id: r.id, name: r.name ?? '', project: r.project ?? '', code: r.code ?? '', color: r.color ?? '', createdAt: r.created_at }));
+      const rows = ((data ?? []) as (LightSpace & { created_at?: string; client_people?: { email: string; removed_at: string | null }[] })[]).map((r) => ({
+        id: r.id,
+        name: r.name ?? '',
+        project: r.project ?? '',
+        code: r.code ?? '',
+        color: r.color ?? '',
+        createdAt: r.created_at,
+        // who is in it, so two clients with the same name can be told apart (company domain or head count)
+        people: (r.client_people ?? []).filter((p) => !p.removed_at).map((p) => ({ email: p.email })),
+      }));
       lightMemo.set(key, { at: Date.now(), list: rows });
       setList(rows);
     })();
@@ -182,7 +191,7 @@ export function ClientChannelList({ canCreate }: { canCreate?: boolean }) {
             <span className="x">
               <b>
                 {h}
-                {dupe(h) && x.createdAt ? <span className="clcode"> · {spaceHint({ createdAt: x.createdAt })}</span> : null}
+                {dupe(h) ? <span className="clcode"> · {spaceHint(x, { sameProject: true })}</span> : null}
               </b>
             </span>
             <span className="clext" role="img" aria-label="External: shared with a client">

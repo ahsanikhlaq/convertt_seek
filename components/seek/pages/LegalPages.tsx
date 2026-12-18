@@ -10,7 +10,7 @@ function Legal({ title, updated, children }: { title: string; updated: string; c
         <Logo />
       </Link>
       <h1 style={{ margin: '28px 0 4px', fontSize: 30, letterSpacing: '-.02em' }}>{title}</h1>
-      <p style={{ margin: 0, color: 'var(--sb)', fontSize: 14.5 }}>Last updated {updated}</p>
+      <p style={{ margin: 0, color: 'var(--sb)', fontSize: 14 }}>Last updated {updated}</p>
       <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 6 }}>{children}</div>
       <p style={{ marginTop: 32 }}>
         <Link href="/signup"><Ic n="back" size={14} /> Back to Seek</Link>
