@@ -6,8 +6,12 @@ on:
     tags:
       - 'desktop-v*'
 
+permissions:
+  contents: write
+
 jobs:
   build:
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -55,3 +59,16 @@ jobs:
         with:
           name: Seek-macos
           path: desktop/dist/*.dmg
+
+      # a desktop-v* tag puts both installers on its release, so the download page always has the matching
+      # Windows and Mac files (re-running a build replaces its file instead of failing)
+      - name: Attach installer to the release
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Seek desktop ${tag#desktop-v} (Windows and Mac)" --notes "Seek desktop ${tag#desktop-v}" || true  # the other build may have just made it
+          if [ "$RUNNER_OS" = "Windows" ]; then files=(dist/*.exe); else files=(dist/*.dmg); fi
+          gh release upload "$tag" "${files[@]}" --clobber
