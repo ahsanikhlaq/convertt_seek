@@ -1013,7 +1013,8 @@ function mentionItems(people: PersonKey[]): MentionItem[] {
       k,
       n: (PEOPLE[k]?.name ?? 'Someone').split(' ')[0],
       full: PEOPLE[k]?.name ?? 'Someone',
-      d: (PEOPLE[k]?.role ?? '') + (k === 'CH' || k === 'PR' ? ' · client' : ''),
+      // never an email address here (a live workspace keeps it in role): client channels mix clients and the team
+      d: (PEOPLE[k]?.role?.includes('@') ? '' : (PEOPLE[k]?.role ?? '')) + (k === 'CH' || k === 'PR' ? ' · client' : ''),
     })),
   ];
 }

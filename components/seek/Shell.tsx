@@ -10,7 +10,7 @@ import { ROUTES, routeOf, type RouteKey } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
 import { NotesBell } from './NotesBell';
 import { usePopovers } from './Popovers';
-import { Avatar, Icon, Logo, ModeSeg, OrgMark, StatusDot, type IconName } from './ui';
+import { Avatar, Icon, Logo, ModeSeg, OrgMark, SearchKey, StatusDot, type IconName } from './ui';
 import { BrandMark } from './BrandMark';
 import { Ic } from './icons';
 import { HelpDialog } from './HelpDialog';
@@ -316,7 +316,7 @@ export function WsSwitcher({ compact, onSettings, settingsLabel }: { compact?: b
         <span className="x">
           <b>Search or jump to…</b>
         </span>
-        <kbd>⌘K</kbd>
+        <SearchKey />
       </button>
     </div>
   );
@@ -457,7 +457,7 @@ function TopBar() {
       {/* Theme & branding opens from the profile drawer and Account settings → Appearance; light/dark is the moon button */}
       <button type="button" className="tsearch" onClick={() => setUI({ palette: true })}>
         <Ic n="search" /> <span>Search {backendOn ? s.ws.name || 'Seek' : WORKSPACES[s.wsId].name}</span>
-        <kbd>⌘K</kbd>
+        <SearchKey />
       </button>
       <div className="tr">
         <button
@@ -554,7 +554,7 @@ export function Sidebar({
           </button>
         </div>
         <button type="button" className="search" onClick={() => setUI({ palette: true, sideOpen: false })} style={{ width: '100%', textAlign: 'left' }} title={'Search ' + (backendOn ? s.ws.name || 'Seek' : WORKSPACES[s.wsId].name)}>
-          <Ic n="search" /> <span className="sq">Search or jump to…</span> <kbd>⌘K</kbd>
+          <Ic n="search" /> <span className="sq">Search or jump to…</span> <SearchKey />
         </button>
         {!hideHead && (
           <>

@@ -272,12 +272,17 @@ function ProfileTab() {
       </Group>
       <div className={'set-save' + (changed ? ' dirty' : '')}>
         <span role="status">{busy ? 'Saving…' : changed ? 'You have unsaved changes' : 'All changes saved'}</span>
-        <button type="button" className="btn ghost" disabled={!changed || busy} onClick={discard}>
-          Discard
-        </button>
-        <button type="button" className="btn pri" disabled={!changed || busy} onClick={() => void save()}>
-          Save changes
-        </button>
+        {/* Save and Discard show only once something has changed */}
+        {changed && (
+          <>
+            <button type="button" className="btn ghost" disabled={busy} onClick={discard}>
+              Discard
+            </button>
+            <button type="button" className="btn pri" disabled={busy} onClick={() => void save()}>
+              Save changes
+            </button>
+          </>
+        )}
       </div>
     </>
   );

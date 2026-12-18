@@ -253,7 +253,7 @@ export function SignupPage() {
               >
                 <div className="fld">
                   <label htmlFor="em">Work email</label>
-                  <input id="em" className="inp" type="email" autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input id="em" className="inp" type="email" autoComplete="email" required aria-required="true" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 <button type="submit" className="btn lg pri" disabled={busy}>
                   {busy ? 'Sending code…' : 'Continue'}
@@ -407,6 +407,8 @@ export function SignInPage() {
                     className="inp"
                     type="email"
                     autoComplete="email"
+                    required
+                    aria-required="true"
                     placeholder="you@company.com"
                     value={email}
                     onChange={(e) => {
@@ -1297,7 +1299,7 @@ export function WelcomePage() {
                     {!isEmail(email) && (
                       <div className="fld">
                         <label htmlFor="wem2">Your email</label>
-                        <input id="wem2" className="inp" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                        <input id="wem2" className="inp" type="email" autoComplete="email" required aria-required="true" value={email} onChange={(e) => setEmail(e.target.value)} />
                       </div>
                     )}
                     <CodeInput onComplete={(c) => void verify(c)} label="Sign-in code" />
@@ -1374,7 +1376,7 @@ export function WelcomePage() {
               {!isEmail(email) && (
                 <div className="fld">
                   <label htmlFor="wem">Your email</label>
-                  <input id="wem" className="inp" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input id="wem" className="inp" type="email" autoComplete="email" required aria-required="true" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
               )}
               <CodeInput onComplete={(c) => void verify(c)} />
@@ -1591,7 +1593,7 @@ export function JoinPage() {
               <p className="sub">Enter your email and we’ll send you a 6-digit code to confirm it’s you.</p>
               <div className="fld">
                 <label htmlFor="jem">Work email</label>
-                <input id="jem" className="inp" type="email" autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+                <input id="jem" className="inp" type="email" autoComplete="email" required aria-required="true" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
               </div>
               <button type="submit" className="btn lg pri" disabled={busy}>
                 {busy ? 'Sending code…' : 'Continue'}

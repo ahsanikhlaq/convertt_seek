@@ -37,6 +37,16 @@ export function DmsPage() {
 
 const nameOf = (k: PersonKey) => PEOPLE[k]?.name ?? 'Someone';
 
+/** "3:46 pm local time" in someone's time zone ('' when unknown or invalid). */
+function localTime(tz: string | null | undefined): string {
+  if (!tz) return '';
+  try {
+    return new Date().toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: tz }) + ' local time';
+  } catch {
+    return '';
+  }
+}
+
 /** A quiet line at the top of a DM: who can read it. */
 function DmPrivate({ name }: { name: string }) {
   return (
@@ -65,7 +75,8 @@ function LiveDmsPage() {
   const [info, setInfo] = useState<{ title: string; pronouns: string; workHours: string; timeZone: string; status: string; email: string } | null>(null);
   useEffect(() => {
     setInfo(null);
-    if (!dm || dm === 'AH' || !ui.paneOpen) return;
+    // also when the details pane is closed: the header shows their title and local time
+    if (!backendOn || !dm || dm === 'AH') return;
     let alive = true;
     void sb()
       .from('profiles')
@@ -79,7 +90,10 @@ function LiveDmsPage() {
     return () => {
       alive = false;
     };
-  }, [dm, ui.paneOpen]);
+  }, [dm]);
+  // the header: their title and local time, never their email address (PEOPLE[k].role holds the email in a live workspace)
+  const role = dm ? PEOPLE[dm]?.role ?? '' : '';
+  const headerSub = [info?.title || (role.includes('@') ? '' : role), localTime(info?.timeZone)].filter(Boolean).join(' · ');
   const [files, setFiles] = useState<SharedFile[] | null>(null);
   const msgs = dm ? (s.dms[dm]?.msgs ?? []) : [];
   const pinned = msgs.filter((m) => m.kind === 'msg' && m.pinned).length;
@@ -128,7 +142,7 @@ function LiveDmsPage() {
   const side = (
     <Sidebar
       title="DMs"
-      sub="private conversations"
+      sub="Private conversations"
       action={
         <button type="button" className="btn sm" onClick={() => setPicking(true)} aria-label="New message">
           <Ic n="compose" />
@@ -189,7 +203,7 @@ function LiveDmsPage() {
       sub={
         <>
           <SeenText id={dm} />
-          {PEOPLE[dm]?.role ? <span>{(dm !== 'AH' ? ' · ' : '') + PEOPLE[dm]?.role}</span> : null}
+          {headerSub ? <span>{(dm !== 'AH' ? ' · ' : '') + headerSub}</span> : null}
         </>
       }
       below={
@@ -294,7 +308,7 @@ function LiveDmsPage() {
         </button>
       }
     >
-      <button type="button" className="sg lbl sgb" data-sec="ch" title="Show or hide">
+      <button type="button" className="sg lbl sgb" data-sec="ch" title="Show or hide Channels" aria-label="Show or hide Channels">
         Channels
       </button>
       <ChannelList
@@ -311,7 +325,7 @@ function LiveDmsPage() {
       />
       {/* clients first, then direct messages */}
       <ClientChannelList canCreate={s.session === 'in' && isOrgAdmin(s)} />
-      <button type="button" className="sg lbl sgb" data-sec="dm" title="Show or hide">
+      <button type="button" className="sg lbl sgb" data-sec="dm" title="Show or hide Direct messages" aria-label="Show or hide Direct messages">
         Direct messages
       </button>
       <DmList active={dm} onOpen={(k) => void open(k)} />
@@ -400,7 +414,7 @@ function DemoDmsPage() {
   const side = (
     <Sidebar
       title="DMs"
-      sub="private conversations"
+      sub="Private conversations"
       action={
         <button type="button" className="btn sm" onClick={() => toast('Pick people to message')} aria-label="New message">
           <Ic n="compose" />

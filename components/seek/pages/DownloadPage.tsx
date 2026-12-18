@@ -26,12 +26,18 @@ export function latestInstallers(): Promise<typeof FALLBACK | null> {
     .then((r) => (r.ok ? r.json() : null))
     .then((rel: { tag_name?: string; assets?: { name: string; browser_download_url: string }[] } | null) => {
       if (!rel?.assets) return null;
-      const win = rel.assets.find((a) => /\.exe$/i.test(a.name));
-      const mac = rel.assets.find((a) => /\.dmg$/i.test(a.name));
+      const version = (rel.tag_name || '').replace(/^desktop-v/, '') || FALLBACK.version;
+      // the installer built for this release's version, if it has one (a release can also carry an older file)
+      const pick = (ext: RegExp) => {
+        const all = rel.assets!.filter((a) => ext.test(a.name));
+        return all.find((a) => a.name.includes(version)) ?? all[0];
+      };
+      const win = pick(/\.exe$/i);
+      const mac = pick(/\.dmg$/i);
       return {
         win: win?.browser_download_url ?? FALLBACK.win,
         mac: mac?.browser_download_url ?? FALLBACK.mac,
-        version: (rel.tag_name || '').replace(/^desktop-v/, '') || FALLBACK.version,
+        version,
       };
     })
     .catch(() => null);

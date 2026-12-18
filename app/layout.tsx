@@ -22,6 +22,8 @@ import './seek-type.css';
 import './seek-calm.css';
 // very last: Space's design system (switcher, sidebar, cards, chips, inputs, buttons) in Seek's colours
 import './seek-space.css';
+// after Space's pass: fixes from the 17 December review
+import './seek-fixes.css';
 
 // Figtree for text, Bricolage Grotesque for the landing page headlines, Geist Mono for times, counts, shortcuts
 // and versions (self-hosted by Next.js at build time).

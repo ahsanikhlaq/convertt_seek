@@ -80,7 +80,7 @@ function MeetingsSide({ filter, onFilter, counts }: { filter: Filter; onFilter: 
     ['internal', 'Internal', 'lock'],
   ];
   return (
-    <Sidebar title="Meetings" sub="calls with clients and your team">
+    <Sidebar title="Meetings" sub="Calls with clients and your team">
       <div className="sg lbl">Show</div>
       {items.map(([k, label, icon]) => (
         <button
@@ -103,6 +103,25 @@ function MeetingsSide({ filter, onFilter, counts }: { filter: Filter; onFilter: 
         </button>
       ))}
     </Sidebar>
+  );
+}
+
+/** Phones: the sidebar's filters as chips at the top (the page opens on every meeting). */
+function MeetingChips({ filter, onFilter, counts }: { filter: Filter; onFilter: (f: Filter) => void; counts: Record<Filter, number> | null }) {
+  const items: [Filter, string][] = [
+    ['all', 'All meetings'],
+    ['clients', 'With clients'],
+    ['internal', 'Internal'],
+  ];
+  return (
+    <div className="chips show-m fix-chips" role="group" aria-label="Show meetings">
+      {items.map(([k, l]) => (
+        <button key={k} type="button" className={'chip' + (filter === k ? ' on' : '')} aria-pressed={filter === k} onClick={() => onFilter(k)}>
+          {l}
+          {counts && <span className="pp-n">{counts[k]}</span>}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -441,6 +460,7 @@ function DemoMeetings() {
   return (
     <Shell active="meetings" side={<MeetingsSide filter={filter} onFilter={setFilter} counts={counts(rows)} />}>
       <Header onSchedule={schedule} />
+      <MeetingChips filter={filter} onFilter={setFilter} counts={counts(rows)} />
       <Board
         rows={rows}
         now={now}
@@ -576,6 +596,7 @@ function LiveBoard({ live }: { live: LiveClients }) {
   return (
     <Shell active="meetings" side={<MeetingsSide filter={filter} onFilter={setFilter} counts={counts(rows)} />}>
       <Header onSchedule={() => schedule?.()} disabled={sp ? undefined : 'Add a client first'} />
+      <MeetingChips filter={filter} onFilter={setFilter} counts={counts(rows)} />
       <Board
         rows={rows}
         now={now}

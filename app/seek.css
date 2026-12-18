@@ -849,7 +849,7 @@ html.dark :is(.frow,.appr){background-color:var(--card)!important;border-color:v
 .msg .tx b{font-weight:600}
 .icode{font-family:var(--font-mono);font-size:.86em;padding:1px 5px;border-radius:5px;background:var(--soft);border:1px solid var(--ln);color:#b4235a}
 .cblock{font-family:var(--font-mono);font-size:var(--fs-md);line-height:1.55;margin:6px 0;padding:10px 12px;border-radius:9px;background:var(--soft);border:1px solid var(--ln);white-space:pre-wrap;overflow-x:auto;color:var(--ink)}
-.mlink{color:#1264a3;text-decoration:none;word-break:break-word}.mlink:hover{text-decoration:underline}
+.mlink{color:var(--vtext,var(--v));text-decoration:none;word-break:break-word}.mlink:hover{text-decoration:underline}
 .bul{display:block;padding-left:18px;position:relative}.bul:before{content:"";position:absolute;left:5px;top:.68em;width:5px;height:5px;border-radius:50%;background:currentColor}
 .qline{display:block;padding-left:12px;border-left:3px solid var(--ln2);color:var(--mu)}
 html.dark .mlink{color:#5fa8f0}html.dark .icode{color:#f08bb0}

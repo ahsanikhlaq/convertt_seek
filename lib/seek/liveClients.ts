@@ -55,6 +55,20 @@ const COLS = 'id, space_id, lane, user_id, agent, parent_id, body, created_at, f
 const people = (ids: (string | null)[]) => ids.filter((v): v is string => !!v);
 
 export const laneKey = (space: string, lane: Lane) => space + ':' + lane;
+const FREE_MAIL = /^(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|me|aol|proton|protonmail)\./i;
+
+/**
+ * A second line that tells two look-alike client spaces apart: the project, else the client's company (their email
+ * domain), else how many people it has; then when it was created ("acme.com · created 3 Dec").
+ */
+export function spaceHint(sp: { project?: string; people?: ClientPerson[]; createdAt?: string }): string {
+  const dom = sp.people?.map((p) => p.email.split('@')[1] ?? '').find((d) => d && !FREE_MAIL.test(d));
+  const n = sp.people?.length ?? 0;
+  const first = sp.project?.trim() || dom || (n ? n + (n === 1 ? ' person' : ' people') : '');
+  const made = sp.createdAt ? 'created ' + new Date(sp.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+  return [first, made].filter(Boolean).join(' · ');
+}
+
 /** People still to join (invited, not signed in yet). */
 export const pending = (sp: Space) => sp.people.filter((p) => !p.userId);
 /** "Chris and Priya", "Chris, Priya and Tom", or "the client" when nobody is listed. */

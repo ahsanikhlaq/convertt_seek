@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { backendOn, sb } from '@/lib/seek/backend';
 import { channelHandle } from '@/lib/seek/connect';
 import { PEOPLE, type DmThread, type PersonKey } from '@/lib/seek/data';
-import { laneKey, spacesOnDevice } from '@/lib/seek/liveClients';
+import { laneKey, spaceHint, spacesOnDevice } from '@/lib/seek/liveClients';
 import { usePresenceOf } from '@/lib/seek/presence';
 import { useResync } from '@/lib/seek/resync';
 import { ROUTES } from '@/lib/seek/routes';
@@ -81,7 +81,7 @@ export function DmList({ active, onOpen }: { active: string | null; onOpen: (k: 
 
 // ---------------------------------------------------------------- client channels (Slack Connect–style, on Home)
 
-type LightSpace = { id: string; name: string; project: string; code: string; color: string };
+type LightSpace = { id: string; name: string; project: string; code: string; color: string; createdAt?: string };
 
 // the light list of client spaces per "<me>:<org>", kept for this session so going back to Home doesn't ask again
 const lightMemo = new Map<string, { at: number; list: LightSpace[] }>();
@@ -116,12 +116,12 @@ function useClientChannels(): { list: LightSpace[]; ready: boolean } | null {
     void (async () => {
       const { data, error } = await sb()
         .from('client_spaces')
-        .select('id, name, project, code, color')
+        .select('id, name, project, code, color, created_at')
         .eq('workspace_id', orgId)
         .neq('status', 'closed')
         .order('created_at', { ascending: false });
       if (error || !alive) return;
-      const rows = ((data ?? []) as LightSpace[]).map((r) => ({ id: r.id, name: r.name ?? '', project: r.project ?? '', code: r.code ?? '', color: r.color ?? '' }));
+      const rows = ((data ?? []) as (LightSpace & { created_at?: string })[]).map((r) => ({ id: r.id, name: r.name ?? '', project: r.project ?? '', code: r.code ?? '', color: r.color ?? '', createdAt: r.created_at }));
       lightMemo.set(key, { at: Date.now(), list: rows });
       setList(rows);
     })();
@@ -159,7 +159,7 @@ export function ClientChannelList({ canCreate }: { canCreate?: boolean }) {
   const dupe = (h: string) => handles.filter((y) => y === h).length > 1;
   return (
     <>
-      <button type="button" className="sg lbl sgb" data-sec="cl" title="Show or hide">
+      <button type="button" className="sg lbl sgb" data-sec="cl" title="Show or hide Clients" aria-label="Show or hide Clients">
         Clients
       </button>
       {list.map((x, i) => {
@@ -182,7 +182,7 @@ export function ClientChannelList({ canCreate }: { canCreate?: boolean }) {
             <span className="x">
               <b>
                 {h}
-                {dupe(h) && x.code ? <span className="clcode"> · {x.code}</span> : null}
+                {dupe(h) && x.createdAt ? <span className="clcode"> · {spaceHint({ createdAt: x.createdAt })}</span> : null}
               </b>
             </span>
             <span className="clext" role="img" aria-label="External: shared with a client">

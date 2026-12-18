@@ -285,7 +285,7 @@ export function FilesPage() {
 
   const title = SHOW.find((x) => x[0] === show)![1];
   const side = (
-    <Sidebar title="Files" sub={'shared in ' + (backendOn ? s.ws.name || 'your workspace' : WORKSPACES[s.wsId].name)}>
+    <Sidebar title="Files" sub={'Shared in ' + (backendOn ? s.ws.name || 'your workspace' : WORKSPACES[s.wsId].name)}>
       <div className="sg lbl">Show</div>
       {SHOW.map(([k, l, i]) => (
         <button
@@ -367,6 +367,15 @@ export function FilesPage() {
           </>
         }
       />
+      {/* phones: the sidebar's "Show" filters as chips (the page opens on every file) */}
+      <div className="chips show-m fix-chips" role="group" aria-label="Show files">
+        {SHOW.map(([k, l]) => (
+          <button key={k} type="button" className={'chip' + (show === k ? ' on' : '')} aria-pressed={show === k} onClick={() => setShow(k)}>
+            {l}
+            {all && <span className="pp-n">{counts[k]}</span>}
+          </button>
+        ))}
+      </div>
       <div className="dk-bar">
         <Seg label="File type" value={kind} options={KINDS} onPick={setKind} />
         <label className="dk-search show-m">

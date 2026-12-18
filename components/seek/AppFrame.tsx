@@ -25,6 +25,8 @@ import { notifyOut, registerWorker } from '@/lib/seek/push';
 import { afterFirstPaint } from '@/lib/seek/firstPaint';
 import { useEmbed } from '@/lib/seek/embed';
 import { takeListWish } from '@/lib/seek/listFirst';
+import { hasConvParam, useConversationUrl } from '@/lib/seek/convUrl';
+import { useTabRows } from '@/lib/seek/tabRows';
 
 // how often an open, visible Seek asks seek-notify to deliver what's waiting (push and email)
 const FLUSH_MS = 5 * 60_000;
@@ -66,6 +68,10 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   useLiveSaved(meId);
   useLiveTasks(meId);
   useReminders(meId);
+  // each conversation's own address (/channels?c=…, /dms?with=…, /clients?space=…)
+  useConversationUrl(route);
+  // sideways tab rows on phones: a fade where there are more, the selected tab in view
+  useTabRows();
 
   // with a real backend, screens need a signed-in account with a profile; demo mode keeps every screen open like
   // the prototype. The welcome and join screens are always open: invite emails and invite links land there,
@@ -126,7 +132,9 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   // close transient UI when the screen changes, and tell a review page around us where we are
   useEffect(() => {
     // phones: a tab tapped in the bottom bar (or the first screen) opens on its list; anything else on its content
-    setUI({ sideOpen: takeListWish(route), menu: null, palette: false, logOf: null });
+    // (an address that names a conversation, /channels?c=… and the like, opens it directly)
+    const list = takeListWish(route);
+    setUI({ sideOpen: list && !hasConvParam(route), menu: null, palette: false, logOf: null });
     document.querySelector('.feed,.dl,.pg,.inv,.auth,.acf,.acct')?.scrollTo?.(0, 0);
     if (route && window.parent !== window) {
       try {
@@ -367,7 +375,10 @@ function Palette() {
       sub:
         f.kind === 'message'
           ? (PEOPLE[f.userId === s.meId ? 'AH' : (f.userId ?? '')]?.name ?? 'Someone') + ' · ' + (f.conv?.startsWith('ch:') ? '#' : '') + f.title + (f.at ? ' · ' + new Date(f.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '')
-          : (f.snippet ?? undefined),
+          : f.kind === 'space' && f.at
+            ? // client spaces that share a name: when each was created tells them apart
+              [f.snippet, 'created ' + new Date(f.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })].filter(Boolean).join(' · ')
+            : (f.snippet ?? undefined),
       group: KIND[f.kind],
       live: true,
       go: () => void openFound(f),

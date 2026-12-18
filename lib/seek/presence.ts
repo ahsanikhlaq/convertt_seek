@@ -40,8 +40,24 @@ async function refresh(me: string) {
   const ids = Object.keys(PEOPLE).filter((k) => UUID.test(k) && k !== me);
   if (!ids.length) return;
   const { data } = await sb().from('profiles').select('id, last_seen_at, status').in('id', ids.slice(0, 300));
-  for (const r of (data ?? []) as { id: string; last_seen_at: string | null; status: string }[])
-    seen.set(r.id, { at: r.last_seen_at ? Date.parse(r.last_seen_at) : null, status: r.status });
+  for (const r of (data ?? []) as { id: string; last_seen_at: string | null; status: string }[]) keep(r.id, r.last_seen_at ? Date.parse(r.last_seen_at) : null, r.status);
+  emit();
+}
+
+/** Keeps the newest sighting of someone, so a screen that loaded a fresher one never disagrees with another. */
+function keep(id: string, at: number | null, status: string) {
+  const cur = seen.get(id);
+  if (cur && cur.at != null && (at == null || cur.at > at)) seen.set(id, { at: cur.at, status: cur.status });
+  else seen.set(id, { at, status });
+}
+
+/**
+ * One presence for every screen: a page that loads people's last-seen times itself (People) shares them here,
+ * and then shows what this store says, like the DM header, avatars and everywhere else.
+ */
+export function notePresence(rows: { id: string; at: number | null; status: string }[]) {
+  if (!rows.length) return;
+  for (const r of rows) if (UUID.test(r.id)) keep(r.id, r.at, r.status);
   emit();
 }
 

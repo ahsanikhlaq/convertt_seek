@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { PEOPLE, type PersonKey, type Mode } from '@/lib/seek/data';
 import { useSeek } from '@/lib/seek/store';
 import { usePresenceOf } from '@/lib/seek/presence';
@@ -256,4 +256,13 @@ export function Seg<T extends string>({ value, options, onPick, label, disabled 
       ))}
     </div>
   );
+}
+
+/** The search shortcut as this computer writes it: ⌘K on a Mac, Ctrl K elsewhere (hidden on touch screens). */
+export function SearchKey() {
+  const [k, setK] = useState('Ctrl K');
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setK('⌘K');
+  }, []);
+  return <kbd className="kbd-k">{k}</kbd>;
 }

@@ -37,6 +37,20 @@ function AppsSide({ active, on, paused }: { active: 'apps' | 'agents'; on?: Part
   );
 }
 
+/** Phones: All apps and AI agents as chips at the top (each page opens on its own content). */
+function AppsChips({ active }: { active: 'apps' | 'agents' }) {
+  return (
+    <nav className="chips show-m fix-chips" aria-label="Apps">
+      <Link href={ROUTES.apps} className={'chip' + (active === 'apps' ? ' on' : '')} aria-current={active === 'apps' ? 'page' : undefined}>
+        All apps
+      </Link>
+      <Link href={ROUTES.agents} className={'chip' + (active === 'agents' ? ' on' : '')} aria-current={active === 'agents' ? 'page' : undefined}>
+        AI agents
+      </Link>
+    </nav>
+  );
+}
+
 /* ---------------------------------------------------------------- the agents page */
 
 /** How each agent is shown in the list: its glyph and one plain line. */
@@ -566,6 +580,7 @@ function LiveAgentsPage() {
   return (
     <Shell active="agents" side={<AppsSide active="agents" on={onMap} paused={pa} />}>
       <AgentsHeader paused={pa} admin={admin} loaded={!!data} onPause={() => void onPause()} count={Object.values(onMap).filter(Boolean).length} />
+      <AppsChips active="agents" />
       <AppsTabs active="agents" />
       <AgentsBoard
         loaded={!!data}
@@ -633,6 +648,7 @@ function DemoAgentsPage() {
   return (
     <Shell active="agents" side={<AppsSide active="agents" on={onMap} paused={pa} />}>
       <AgentsHeader paused={pa} admin loaded onPause={onPause} count={Object.values(onMap).filter(Boolean).length} />
+      <AppsChips active="agents" />
       <AppsTabs active="agents" reqs={s.reqs.length} />
       <AgentsBoard
         loaded
@@ -788,6 +804,7 @@ export function AppsPage() {
         }
       />
       <AppsTabs active={view} reqs={reqs.length} onPick={setView} />
+      <AppsChips active="apps" />
       <div className="pg dk apl">
         <div className="dk-col">
           {view === 'installed' ? (

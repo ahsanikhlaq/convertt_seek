@@ -125,7 +125,7 @@ export function ChannelsPage() {
           </span>
         </button>
       )}
-      <button type="button" className="sg lbl sgb" data-sec="ch" title="Show or hide">
+      <button type="button" className="sg lbl sgb" data-sec="ch" title="Show or hide Channels" aria-label="Show or hide Channels">
         Channels
       </button>
       {live && (
@@ -136,7 +136,7 @@ export function ChannelsPage() {
       <ChannelList active={ch} onOpen={open} />
       {!live && (
         <button type="button" className="si util" data-sec="ch" onClick={() => toast('Browse all ' + ws.channels.length + ' channels')}>
-          <Ic n="plus" size={14} /> Browse channels
+          <Ic n="search" size={14} /> Browse channels
         </button>
       )}
       {live && (
@@ -147,7 +147,7 @@ export function ChannelsPage() {
       {/* clients first, then direct messages */}
       <ClientChannelList canCreate={s.session === 'in' && isOrgAdmin(s)} />
       {live && (
-        <button type="button" className="sg lbl sgb" data-sec="dm" title="Show or hide">
+        <button type="button" className="sg lbl sgb" data-sec="dm" title="Show or hide Direct messages" aria-label="Show or hide Direct messages">
           Direct messages
         </button>
       )}

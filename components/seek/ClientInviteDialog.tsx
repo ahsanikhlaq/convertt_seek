@@ -46,6 +46,7 @@ export function ClientInviteDialog({
   const [made, setMade] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
+  const [taken, setTaken] = useState<string[]>([]);
 
   // your workspace and its team, to pick who works on this client
   useEffect(() => {
@@ -53,6 +54,13 @@ export function ClientInviteDialog({
       const acc = await currentAccount();
       if (!acc?.workspace) return;
       setOrg(acc.workspace.id);
+      // the channels this workspace already has, so a second one can't take the same name
+      void sb()
+        .from('client_spaces')
+        .select('name, project')
+        .eq('workspace_id', acc.workspace.id)
+        .neq('status', 'closed')
+        .then(({ data: sp }) => setTaken(((sp ?? []) as { name: string | null; project: string | null }[]).map((r) => channelHandle(r.name ?? '', r.project ?? ''))));
       const { data } = await sb().from('workspace_members').select('user_id, role').eq('workspace_id', acc.workspace.id);
       const ids = ((data ?? []) as { user_id: string; role: string }[]).filter((m) => m.role !== 'guest' && m.user_id !== acc.id).map((m) => m.user_id);
       await learnProfiles(ids, acc.id);
@@ -63,6 +71,8 @@ export function ClientInviteDialog({
   const name = client.trim();
   const proj = project.trim();
   const handle = channelHandle(name, proj);
+  // two client channels with one name can't be told apart in the list or in search
+  const dupe = !!name && taken.includes(handle);
 
   /** Creates the client space (the shared channel) once, then moves on to adding people. */
   const create = async () => {
@@ -70,6 +80,10 @@ export function ClientInviteDialog({
     setTried(true);
     if (!name) {
       document.getElementById('ci-c')?.focus();
+      return;
+    }
+    if (dupe) {
+      document.getElementById('ci-p')?.focus();
       return;
     }
     if (!org) return;
@@ -126,7 +140,7 @@ export function ClientInviteDialog({
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="btn pri" disabled={busy || !org} onClick={() => void create()}>
+          <button type="button" className="btn pri" disabled={busy || !org || dupe} onClick={() => void create()}>
             {busy ? 'Creating…' : 'Next'}
           </button>
         </>
@@ -170,6 +184,11 @@ export function ClientInviteDialog({
             <Ic n="hash" size={13} />
             <span aria-live="polite">{name || proj ? handle : 'client-project'}</span>
           </em>
+          {dupe && (
+            <em role="alert" style={{ color: 'var(--red)' }}>
+              There’s already a #{handle} channel. Add a project name so the two are easy to tell apart.
+            </em>
+          )}
         </div>
         <div className="fld">
           <label>

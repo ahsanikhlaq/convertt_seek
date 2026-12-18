@@ -296,7 +296,7 @@ function LiveDecisionsPage() {
   };
 
   const side = (
-    <Sidebar title="Decisions" sub="agreements, with where they came from">
+    <Sidebar title="Decisions" sub="Agreements, with where they came from">
       <div className="sg lbl">Where</div>
       {W.map(([k, l, n]) => {
         const p = k === 'All' ? { icon: 'globe' as IconKey, label: l } : placeParts(l);
@@ -525,7 +525,7 @@ function DemoDecisionsPage() {
   };
 
   const side = (
-    <Sidebar title="Decisions" sub="agreements, with where they came from">
+    <Sidebar title="Decisions" sub="Agreements, with where they came from">
       <div className="sg lbl">Where</div>
       {W.map(([k, l, n]) => {
         const p = k === 'All' ? { icon: 'globe' as IconKey, label: l } : demoPlaceParts(k);

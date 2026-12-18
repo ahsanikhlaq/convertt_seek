@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { backendOn, orgPeople, sb } from '@/lib/seek/backend';
 import { PEOPLE, WORKSPACES, type PersonKey } from '@/lib/seek/data';
 import { colorFor, displayName, initialsOf, keyFor, learnProfiles } from '@/lib/seek/live';
-import { ACTIVE_MS as PRESENCE_ACTIVE_MS, usePresenceOf } from '@/lib/seek/presence';
+import { ACTIVE_MS as PRESENCE_ACTIVE_MS, notePresence, usePresenceOf } from '@/lib/seek/presence';
 import { useResync } from '@/lib/seek/resync';
 import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
@@ -179,6 +179,8 @@ async function loadPeople(orgId: string, meId: string | null): Promise<Person[]>
   const extra = new Map(((data ?? []) as ProfileRow[]).map((p) => [p.id, p]));
   // names and photos everywhere else in the app (cached on this device); this page fills in its own right away
   void learnProfiles(ids, meId).catch(() => {});
+  // one presence everywhere: what this page loaded also feeds the DM header, avatars and the rest
+  notePresence(rows.filter((r) => r.userId !== meId).map((r) => { const x = extra.get(r.userId); return { id: r.userId, at: x?.last_seen_at ? Date.parse(x.last_seen_at) : null, status: x?.status ?? r.status ?? 'on' }; }));
   return rows.map((r) => {
     const x = extra.get(r.userId);
     const key = keyFor(r.userId, meId);
@@ -532,7 +534,7 @@ export function PeoplePage() {
   };
 
   const side = (
-    <Sidebar title="People" sub={'everyone in ' + wsName}>
+    <Sidebar title="People" sub={'Everyone in ' + wsName}>
       <div className="sg lbl">Show</div>
       {FILTERS.map(([k, l]) => (
         <button

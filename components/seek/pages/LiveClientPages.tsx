@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { isOrgAdmin, PEOPLE, SHOW_APPROVALS, type ClientTab, type PersonKey } from '@/lib/seek/data';
 import { channelHandle, type ChannelInvite } from '@/lib/seek/connect';
-import { laneKey, namesOf, pending, useLiveClients, type LiveClients, type Space } from '@/lib/seek/liveClients';
+import { laneKey, namesOf, pending, spaceHint, useLiveClients, type LiveClients, type Space } from '@/lib/seek/liveClients';
 import { ROUTES } from '@/lib/seek/routes';
 import { useSeek } from '@/lib/seek/store';
 import { Composer, ConvStart, Feed, type FeedRef } from '../Messages';
@@ -97,7 +97,7 @@ function ClientList({ live, current, onOpen, waits, onNew }: { live: LiveClients
   return (
     <Sidebar
       title="Clients"
-      sub="one space per client"
+      sub="One space per client"
       action={
         <NewClientButton className="btn sm" onNew={onNew}>
           <Ic n="plus" size={14} /> New
@@ -119,7 +119,7 @@ function ClientList({ live, current, onOpen, waits, onNew }: { live: LiveClients
               <SpaceMark sp={x} size={28} />
               <span className="x">
                 <b>{x.name}</b>
-                <small>{sameName(x.name) ? '#' + channelHandle(x.name, x.project) + (!x.project.trim() && x.code ? ' · ' + x.code : '') : x.project || 'Client space'}</small>
+                <small>{sameName(x.name) ? spaceHint(x) || '#' + channelHandle(x.name, x.project) : x.project || 'Client space'}</small>
               </span>
               {n > 0 && (
                 <span className="badge" title={n + ' unread in Client chat and Team notes'}>
@@ -256,7 +256,7 @@ function TeamClients({ live, inviting }: { live: LiveClients; inviting?: boolean
   if (!sp) {
     return (
       <Shell active="clients" side={side}>
-        <MainHeader title="Clients" sub="one space per client" />
+        <MainHeader title="Clients" sub="One space per client" />
         <div className="pg">
           {live.ready ? (
             <div className="empty">
@@ -902,7 +902,7 @@ function LiveMeetings({ live }: { live: LiveClients }) {
     >
       <MainHeader
         title="Meetings"
-        sub="calls with your clients, in your time"
+        sub="Calls with your clients, in your time"
         right={
           sp ? (
             <button type="button" className="btn sm pri" onClick={() => setScheduling(true)}>

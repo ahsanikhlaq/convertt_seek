@@ -1,0 +1,55 @@
+/* ===== Fixes from the 17 December review (Seek-1-Changes.pdf) =====
+   Loaded very last (app/layout.tsx), so these win over the earlier passes. */
+
+/* ---------- message actions (issue 5) ---------- */
+/* the hover toolbar sits above the message's top-right corner, clear of the name and time */
+:root .msg .mt{top:-26px;right:16px}
+/* touch screens have no hover: a tapped message doesn't keep its toolbar or hover shade. Actions open from
+   "⋯" or a long press, as a sheet at the bottom of the screen */
+@media (hover:none){
+  :root .msg:hover:not(.menu) .mt{display:none}
+  :root .msg:hover{background:transparent!important}
+  :root .msg.menu .mt{
+    display:flex;position:fixed;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));
+    justify-content:space-around;padding:8px;border-radius:16px;z-index:60;
+    box-shadow:0 0 0 1px var(--ln),0 -8px 32px -8px rgba(38,19,37,.35)
+  }
+  :root .msg.menu .mt button{width:44px;height:44px}
+}
+
+/* ---------- tab rows on phones (issue 7) ---------- */
+/* a fade only on the side that has more tabs (lib/seek/tabRows.ts sets more-l / more-r) */
+:root :is(.tabs,.set-nav){-webkit-mask-image:none;mask-image:none}
+:root :is(.tabs,.set-nav).more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
+:root :is(.tabs,.set-nav).more-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 44px),transparent)}
+:root :is(.tabs,.set-nav).more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
+
+/* ---------- phones open on content, with the filters as chips at the top (issue 9) ---------- */
+@media (max-width:760px){
+  :root .chips.fix-chips.show-m{display:flex!important;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:10px 16px 4px;gap:8px}
+  :root .chips.fix-chips::-webkit-scrollbar{display:none}
+  :root .fix-chips .chip{flex:none;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+}
+
+/* ---------- the search shortcut hint (issue 10): Ctrl K on Windows (components/seek/ui.tsx), none on touch screens ---------- */
+@media (hover:none){:root kbd.kbd-k{display:none!important}}
+
+/* ---------- one icon style in the sidebar (issue 11): "Browse channels" gets a plain line icon like every other item ---------- */
+html:not(#_) .side .sl .si.util>svg{background:none;padding:0;border-radius:0}
+
+/* ---------- Account settings → Appearance on phones (issue 12): Light, Dark and System in three equal columns ---------- */
+@media (max-width:760px){
+  :root .sbox:not(.pad)>.thm-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 12px}
+  :root .thm-pick .thm-win{width:100%;height:auto;aspect-ratio:124/80}
+}
+
+/* ---------- landing page (website table) ---------- */
+/* the page scrolls as a normal page, not inside a box: the address bar hides on phones and Back keeps your place
+   (overflow-x:clip still trims the decorative shapes without making .lp a scroll box) */
+html:has(.lp),html:has(.lp) body{height:auto;min-height:100%}
+:root .lp{height:auto;min-height:100%;overflow:visible;overflow-x:clip}
+/* text in the product pictures is at least 12px, so it can be read (avatar initials stay small) */
+:root .lp :is(.lp-art,.lp-ui,.lp-fc){--fs-xs:12px;--fs-sm:12.5px;--fs-tiny:12px}
+:root .lp :is(.lp-m .h small,.lp-m .tag,.lp-file small,.lp-reacts span,.lp-dec li small,.lp-shared,.auth-spot small,.auth-spot.c small.x,.auth-trow .tag){font-size:12px!important}
+:root .lp .lp-art .auth-win{font-size:14px}
+:root .lp :is(.lp-apps h3 em,.lp-foot-cols h3){font-size:12px}

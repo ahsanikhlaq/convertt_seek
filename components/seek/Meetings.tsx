@@ -691,11 +691,23 @@ export function MeetingCardView({ c }: { c: MeetingCard }) {
   const { s, toast } = useSeek();
   const [ask, confirmDialog] = useConfirm();
   const team = s.session === 'in';
+  const [more, setMore] = useState(false);
+  // re-checked every 30 s, so Join opens on its own about 10 minutes before the start
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
   const start = new Date(c.starts_at);
   const end = new Date(start.getTime() + c.duration * 60e3);
-  const over = end.getTime() < Date.now();
-  const soon = !over && start.getTime() - Date.now() < 15 * 60e3;
-  const canJoin = !c.cancelled && !over && c.link.startsWith('https://');
+  const over = end.getTime() < now;
+  const until = start.getTime() - now;
+  const soon = !over && until < 15 * 60e3;
+  const hasLink = !c.cancelled && !over && c.link.startsWith('https://');
+  // Join works from about 10 minutes before the start; earlier it says when it starts
+  const joinOpen = until <= 10 * 60e3;
+  const starts =
+    until <= 0 ? 'Started ' + clock(start, null) : until < 60 * 60e3 ? 'Starts in ' + Math.max(1, Math.round(until / 60e3)) + ' min' : 'Starts ' + dayLabel(start).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/, (w) => w[0].toUpperCase() + w.slice(1)) + ', ' + clock(start, null);
   return (
     <div className="dec meet" style={{ boxShadow: 'inset 4px 0 0 var(--v)', marginLeft: 0, marginRight: 0 }}>
       <div className="k">
@@ -710,27 +722,45 @@ export function MeetingCardView({ c }: { c: MeetingCard }) {
       {c.agenda && <small style={{ whiteSpace: 'pre-wrap' }}>{c.agenda}</small>}
       {c.tool === 'person' && c.link && <small className="mtl"><Ic n="place" size={12} /> {c.link}</small>}
       {!c.cancelled && !over && (
-        <div className="a">
-          {canJoin && (
-            <a className="btn sm pri" href={c.link} target="_blank" rel="noopener noreferrer">
-              Join
-            </a>
-          )}
+        <div className="a" style={{ position: 'relative', alignItems: 'center' }}>
+          {hasLink &&
+            (joinOpen ? (
+              <a className="btn sm pri" href={c.link} target="_blank" rel="noopener noreferrer">
+                Join
+              </a>
+            ) : (
+              <button type="button" className="btn sm" disabled title="Join opens 10 minutes before the start">
+                Join
+              </button>
+            ))}
           <button type="button" className="btn sm" onClick={() => downloadIcs(c, s.ws.name || 'Seek')}>
             Add to calendar
           </button>
+          <small className="meet-when" style={{ color: 'var(--sb)' }}>{starts}</small>
           {team && (
-            <button
-              type="button"
-              className="btn sm ghost"
-              onClick={async () => {
-                if (!(await ask({ title: `Cancel “${c.title}”?`, body: 'Everyone in this conversation sees that it’s cancelled.', confirm: 'Cancel meeting', danger: true }))) return;
-                const err = await cancelMeeting(c.id);
-                toast(err ?? 'Meeting cancelled');
-              }}
-            >
-              Cancel meeting
-            </button>
+            <>
+              <button type="button" className="btn sm ghost" style={{ marginLeft: 'auto' }} aria-haspopup="menu" aria-expanded={more} aria-label="More meeting actions" title="More" onClick={() => setMore((v) => !v)}>
+                <Ic n="more" size={16} />
+              </button>
+              {more && (
+                <div className="mm" role="menu" aria-label="Meeting actions" style={{ top: 'calc(100% + 4px)', right: 0 }} onKeyDown={(e) => e.key === 'Escape' && setMore(false)}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="danger"
+                    style={{ color: 'var(--red)' }}
+                    onClick={async () => {
+                      setMore(false);
+                      if (!(await ask({ title: `Cancel “${c.title}”?`, body: 'Everyone in this conversation sees that it’s cancelled.', confirm: 'Cancel meeting', danger: true }))) return;
+                      const err = await cancelMeeting(c.id);
+                      toast(err ?? 'Meeting cancelled');
+                    }}
+                  >
+                    <Ic n="close" size={15} /> Cancel meeting
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
