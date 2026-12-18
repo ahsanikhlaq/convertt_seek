@@ -1,6 +1,6 @@
 :root{--ink:#261325;--mu:#5f4a5e;--sb:#7a6179;--ln:#e9e1e9;--ln2:#daccd9;--soft:#f8f4f8;--bg:#faf7f9;--v:#4b154a;--vd:#3e133e;--vs:#f2e6f2;--gold:#8a5300;--golds:#fbf0dc;--goldl:#f0dcb0;--ai:#5a48c0;--ais:#efebfb;--red:#b03030;--reds:#fbeaea;--ok:#1f6b45;--oks:#e5f3ea}
 /* type scale: every text size in app/*.css snaps to one of these steps (glyph, avatar, logo and email-preview sizes stay px) */
-:root{--fs-xs:11px;--fs-sm:12px;--fs-md:13px;--fs-base:14px;--fs-msg:15px;--fs-lg:16px;--fs-xl:20px;--fs-2xl:24px;--fs-3xl:28px;--fs-4xl:32px;--fs-5xl:40px;--font-sans:var(--font-geist,Geist),system-ui,-apple-system,'Segoe UI',sans-serif;--font-mono:var(--font-geist-mono,'Geist Mono'),ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root{--fs-xs:11px;--fs-sm:12px;--fs-md:13px;--fs-base:14px;--fs-msg:15px;--fs-lg:16px;--fs-xl:20px;--fs-2xl:24px;--fs-3xl:28px;--fs-4xl:32px;--fs-5xl:40px;--font-sans:var(--font-figtree,Figtree),system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:var(--font-bricolage,'Bricolage Grotesque'),var(--font-sans);--font-mono:var(--font-geist-mono,'Geist Mono'),ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#fff;color:var(--ink);font:400 var(--fs-msg)/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;color:inherit}

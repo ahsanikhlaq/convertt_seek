@@ -5,7 +5,7 @@
 .brand-logo small{align-self:flex-end;margin-bottom:1px;margin-left:-2px;font-size:12px;font-weight:450;color:var(--sb);line-height:1}
 
 /* (classes: lp-) The landing page at "/" for signed-out visitors: components/seek/pages/LandingPage.tsx.
-   Bold and colourful: Geist display headlines (app/seek-type.css), accent-gradient buttons, full-bleed aubergine bands and flat
+   Bold and colourful: Bricolage Grotesque display headlines (app/seek-type.css), accent-gradient buttons, full-bleed aubergine bands and flat
    colour shapes from the logo's palette (aubergine, Seek purple, coral, pink and soft tints). Tokens are re-mapped
    on .lp only; the product picture (auth-* from seek-account.css) reads the same tokens. */
 

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Bricolage_Grotesque, Figtree, Geist_Mono } from 'next/font/google';
 import { AppFrame } from '@/components/seek/AppFrame';
 import { PopoverProvider } from '@/components/seek/Popovers';
 import { SeekProvider } from '@/lib/seek/store';
@@ -23,9 +23,11 @@ import './seek-calm.css';
 // very last: Space's design system (switcher, sidebar, cards, chips, inputs, buttons) in Seek's colours
 import './seek-space.css';
 
-// Geist for text, Geist Mono for times, counts, shortcuts and versions (self-hosted by Next.js at build time).
-// The CSS reads them through --font-sans / --font-mono (app/seek-type.css).
-const geist = Geist({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-geist' });
+// Figtree for text, Bricolage Grotesque for the landing page headlines, Geist Mono for times, counts, shortcuts
+// and versions (self-hosted by Next.js at build time).
+// The CSS reads them through --font-sans / --font-display / --font-mono (app/seek.css, app/seek-type.css).
+const figtree = Figtree({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-figtree' });
+const bricolage = Bricolage_Grotesque({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-bricolage' });
 const geistMono = Geist_Mono({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-geist-mono' });
 
 export const metadata: Metadata = {
@@ -59,7 +61,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // the theme toggles `dark` and colour tokens on <html> at runtime
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${bricolage.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body>
         {/* Connect Zoom / Google Calendar started in the desktop app opens in the browser and comes back here with
             ?code&state. This browser didn't start it (no "seek.connecting" note in this tab), so hand it to the app. */}

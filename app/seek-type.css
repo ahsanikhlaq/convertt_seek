@@ -1,5 +1,5 @@
 /* ===== Seek type & surface system =====
-   Loaded last (app/layout.tsx). Geist for text, Geist Mono for small numbers; a compact type scale; accent-gradient
+   Loaded last (app/layout.tsx). Figtree for text, Bricolage Grotesque for landing headlines, Geist Mono for small numbers; a compact type scale; accent-gradient
    primary buttons, soft card and canvas gradients. Colours stay Seek's own: every accent value derives from the theme's
    --v (the aubergine #611f69 by default, or the agency's colour), the sidebar and top bar are not touched. */
 
@@ -133,9 +133,11 @@ html.dark body .main{
 
 /* ---------- landing page ---------- */
 .lp{letter-spacing:var(--tr-body)}
-:root .lp h1{font-size:clamp(36px,4.4vw,60px);line-height:1.04;font-weight:600;letter-spacing:-.04em;overflow-wrap:break-word}
+/* landing headlines in Bricolage Grotesque (--font-display, app/seek.css); body, buttons and cards stay Figtree */
+:root :is(.lp h1,.lp h2){font-family:var(--font-display)}
+:root .lp h1{font-size:clamp(36px,4.4vw,60px);line-height:1.04;font-weight:700;letter-spacing:-.03em;overflow-wrap:break-word}
 @media (max-width:390px){:root .lp h1{font-size:34px}}
-:root .lp h2{font-size:clamp(24px,2.8vw,34px);line-height:1.08;font-weight:600;letter-spacing:-.035em}
+:root .lp h2{font-size:clamp(24px,2.8vw,34px);line-height:1.08;font-weight:700;letter-spacing:-.02em}
 :root .lp-cta h2{font-size:clamp(28px,3.4vw,40px);line-height:1.04;letter-spacing:var(--tr-display)}
 :root :is(.lp h3,.lp-steps h3,.lp-apps h3,.lp-grid h3){font-size:var(--fs-card);line-height:var(--lh-card);font-weight:600;letter-spacing:var(--tr-head)}
 :root .lp-eyebrow{font-size:var(--fs-meta);font-weight:600;letter-spacing:.08em}
